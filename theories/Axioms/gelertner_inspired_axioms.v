@@ -17,6 +17,9 @@ Class Gelertner_inspired_neutral_2D := {
  opposite_sides : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
  same_side : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
  parallel : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
+ triangle : Gpoint -> Gpoint -> Gpoint -> Prop;
+ quadrilateral : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
+ rectangle : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
  square : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop; 
  parallelogram : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop; 
  midpoint : Gpoint -> Gpoint -> Gpoint -> Prop;
@@ -210,6 +213,15 @@ Class Gelertner_inspired_neutral_2D := {
  ax_isosceles_congruent_angles : forall A B C, isosceles A B C -> A<>B -> A<>C -> B<>C -> congruent_angles B A C B C A;
  ax_congruent_angles_isosceles : forall A B C, congruent_angles B A C B C A -> ~collinear A B C -> isosceles A B C;
 
+  (* Triangle *)
+  ax_triangle_def : forall A B C, triangle A B C -> ~collinear A B C;
+
+  (* Quadrilateral *)
+  ax_quadrilateral_def_1 : forall A B C D, quadrilateral A B C D -> ~collinear A B C;
+  ax_quadrilateral_def_2 : forall A B C D, quadrilateral A B C D -> ~collinear B C D;
+  ax_quadrilateral_def_3 : forall A B C D, quadrilateral A B C D -> ~collinear C D A;
+  ax_quadrilateral_def_4 : forall A B C D, quadrilateral A B C D -> ~collinear D A B;
+  
 }.
 
 (* We seperate the axioms that needs euclidean geometry. *)
@@ -264,9 +276,18 @@ Section Tarski_neutral_to_Gelertner_neutral.
  Definition Isosceles := fun A B C =>
   Cong A B B C.
 
+Definition Quadrilateral := fun A B C D =>
+  ~ Col A B C /\
+  ~ Col B C D /\
+  ~ Col C D A /\
+  ~ Col D A B.
+
+Definition Triangle := fun A B C =>
+  ~ Col A B C.
+
 Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspired_neutral_2D.
   Proof.
-    eapply (Build_Gelertner_inspired_neutral_2D Tpoint Cong Col Bet Between_strict Between4 CongA Per Perp Perp_at TS OS Par Square Parallelogram_strict  Midpoint Isosceles Cong_3).
+    eapply (Build_Gelertner_inspired_neutral_2D Tpoint Cong Col Bet Between_strict Between4 CongA Per Perp Perp_at TS OS Par Triangle Quadrilateral Rectangle Square Parallelogram_strict  Midpoint Isosceles Cong_3).
     - finish.
     - finish.
     - finish.
@@ -438,7 +459,12 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     unfold Isosceles. 
     cut (Cong B A B C).
     intro;finish.
-    apply l11_44_1_b;finish.    
+    apply l11_44_1_b;finish.  
+    - intros. assumption.
+    - intros. unfold Quadrilateral in *; spliter;assumption.
+    - intros. unfold Quadrilateral in *; spliter;assumption.
+    - intros. unfold Quadrilateral in *; spliter;assumption.
+    - intros. unfold Quadrilateral in *; spliter;assumption.  
 Defined.
 
 End Tarski_neutral_to_Gelertner_neutral.
