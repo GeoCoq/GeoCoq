@@ -222,6 +222,7 @@ Class Gelertner_inspired_neutral_2D := {
   ax_quadrilateral_def_3 : forall A B C D, quadrilateral A B C D -> ~collinear C D A;
   ax_quadrilateral_def_4 : forall A B C D, quadrilateral A B C D -> ~collinear D A B;
   
+  
 }.
 
 (* We seperate the axioms that needs euclidean geometry. *)
@@ -236,7 +237,18 @@ Class Gelertner_inspired_euclidean `(G : Gelertner_inspired_neutral_2D) := {
  (* Transitivity of parallelism. *)
   ax_parallel_trans : forall A B C D E F, parallel A B C D -> parallel C D E F -> parallel A B E F;
   ax_parallel_pseudo_trans : forall A B C D E F, parallel A B C D -> parallel A B E F -> parallel C D E F;
-  ax_square_right_angles : forall A B C D, square A B C D -> right_angle A B C /\ right_angle B C D /\ right_angle C D A /\ right_angle D A B;
+  (* Rectangle *)
+  ax_rectangle_parallelogram : forall A B C D, rectangle A B C D -> parallelogram A B C D;
+  ax_rectangle_def1 : forall A B C D, rectangle A B C D -> right_angle A B C;
+  ax_rectangle_def2 : forall A B C D, rectangle A B C D -> right_angle B C D;
+  ax_rectangle_def3 : forall A B C D, rectangle A B C D -> right_angle C D A;
+  ax_rectangle_def4 : forall A B C D, rectangle A B C D -> right_angle D A B;
+  (* Square *)
+  ax_square_rectangle : forall A B C D, square A B C D -> rectangle A B C D;
+  ax_square_cong : forall A B C D, square A B C D -> cong A B B C;
+  ax_square_cong_2 : forall A B C D, square A B C D -> cong B C C D;
+  ax_square_cong_3 : forall A B C D, square A B C D -> cong C D D A;
+  ax_square_cong_4 : forall A B C D, square A B C D -> cong D A A B;
  
   (* Midpoint theorem *)
   ax_midpoint_th : forall A B C D E, B<>C -> midpoint D A B -> midpoint E A C -> parallel B C D E; 
@@ -285,9 +297,21 @@ Definition Quadrilateral := fun A B C D =>
 Definition Triangle := fun A B C =>
   ~ Col A B C.
 
+Definition RectangleStrict := fun A B C D =>
+  Rectangle A B C D /\ ~ Col A B C /\
+  ~ Col B C D /\
+  ~ Col C D A /\
+  ~ Col D A B.
+
+Definition SquareStrict := fun A B C D =>
+  Square A B C D /\ ~ Col A B C /\
+  ~ Col B C D /\
+  ~ Col C D A /\
+  ~ Col D A B.
+
 Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspired_neutral_2D.
   Proof.
-    eapply (Build_Gelertner_inspired_neutral_2D Tpoint Cong Col Bet Between_strict Between4 CongA Per Perp Perp_at TS OS Par Triangle Quadrilateral Rectangle Square Parallelogram_strict  Midpoint Isosceles Cong_3).
+    eapply (Build_Gelertner_inspired_neutral_2D Tpoint Cong Col Bet Between_strict Between4 CongA Per Perp Perp_at TS OS Par Triangle Quadrilateral RectangleStrict SquareStrict Parallelogram_strict  Midpoint Isosceles Cong_3).
     - finish.
     - finish.
     - finish.
@@ -506,11 +530,69 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
       assumption.
   - intros. unfold parallel in *.
       apply par_trans with A B;finish.
+  - intros. unfold rectangle in *;simpl in *.
+    unfold RectangleStrict in *;spliter.
+    unfold Rectangle in *;spliter.
+    apply plg_to_parallelogram in H.
+    apply ncol124_plg__plgs; finish.
+  - intros. unfold RectangleStrict in *;spliter. 
+    unfold rectangle in *; simpl in *.
+    unfold RectangleStrict in H;spliter. 
+    apply rect_per2 with (D:=D). assumption.
   - intros.
+    unfold RectangleStrict in *;spliter.
+    unfold rectangle in *; simpl in *.
+    unfold RectangleStrict in H;spliter. 
+    apply rect_per3 with (A:=A). assumption.
+  - intros. unfold rectangle in *; simpl in *.
+    unfold RectangleStrict in H;spliter. 
+    apply rect_per4 in H; finish.
+  - intros. unfold rectangle in *; simpl in *.
+    unfold RectangleStrict in H;spliter. 
+    apply rect_per1 in H;finish.
+  - intros.
+    unfold square in *;simpl in *.
+    unfold SquareStrict in *;spliter.
+    unfold RectangleStrict.
+    split.
+    apply Square_Rectangle. 
+    assumption.
+    repeat split;finish.
+  - intros. unfold square in *; simpl in *.
+    unfold SquareStrict in *;spliter.
+    unfold Square in *. spliter;finish.
+  - intros. unfold square in *; simpl in *.
+    unfold SquareStrict in *;spliter.
+    unfold Square in *. spliter.
+    unfold Rectangle in *;spliter.
+    apply plg_to_parallelogram in H.
+    assert (Cong A D B C) by (apply plg_cong_2;finish).
+    assert (Cong A B C D) by (apply plg_cong_1;finish).
+    eCong.
+  - intros. unfold square in *; simpl in *.
+    unfold SquareStrict in *;spliter.
+    unfold Square in *. spliter.
+    unfold Rectangle in *;spliter.
+    apply plg_to_parallelogram in H.
+    assert (Cong A D B C) by (apply plg_cong_2;finish).
+    assert (Cong A B C D) by (apply plg_cong_1;finish).
+    assert (Cong A B A D) by eCong.
+    eCong.
+  - intros. unfold square in *; simpl in *.
+    unfold SquareStrict in *;spliter.
+    unfold Square in *. spliter.
+    unfold Rectangle in *;spliter.
+    apply plg_to_parallelogram in H.
+    assert (Cong A D B C) by (apply plg_cong_2;finish).
+    assert (Cong A B C D) by (apply plg_cong_1;finish).
+    eCong.
+  
+ (* - intros.
     unfold right_angle in *; simpl in *.
     apply Square_Rectangle in H.
     apply rect_per in H.
     repeat split;spliter;finish.
+ *)
   - intros. 
       apply(triangle_mid_par B C A E D);finish.
   - intros.
