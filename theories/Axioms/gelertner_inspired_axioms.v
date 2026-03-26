@@ -10,6 +10,7 @@ Class Gelertner_inspired_neutral_2D := {
  between : Gpoint -> Gpoint -> Gpoint -> Prop;
  between_strict : Gpoint -> Gpoint -> Gpoint -> Prop;
  between4 : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
+ between_strict4 : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
  congruent_angles : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
  right_angle : Gpoint -> Gpoint -> Gpoint -> Prop;
  perpendicular : Gpoint -> Gpoint -> Gpoint -> Gpoint -> Prop;
@@ -64,6 +65,13 @@ Class Gelertner_inspired_neutral_2D := {
  ax_bet4_3 : forall A B C D, between4 A B C D -> between A C D;
  ax_bet4_4 : forall A B C D, between4 A B C D -> between B C D;
  
+ (* Def Between_strict4 *)
+ ax_betstrict4_1 : forall A B C D, between_strict4 A B C D -> between_strict A B C;
+ ax_betstrict4_2 : forall A B C D, between_strict4 A B C D -> between_strict A B D;
+ ax_betstrict4_3 : forall A B C D, between_strict4 A B C D -> between_strict A C D;
+ ax_betstrict4_4 : forall A B C D, between_strict4 A B C D -> between_strict B C D;
+
+
   (* Definition of opposite sides. *)
  ax_sides1 : forall A B C X, between_strict A X B -> ~ collinear A X C -> ~ collinear B X C -> opposite_sides X C A B;
  ax_sides2 : forall A B C D X, between_strict A X B -> collinear C X D -> ~ collinear A C D -> ~ collinear B C D -> opposite_sides C D A B;
@@ -249,7 +257,12 @@ Class Gelertner_inspired_euclidean `(G : Gelertner_inspired_neutral_2D) := {
   ax_square_cong_2 : forall A B C D, square A B C D -> cong B C C D;
   ax_square_cong_3 : forall A B C D, square A B C D -> cong C D D A;
   ax_square_cong_4 : forall A B C D, square A B C D -> cong D A A B;
- 
+  (* Parallelogram ndg *)
+  ax_parallelogram_ncol_1 : forall A B C D, parallelogram A B C D -> ~ collinear A B C;
+  ax_parallelogram_ncol_2 : forall A B C D, parallelogram A B C D -> ~ collinear B C D;
+  ax_parallelogram_ncol_3 : forall A B C D, parallelogram A B C D -> ~ collinear C D A;
+  ax_parallelogram_ncol_4 : forall A B C D, parallelogram A B C D -> ~ collinear D A B;
+
   (* Midpoint theorem *)
   ax_midpoint_th : forall A B C D E, B<>C -> midpoint D A B -> midpoint E A C -> parallel B C D E; 
   (* Converse of midpoint theorem *)
@@ -285,6 +298,14 @@ Section Tarski_neutral_to_Gelertner_neutral.
  Definition Between4 := fun A B C D =>
   Bet A B C /\ Bet A B D /\ Bet A C D /\ Bet B C D.
 
+ Definition BetweenStrict4 := 
+  fun A B C D =>
+  Between_strict A B C /\ 
+  Between_strict A B D /\ 
+  Between_strict A C D /\ 
+  Between_strict B C D.
+
+
  Definition Isosceles := fun A B C =>
   Cong A B B C.
 
@@ -311,7 +332,7 @@ Definition SquareStrict := fun A B C D =>
 
 Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspired_neutral_2D.
   Proof.
-    eapply (Build_Gelertner_inspired_neutral_2D Tpoint Cong Col Bet Between_strict Between4 CongA Per Perp Perp_at TS OS Par Triangle Quadrilateral RectangleStrict SquareStrict Parallelogram_strict  Midpoint Isosceles Cong_3).
+    eapply (Build_Gelertner_inspired_neutral_2D Tpoint Cong Col Bet Between_strict Between4 BetweenStrict4 CongA Per Perp Perp_at TS OS Par Triangle Quadrilateral RectangleStrict SquareStrict Parallelogram_strict  Midpoint Isosceles Cong_3).
     - finish.
     - finish.
     - finish.
@@ -344,6 +365,10 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - unfold Between4;intuition.
     - unfold Between4;intuition.
     - unfold Between4;intuition.
+    - unfold BetweenStrict4;intuition.
+    - unfold BetweenStrict4;intuition.
+    - unfold BetweenStrict4;intuition.
+    - unfold BetweenStrict4;intuition.
     - intros. 
       unfold Between_strict in *;spliter.
       unfold TS.
@@ -593,6 +618,18 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
     apply rect_per in H.
     repeat split;spliter;finish.
  *)
+  - unfold parallelogram in *; simpl in *.
+ Search Parallelogram_strict.
+    apply parallelogram_strict_not_col.
+  - unfold parallelogram in *; simpl in *.
+    apply parallelogram_strict_not_col_2.
+  - unfold parallelogram in *; simpl in *.
+    apply parallelogram_strict_not_col_3.
+  - unfold parallelogram in *; simpl in *.
+    intros.
+    assert (~ Col A B D).
+    eapply parallelogram_strict_not_col_4;eassumption.
+    finish.
   - intros. 
       apply(triangle_mid_par B C A E D);finish.
   - intros.
