@@ -41,7 +41,6 @@ Class Gelertner_inspired_neutral_2D := {
  ax_col5c : forall A B C, ~collinear A B C -> B <> C;
 
  ax_col6 : forall A B C D, ~collinear A B C -> collinear A B D -> A <> D -> ~collinear A D C;
- (* ax_col7 : forall A B C D, ~collinear A B C -> between_strict C D B -> ~collinear A B D; *)
  
   (* Betweenness is symetric.*)
  ax_bet_sym : forall A B C, between A B C -> between C B A;
@@ -84,6 +83,7 @@ Class Gelertner_inspired_neutral_2D := {
  (* Same side symetries. *)
  ax_ssides_sym_r : forall A B C D, same_side B C D A -> same_side B C A D;
  ax_ssides_sym_l : forall A B C D, same_side B C D A -> same_side C B A D;
+ ax_ssides_1 : forall X Y Z U, between_strict X Y Z -> ~collinear U X Y -> same_side U X Y Z;
  (* Opposite sides symetries. *)
  ax_osides_sym_l : forall A B C D, opposite_sides A C B D -> opposite_sides C A B D;
  ax_osides_sym_r : forall A B C D, opposite_sides A C B D -> opposite_sides A C D B;
@@ -160,7 +160,11 @@ Class Gelertner_inspired_neutral_2D := {
  ax_between_congruent_angles_2 : forall X Z V W, between_strict X Z V -> W<>V -> congruent_angles W V X W V Z;
  
  ax_congruent_angle_same_half_line : forall A B C D, between_strict A B C -> C<>D -> congruent_angles A C D B C D;
-  
+ ax_congruent_angle_same_half_line_2 : forall A B C D E, between_strict A B C -> between_strict A D E -> congruent_angles B A D C A E;
+
+ ax_congruent_angle_change_half_line_1 : forall A B C D D' E F, between_strict E D' D -> congruent_angles A B C D E F -> congruent_angles A B C D' E F;
+ ax_congruent_angle_change_half_line_2 : forall A B C D D' E F, between_strict E D D' -> congruent_angles A B C D E F -> congruent_angles A B C D' E F;
+
  ax_supp_congruent_angles : forall A B C D E F G H, congruent_angles A B C D E F -> 
     between_strict A B G -> between_strict D E H -> congruent_angles G B C H E F;
 
@@ -174,7 +178,10 @@ Class Gelertner_inspired_neutral_2D := {
  ax_congruent_angle_trans: forall A B C D E F G H I, congruent_angles A B C D E F -> congruent_angles D E F G H I -> congruent_angles A B C G H I;
  ax_congruent_angle_pseudo_trans: forall A B C D E F G H I, congruent_angles A B C D E F -> congruent_angles A B C G H I -> congruent_angles D E F G H I;
  
- 
+ (* Parallel lines and angles. 
+ ax_congruent_angles_parallel : forall U V W Y Z, congruent_angles U V Y V W Z -> between U V W -> ~opposite_sides V W Y Z ->
+  parallel V Y W Z;  *)
+
  (* Right angle symmetry. *)
  ax_right_angle_sym : forall A B C, right_angle A B C -> right_angle C B A;
  (* The midpoint is equidistant from extremities. *)
@@ -350,11 +357,6 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - finish.
     - finish.
     - intros. unfold Between_strict in *. spliter;finish.
-   (* col7 - intros. intro. apply H. 
-      unfold Between_strict in H0;spliter. 
-      assert (Col B C D); finish.
-      ColR. *)
-
     - intros. unfold Between_strict in *; spliter;finish.
     - intros. unfold Between_strict in *; spliter;finish.
     - intros. unfold Between_strict in *; spliter;finish.
@@ -407,6 +409,10 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
       apply (l11_14 A X C B D );finish.
     - finish.
     - finish.
+    - intros.
+      apply(out_one_side_1 U X Y Z X);finish.
+      unfold Between_strict in *;spliter.
+      unfold Out;repeat split;finish.
     - finish.
     - finish.
     - finish.
@@ -454,7 +460,31 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. apply out2__conga. unfold Out. 
      repeat split;finish. unfold Out. unfold Between_strict in *. spliter. repeat split; finish.    
     - intros. unfold Between_strict in *;spliter.
-      eapply out2__conga;finish. 
+      eapply out2__conga;finish.
+    - intros.
+      unfold Between_strict in *;spliter.
+      eapply out2__conga;
+      unfold Out;repeat split;finish.
+    - intros.
+      assert_diffs.
+      unfold Between_strict in *;spliter.
+      eapply l11_10.
+      apply H0;
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
+    - intros.
+      assert_diffs.
+      unfold Between_strict in *;spliter.
+      eapply l11_10.
+      apply H0;
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
+      unfold Out;repeat split;finish.
     - intros. unfold Between_strict in *;spliter.
       eauto using l11_13;finish.
     - intros. 
@@ -465,7 +495,17 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. apply l11_16; finish.
     - intros. eauto using conga_trans.
     - intros. eapply (conga_trans D E F A B C G H I); finish. 
-    - finish.
+    (*
+    - intros.
+      assert_diffs.
+      Check l12_22_b.
+      apply l12_22_b with (P:=U).
+      unfold Out.
+      repeat split;finish.
+      Search TS OS.
+      admit.
+      admit. *)
+    - finish.  
     - finish.
     - intros. unfold Between_strict in *;spliter.
       assert_diffs.
@@ -748,8 +788,8 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
     apply not_par_inter_exists in H.
     destruct H as [X HX].
     exists X;spliter;split;finish.
-    Search CongA Bet.
-    
+    Search CongA Par.
+    Check l12_22_b.
 Qed.
 
 End Tarski_euclidean_to_Gelertner_euclidean.
