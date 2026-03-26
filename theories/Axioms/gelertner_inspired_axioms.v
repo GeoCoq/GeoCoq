@@ -208,7 +208,9 @@ Class Gelertner_inspired_neutral_2D := {
  ax_congruent_triangles_asa : forall A B C D E F, ~collinear A B C -> congruent_angles C A B F D E -> cong A B D E -> congruent_angles A B C D E F -> congruent_triangles A B C D E F;
   (* Side-angle-angle *)
  ax_congruent_triangles_saa : forall A B C D E F, ~collinear A B C -> congruent_angles B C A E F D -> congruent_angles A B C D E F -> cong A B D E -> congruent_triangles A B C D E F;
-  (* Congruent triangles provides segment congruence. *)
+  (* SSA only for right triangles *)
+ ax_congruent_triangles_ssa_right : forall A B C D E F, ~collinear A B C -> right_angle A B C -> right_angle D E F -> cong A B D E -> cong A C D F -> congruent_triangles A B C D E F;
+   (* Congruent triangles provides segment congruence. *)
  ax_congruent_triangles_destruct_1 : forall A B C D E F, congruent_triangles A B C D E F -> cong A B D E;
  ax_congruent_triangles_destruct_2 : forall A B C D E F, congruent_triangles A B C D E F -> cong B C E F;
  ax_congruent_triangles_destruct_3 : forall A B C D E F, congruent_triangles A B C D E F -> cong A C D F;
@@ -277,6 +279,10 @@ Class Gelertner_inspired_euclidean `(G : Gelertner_inspired_neutral_2D) := {
   ax_alternate_angle_gen_3: forall U V W X Y Z, congruent_angles U V Z Y X W -> opposite_sides V X U Y -> between4 Z V X W -> parallel U V X Y;
   ax_alternate_angle_gen_4: forall U V W X Y Z, parallel U V X Y -> between4 Z V X W -> opposite_sides V X U Y -> W<>X -> V<>Z -> congruent_angles W X Y U V Z;
   ax_alternate_angle_gen_5: forall U V W X Y Z, parallel U V X Y -> between4 W V X Z -> opposite_sides V X U Y -> congruent_angles W X Y U V Z;
+ 
+  (* The diagonal of a parallelogram cuts it into two congruent triangles *)
+  ax_congruent_triangles_parallelogram : forall A B C D, parallelogram A B C D -> congruent_triangles A B C C D A;
+ 
   (* Non-parallel lines intersect. *)
   ax_non_parallel_intersect : forall A B C D, ~ parallel A B C D -> exists X, collinear A B X /\ collinear C D X
 }.
@@ -480,7 +486,6 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. 
       assert (T:=cong2_conga_cong A B C D E F H1 H0 H2).
       unfold Cong_3;repeat split;finish.
-    
     - intros. unfold Cong_3 in *.
       repeat split;finish.
     - intros. 
@@ -488,9 +493,13 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
       apply (l11_50_1 A B C D E F);finish);spliter. 
       unfold Cong_3 in *;repeat split;finish.
     - intros.
-      assert (Cong A C D F /\ Cong B C E F /\ CongA C A B F D E) by (
-      apply (l11_50_2 A B C D E F);finish);spliter. 
+      assert (Cong A C D F /\ Cong B C E F /\ CongA C A B F D E) by 
+      (apply (l11_50_2 A B C D E F);finish);spliter. 
       unfold Cong_3 in *;repeat split;finish.
+    - intros. 
+      assert (Cong_3 C B A F E D) by (
+      apply cong2_per2__cong_3;finish).
+      unfold Cong_3 in *;spliter;repeat split;finish.
     - intros. unfold Cong_3 in *;spliter.
       repeat split;finish.
     - intros. unfold Cong_3 in *;spliter.
@@ -725,10 +734,22 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
 
       apply conga_trans with (A':=V) (B':=X) (C':=Y);finish.
       apply conga_trans with (A':=U) (B':=V) (C':=X);finish.
+      - intros.
+      unfold parallelogram in *;simpl in *.
+      assert (Parallelogram A B C D)
+        by (apply Parallelogram_strict_Parallelogram;assumption).
+      assert_diffs.
+      assert (Cong A B C D /\ Cong A D B C)
+        by (apply plg_cong;assumption).
+      spliter.
+      unfold Cong_3.
+      repeat split;finish.    
     - intros.  unfold collinear;simpl in *.
     apply not_par_inter_exists in H.
     destruct H as [X HX].
     exists X;spliter;split;finish.
+    Search CongA Bet.
+    
 Qed.
 
 End Tarski_euclidean_to_Gelertner_euclidean.
