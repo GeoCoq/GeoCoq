@@ -239,8 +239,7 @@ Class Gelertner_inspired_neutral_2D := {
   ax_quadrilateral_def_3 : forall A B C D, quadrilateral A B C D -> ~collinear C D A;
   ax_quadrilateral_def_4 : forall A B C D, quadrilateral A B C D -> ~collinear D A B;
   
-  
-}.
+ }.
 
 (* We seperate the axioms that needs euclidean geometry. *)
 
@@ -251,6 +250,10 @@ Class Gelertner_inspired_euclidean `(G : Gelertner_inspired_neutral_2D) := {
   ax_parallelogram_cong : forall X Y Z W, parallelogram W X Y Z -> cong W X Y Z /\ cong X Y W Z;
   ax_paralllelogram_diag_midpoint : forall X Y Z U W, parallelogram W X Y Z -> collinear W U Y -> collinear X U Z -> midpoint U W Y /\ midpoint U X Z;
   ax_parallelogram_congruent_angles : forall X Y Z W, parallelogram W X Y Z -> congruent_angles X W Y Z Y W ;
+  ax_parallelogram_opposite_sides_1 : forall A B C D, parallelogram A B C D -> opposite_sides B D A C;
+  ax_parallelogram_opposite_sides_2 : forall A B C D, parallelogram A B C D -> opposite_sides A C B D;  
+  ax_chara_parallelogram_cong_par : forall X Y Z W, cong W X Y Z -> parallel W X Y Z -> opposite_sides W Y X Z -> ~collinear W X Y -> parallelogram W X Y Z;
+
  (* Transitivity of parallelism. *)
   ax_parallel_trans : forall A B C D E F, parallel A B C D -> parallel C D E F -> parallel A B E F;
   ax_parallel_pseudo_trans : forall A B C D E F, parallel A B C D -> parallel A B E F -> parallel C D E F;
@@ -562,7 +565,7 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. unfold Quadrilateral in *; spliter;assumption.
     - intros. unfold Quadrilateral in *; spliter;assumption.
     - intros. unfold Quadrilateral in *; spliter;assumption.
-    - intros. unfold Quadrilateral in *; spliter;assumption.  
+    - intros. unfold Quadrilateral in *; spliter;assumption.   
 Defined.
 
 End Tarski_neutral_to_Gelertner_neutral.
@@ -597,6 +600,41 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
     (apply parallelogram_to_plg;assumption).
     assert_diffs.
     apply plg_conga1;finish.
+  - intros.
+     apply (plgs_two_sides A B C D) in H.
+     unfold opposite_sides in *;spliter;finish.
+  - intros.
+     apply (plgs_two_sides A B C D) in H.
+     unfold opposite_sides in *;spliter;finish.
+  - intros.
+ 
+  
+    assert (T:Plg W X Y Z \/
+            Plg W X Z Y).
+    apply (par_cong_plg W X Y Z);finish.
+    destruct T.
+    unfold parallelogram. simpl in *.
+    apply ncol123_plg__plgs.
+    assumption.
+    apply plg_to_parallelogram.
+    assumption.
+    apply plg_to_parallelogram in H3.
+    apply ncol123_plg__plgs in H3.
+    apply plgs_two_sides in H3.
+    unfold opposite_sides in *;simpl in *.
+    spliter.
+    assert (OS Z Y W X).
+    apply ts_ts_os;finish.
+    assert (OS W X Z Y).
+    apply ts_ts_os;finish.
+    assert (TS X Z W Y).
+    apply par_two_sides_two_sides;finish.
+    assert (OS Z Y X W).
+    apply ts_ts_os;finish.
+    exfalso.
+    Search OS.
+    admit.
+
   - intros. 
       unfold parallel in *.
       apply par_trans with C D.
@@ -668,7 +706,6 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
     repeat split;spliter;finish.
  *)
   - unfold parallelogram in *; simpl in *.
- Search Parallelogram_strict.
     apply parallelogram_strict_not_col.
   - unfold parallelogram in *; simpl in *.
     apply parallelogram_strict_not_col_2.
@@ -788,8 +825,6 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
     apply not_par_inter_exists in H.
     destruct H as [X HX].
     exists X;spliter;split;finish.
-    Search CongA Par.
-    Check l12_22_b.
 Qed.
 
 End Tarski_euclidean_to_Gelertner_euclidean.
