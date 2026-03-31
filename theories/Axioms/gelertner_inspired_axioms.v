@@ -607,10 +607,7 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
      apply (plgs_two_sides A B C D) in H.
      unfold opposite_sides in *;spliter;finish.
   - intros.
- 
-  
-    assert (T:Plg W X Y Z \/
-            Plg W X Z Y).
+    assert (T:Plg W X Y Z \/ Plg W X Z Y).
     apply (par_cong_plg W X Y Z);finish.
     destruct T.
     unfold parallelogram. simpl in *.
@@ -619,7 +616,7 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
     apply plg_to_parallelogram.
     assumption.
     apply plg_to_parallelogram in H3.
-    apply ncol123_plg__plgs in H3.
+    apply ncol124_plg__plgs in H3.
     apply plgs_two_sides in H3.
     unfold opposite_sides in *;simpl in *.
     spliter.
@@ -631,10 +628,12 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
     apply par_two_sides_two_sides;finish.
     assert (OS Z Y X W).
     apply ts_ts_os;finish.
-    exfalso.
-    Search OS.
-    admit.
-
+    assert (OS X Y W Z).
+    apply  (os_ts1324__os X W Z Y);finish.
+    assert (~ TS X Y W Z).
+    apply l9_9_bis;finish.
+    contradiction.
+    assumption.
   - intros. 
       unfold parallel in *.
       apply par_trans with C D.
