@@ -501,7 +501,6 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     (*
     - intros.
       assert_diffs.
-      Check l12_22_b.
       apply l12_22_b with (P:=U).
       unfold Out.
       repeat split;finish.
@@ -1001,7 +1000,7 @@ Qed.
 
 End Gelertner_examples.
 
-
+Check thm_appendix_a.
 
 
 
