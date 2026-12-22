@@ -1,3 +1,16 @@
+Release 2.6.0
+==========================
+        - This release is compatible, at the moment of the release, with Coq 8.16-8.20. Some files depend on mathcomp field library (2.0.0 <= version < 2.6.0) and on mathcomp algebra tactics (version >= 1.2.4).
+        - Port of the part of the library depending on mathcomp to MathComp 2. MathComp 1 is no longer supported.
+        - Proof that the axioms for equality of areas used for Euclid's Elements follow from the other axioms of this system (based on the internship of Prunelle Colin). The propositions of Book I about areas no longer assume them.
+        - Proof that the previous version of these axioms (releases 2.4.0 to 2.5.0) was inconsistent: the axiom stating that congruent triangles have equal areas did not exclude flat triangles.
+        - Alternative proofs of Propositions 35-38 and 41-45 of Book I.
+        - Proof that Tarski's version of the parallel postulate follows from the axioms used for Euclid's Elements.
+        - The "elements" package now depends on the "main" package. The axioms for equality of areas are now in Axioms/euclidean_area_axioms.v.
+        - Proof that the proposed dimensional axioms hold in all the formalized counter-models for n-dimensional geometry. We now have the same results as for planar geometry.
+        - Definition of an axiom system inspired by Gelernter's geometry theorem prover, and proof that it follows from Tarski's axioms for planar Euclidean geometry.
+        - Formalization of five examples from Gelernter's historical papers using this axiom system.
+
 Release 2.5.0
 ==========================
         - This release is compatible, at the moment of the release, with Coq 8.10.0-8.19.1. Some files depends on mathcomp field library (1.11.0 <= version <= 1.19.0).

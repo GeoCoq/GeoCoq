@@ -14,7 +14,7 @@ build:   ["dune" "build" "-p" name "-j" jobs]
 depends: [
   "coq-geocoq-main"    { = version              }
   "coq-mathcomp-field"           { >= "2.0~" & < "2.6~" }
-  "coq-mathcomp-algebra-tactics" { >= "1.2.0"           }
+  "coq-mathcomp-algebra-tactics" { >= "1.2.4"           }
 ]
 
 tags: [
