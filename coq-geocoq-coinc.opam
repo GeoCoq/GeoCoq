@@ -1,5 +1,5 @@
 opam-version: "2.0"
-maintainer:   "Pierre Boutry <contact@pierre.boutry.fr>"
+maintainer:   "Pierre Boutry <boutry@unistra.fr>"
 version:      "dev"
 
 homepage:     "http://geocoq.github.io/GeoCoq/"
@@ -22,7 +22,7 @@ tags: [
   "keyword:automation"
 ]
 authors: [
-  "Pierre Boutry       <contact@pierre.boutry.fr>"
-  "Julien Narboux      <narboux@unistra.fr>"
+  "Pierre Boutry       <boutry@unistra.fr>"
+  "Julien Narboux      <narboux@irif.fr>"
   "Pascal Schreck      <schreck@unistra.fr>"
 ]

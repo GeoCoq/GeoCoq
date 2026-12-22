@@ -1,5 +1,5 @@
 opam-version: "2.0"
-maintainer:   "Pierre Boutry <contact@pierre.boutry.fr>"
+maintainer:   "Pierre Boutry <boutry@unistra.fr>"
 version:      "dev"
 
 homepage:     "http://geocoq.github.io/GeoCoq/"
@@ -26,6 +26,8 @@ tags: [
 ]
 authors: [
   "Michael Beeson      <profbeeson@gmail.com>"
-  "Julien Narboux      <narboux@unistra.fr>"
+  "Pierre Boutry       <boutry@unistra.fr>"
+  "Prunelle Colin      <prunelle.colin@etu.unistra.fr>"
+  "Julien Narboux      <narboux@irif.fr>"
   "Freek Wiedijk       <freek@cs.ru.nl>"
 ]
