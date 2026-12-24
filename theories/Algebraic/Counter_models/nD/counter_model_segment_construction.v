@@ -40,18 +40,18 @@ Definition cong' a b c d := cong a b c d.
 Lemma cong_abab a b : cong' a b a b.
 Proof. by rewrite /cong' !congE. Qed.
 
-Lemma bet'_midpoint a b (m := midpoint a b) : bet' a m b.
+Lemma bet'_midpoint a b (m := midpoint_vec a b) : bet' a m b.
 Proof.
 rewrite /m /bet'; have [<-|ab_neq] := eqVneq a b.
   by rewrite midpointxx eqxx orbT.
 by rewrite betS_midpoint.
 Qed.
 
-Lemma cong'_midpoint a b (m := midpoint a b) : cong' a m b m.
+Lemma cong'_midpoint a b (m := midpoint_vec a b) : cong' a m b m.
 Proof. exact: cong_midpoint. Qed.
 
-Lemma Col_aaa a : independence.Col Point bet' a a a.
-Proof. by rewrite /independence.Col /bet' eqxx orbT; intuition. Qed.
+Lemma Col_aaa a : independence.collinear Point bet' a a a.
+Proof. by rewrite /independence.collinear /bet' eqxx orbT; intuition. Qed.
 
 Lemma cong_pseudo_reflexivity : cong_pseudo_reflexivityP Point cong'.
 Proof. exact: cong_pseudo_reflexivity. Qed.
@@ -72,8 +72,10 @@ Qed.
 
 Lemma inner_pasch : inner_paschP Point bet'.
 Proof.
-move=> a b c p q; rewrite /Col /bet'; move=> /orP[Hb1|/andP[/eqP->/eqP->//]].
-rewrite /independence.Col => /orP[Hb2|/andP[/eqP->/eqP->//]]; move: Hb1 Hb2.
+move=> a b c p q; rewrite /collinear /bet';
+move=> /orP[Hb1|/andP[/eqP->/eqP->//]].
+rewrite /independence.collinear => /orP[Hb2|/andP[/eqP->/eqP->//]];
+move: Hb1 Hb2.
 case: (a =P q) => [-> _|]; first by rewrite betS_sym => ->; intuition.
 case: (b =P p)=> [-> _|? ? ? ?]; first by move=> ->; intuition.
 destruct (@inner_pasch'' R n a b c p q) as [x [Hb1 Hb2]] => //.
@@ -161,58 +163,61 @@ Lemma bet'__bet a b c : bet' a b c -> (@bet R n.+2) a b c.
 Proof. by rewrite /bet /betE; move=> /orP[->|/andP[-> ->//]]; rewrite orbT. Qed.
 
 Lemma col__ColT a b c :
-  @col R n a b c <-> @Definitions.Col (Rcf_to_T R n) a b c.
-Proof. by rewrite /col /Definitions.Col. Qed.
+  @col R n a b c <-> @Definitions.collinear (Rcf_to_T R n) a b c.
+Proof. by rewrite /col /Definitions.collinear. Qed.
 
 Lemma ncol__nColT a b c :
-  ~ @col R n a b c <-> ~ @Definitions.Col (Rcf_to_T R n) a b c.
-Proof. by rewrite /col /Definitions.Col. Qed.
+  ~ @col R n a b c <-> ~ @Definitions.collinear (Rcf_to_T R n) a b c.
+Proof. by rewrite /col /Definitions.collinear. Qed.
 
 Lemma Col'__Col a b c :
-  independence.Col (@Point n.+2 R) (@bet' n.+2 R) a b c ->
-  independence.Col (@Point n.+2 R) (@bet R n.+2) a b c.
+  independence.collinear (@Point n.+2 R) (@bet' n.+2 R) a b c ->
+  independence.collinear (@Point n.+2 R) (@bet R n.+2) a b c.
 Proof.
 move=> HC [Hnb1 [Hnb2 Hnb3]]; apply HC; split; [|split]=> Hb;
 [apply Hnb1|apply Hnb2|apply Hnb3]; by apply bet'__bet.
 Qed.
 
 Lemma nCol__nCol' a b c :
-  ~ independence.Col (@Point n.+2 R) (@bet R n.+2) a b c ->
-  ~ independence.Col (@Point n.+2 R) (@bet' n.+2 R) a b c.
+  ~ independence.collinear (@Point n.+2 R) (@bet R n.+2) a b c ->
+  ~ independence.collinear (@Point n.+2 R) (@bet' n.+2 R) a b c.
 Proof. by move=> HF HNC; apply HF, Col'__Col. Qed.
 
 Lemma ncol__nCol a b c :
-  ~ @col R n a b c -> ~ independence.Col (@Point n.+2 R) (@bet R n.+2) a b c.
+  ~ @col R n a b c ->
+  ~ independence.collinear (@Point n.+2 R) (@bet R n.+2) a b c.
 Proof.
 by move=> HNC HC; apply/HNC/col__colI; exact: HC.
 Qed.
 
 Lemma nCol__ncol a b c :
-  ~ independence.Col (@Point (n.+2) R) (@bet' (n.+2) R) a b c ->
+  ~ independence.collinear (@Point (n.+2) R) (@bet' (n.+2) R) a b c ->
   [ \/ ~ @col R n a b c, a = b /\ c <> a, c = a /\ a <> b | b = c /\ a <> b ].
 Proof.
-rewrite /independence.Col /col /bet' /bet /betE; case: (a =P b); case: (b =P c);
+rewrite /independence.collinear /col /bet' /bet /betE; case: (a =P b);
+case: (b =P c);
 case: (c =P a); case: (betS a b c); case: (betS b c a); case: (betS c a b);
 intuition; [apply Or42|apply Or44|apply Or43|apply Or41]; intuition.
 Qed.
 
 Lemma ColT__Col a b c :
-  a <> b -> a <> c -> b <> c -> @Definitions.Col (Rcf_to_T R n) a b c ->
-  independence.Col (@Point (n.+2) R) (@bet' (n.+2) R) a b c.
+  a <> b -> a <> c -> b <> c -> @Definitions.collinear (Rcf_to_T R n) a b c ->
+  independence.collinear (@Point (n.+2) R) (@bet' (n.+2) R) a b c.
 Proof.
 move=> Hab Hac Hbc HC; apply col__ColT in HC; move: Hab Hac Hbc HC.
-rewrite /independence.Col /bet' /col /bet /betE [c == a]eq_sym.
+rewrite /independence.collinear /bet' /col /bet /betE [c == a]eq_sym.
 case: (a =P b)=> [-> //|_]; case: (a =P c)=> [->//|_]; case: (b =P c)=> [->//|];
 case: (betS a b c); case: (betS b c a); case: (betS c a b)=> /=; intuition.
 Qed.
 
-Lemma coplanar_midpoint a b (m := midpoint a b) :
+Lemma coplanar_midpoint a b (m := midpoint_vec a b) :
   a <> b -> independence.Coplanar (Point n.+2 R) (@bet' n.+2 R) a a b m.
 Proof.
-move=> ab_neq; move: (@tcp_aligned_plane_exists _ (Rcf_to_T_PED R n) a b m).
+move=> ab_neq; move: (@tcp_aligned_plane_exists _ (Rcf_to_T_PED R n)
+                                 (Rcf_to_T_L2D R n) a b m).
 move=> HE; destruct (HE ab_neq (Midpoint_midpoint a b)) as [p [q [r Hpqr]]].
 destruct Hpqr as [mar [mbr [? [? [? [? []]]]]]]; exists p, q, r; clear HE.
-move: (@tcp_aligned_inplane _ _ (Rcf_to_T_euclidean R n)
+move: (@tcp_aligned_inplane _ (Rcf_to_T_PED R n) (Rcf_to_T_L2D R n)
                             a b m p q r mar mbr)=> HE.
 destruct HE as [Ha [Hb Hm]]=> //; first by apply Midpoint_midpoint.
 repeat split; [by apply nCol__nCol', ncol__nCol, ncol__nColT|..];
@@ -224,13 +229,15 @@ Lemma euclid : euclidP (@Point (n.+2) R) (@bet' (n.+2) R) (@cong' (n.+2) R).
 Proof.
 move => a b c HNC; apply nCol__ncol in HNC.
 destruct HNC as [HNC1|[-> HNE]|[-> HNE]|[-> HNE]];
-[|set m := midpoint b c|set m := midpoint a b|set m := midpoint a c];
+[|set m := midpoint_vec b c|set m := midpoint_vec a b
+ |set m := midpoint_vec a c];
 [|exists m..]; rewrite ?cong_abab ?cong'_midpoint; [|repeat split..];
 [| |apply coplanar_1324|apply coplanar_3214]; [|apply coplanar_midpoint..|];
 auto; last by rewrite /m midpointLR; apply coplanar_midpoint; auto.
 destruct (@tcp R n a b c) as [x [HC1 [HC2 HCop]]]; rewrite -?col__colI //.
 exists x; rewrite /cong'; split; [|split]=> //.
-destruct (@tcp_ncol_inplane _ _ (Rcf_to_T_euclidean R n) a b c x) as [E HE] => //.
+destruct (@tcp_ncol_inplane _ _ _ (Rcf_to_T_euclidean R n) a b c x)
+  as [E HE] => //.
 - move: HCop; rewrite -Cop__Coplanar; move => [e [f [g]]].
   move => [efgP [aP [bP [cP xP]]]]; exists e, f, g.
   split; [by move: efgP; rewrite -col__colI|repeat split];

@@ -1,10 +1,10 @@
 Require Import GeoCoq.Axioms.tarski_axioms.
 Require Import GeoCoq.Axioms.gupta_inspired_variant_axioms.
-Require Import GeoCoq.Main.Tarski_dev.Ch05_bet_le.
+Require Import GeoCoq.Main.Annexes.bet_le.
 
-Section Gupta_inspired_variant_of_Tarski_neutral_dimensionless_to_Tarski_neutral_dimensionless.
+Section Gupta_neutral_to_Tarski_neutral.
 
-Context `{ITnEQD:Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {ITnEQD : Gupta_neutral_dec}.
 
 Lemma g2_1 : forall A B, CongG A B A B.
 Proof.
@@ -29,7 +29,6 @@ Qed.
 
 Lemma g2_3 : forall A B C D,
   CongG A B C D -> CongG B A C D.
-Proof.
 Proof.
 intros A B C D HCong.
 apply cong_inner_transitivityT with A B; auto.
@@ -62,13 +61,12 @@ Lemma g2_7 : forall A B C A' B' C',
   CongG A C A' C'.
 Proof.
 intros A B C A' B' C' HCong1 HCong2 HBet1 HBet2.
-elim (point_equality_decidabilityG A B); intro HDiff1; [rewrite HDiff1 in *; clear HDiff1|].
-
+elim (point_equality_decidabilityG A B); intro HDiff1;
+[rewrite HDiff1 in *; clear HDiff1|].
   {
   assert (HEq : A' = B') by (apply g2_5 with B B; try apply g2_2; auto).
   rewrite HEq; auto.
   }
-
   {
   elim (g2_6 A' A); intro HBet3; intro HCong3.
   apply g2_3; apply g2_4; apply five_segmentG with A A' B B'; auto.
@@ -118,7 +116,8 @@ Lemma g2_13 : forall A B C, BetG A B A -> A <> B -> BetG C B C.
 Proof.
 intros A B C HBet1 HDiff.
 destruct (segment_constructionG C B B C) as [D [HBet2 HCong1]].
-assert (HEq : C = D) by (apply g2_8 with A B; try apply g2_2; try apply g2_12; auto).
+assert (HEq : C = D)
+  by (apply g2_8 with A B; try apply g2_2; try apply g2_12; auto).
 rewrite HEq in *; auto.
 Qed.
 
@@ -126,12 +125,10 @@ Lemma g2_14 : forall A B C D, BetG A B A -> A <> B -> BetG C D C /\ BetG D C D.
 Proof.
 intros A B C D HBet1 HDiff1.
 split.
-
   {
   destruct (g2_11 A B D) as [E [HBet2 [HBet3 HDiff2]]]; auto.
   apply g2_13 with E; auto.
   }
-
   {
   destruct (g2_11 A B C) as [E [HBet2 [HBet3 HDiff2]]]; auto.
   apply g2_13 with E; auto.
@@ -153,7 +150,8 @@ Qed.
 
 Lemma between_identityT : forall A B, BetG A B A -> A = B.
 Proof.
-intros A B; apply g2_16 with GPA GPB GPC; intro HNBet; apply lower_dimG; left; auto.
+intros A B; apply g2_16 with GPA GPB GPC; intro HNBet; apply lower_dimG; left;
+auto.
 Qed.
 
 Lemma cong_trivial_identityT : forall A B, CongG A A B B.
@@ -165,13 +163,12 @@ Lemma l2_11T : forall A B C A' B' C',
   CongG A C A' C'.
 Proof.
 intros A B C A' B' C' HBet1 HBet2 HCong1 HCong2.
-elim (point_equality_decidabilityG A B); intro HDiff; [rewrite HDiff in *; clear HDiff|].
-
+elim (point_equality_decidabilityG A B); intro HDiff;
+[rewrite HDiff in *; clear HDiff|].
   {
   assert (HEq : A' = B') by (apply g2_5 with B B; try apply g2_2; auto).
   rewrite HEq in *; auto.
   }
-
   {
   apply g2_3; apply g2_4; apply five_segmentG with A A' B B'; auto;
   try apply cong_trivial_identityT; apply g2_3; apply g2_4; auto.
@@ -182,7 +179,8 @@ Lemma construction_uniquenessT : forall Q A B C X Y,
   Q <> A -> BetG Q A X -> CongG A X B C -> BetG Q A Y -> CongG A Y B C -> X = Y.
 Proof.
 intros Q A B C X Y HDiff HBet1 HCong1 HBet2 HCong2.
-assert (HCong3 : CongG A X A Y) by (apply cong_inner_transitivityG with B C; auto).
+assert (HCong3 : CongG A X A Y)
+  by (apply cong_inner_transitivityG with B C; auto).
 assert (HCong4 : CongG Q X Q Y) by (apply l2_11T with A A; auto; apply g2_1).
 assert (HCong5 : CongG X X X Y)
   by (apply five_segmentG with Q Q A A; auto; apply g2_1).
@@ -196,7 +194,8 @@ Lemma bet_decG : forall A B C, BetG A B C \/ ~ BetG A B C.
 Proof.
 intros A B C.
 destruct (segment_constructionG A B B C) as [D [HBet1 HCong]].
-elim (point_equality_decidabilityG C D); intro HDiff1; [rewrite HDiff1 in *; auto|].
+elim (point_equality_decidabilityG C D); intro HDiff1;
+[rewrite HDiff1 in *; auto|].
 elim (point_equality_decidabilityG A B); intro HDiff2;
 [rewrite HDiff2 in *; left; apply bet_symmetryG; apply between_trivialT|].
 right; intro HBet2; apply HDiff1; apply construction_uniquenessT with A B B C;
@@ -207,7 +206,8 @@ Definition ColG A B C := BetG A B C \/ BetG B C A \/ BetG C A B.
 
 Lemma col_decG : forall A B C, ColG A B C \/ ~ ColG A B C.
 Proof.
-intros A B C; unfold ColG; induction (bet_decG A B C); induction (bet_decG B C A);
+intros A B C; unfold ColG; induction (bet_decG A B C);
+induction (bet_decG B C A);
 induction (bet_decG C A B); tauto.
 Qed.
 
@@ -229,193 +229,112 @@ elim (point_equality_decidabilityG Q C); intro HDiff4;
 [rewrite HDiff4 in *; exists P; split; apply bet_symmetryG;
  try apply between_trivialT; auto|].
 elim (col_decG A B C); intro HCol; [|apply inner_paschG with C; auto].
-do 2 (try (elim HCol; clear HCol; intro HCol)); rename HCol into HBet3.
-
-  {
-  exists B; split; [apply between_trivialT|].
+destruct HCol as [HBet3|[HBet3|HBet3]].
+- exists B; split; [apply between_trivialT|].
   apply bet_symmetryG; apply bet_inner_transitivityG with C; auto.
-  }
-
-  {
-  exists C; split.
-
-    {
-    apply bet_symmetryG; apply bet_inner_transitivityG with A;
+- exists C; split.
+  + apply bet_symmetryG; apply bet_inner_transitivityG with A;
     auto; apply bet_symmetryG; auto.
-    }
-
-    {
-    apply bet_symmetryG; apply bet_inner_transitivityG with B;
+  + apply bet_symmetryG; apply bet_inner_transitivityG with B;
     apply bet_symmetryG; auto.
-    }
-  }
-
-  {
-  exists A; split; [|apply between_trivialT].
+- exists A; split; [|apply between_trivialT].
   apply bet_symmetryG; apply bet_inner_transitivityG with C;
   auto; apply bet_symmetryG; auto.
-  }
 Qed.
 
-Global Instance GI_to_T : Tarski_neutral_dimensionless.
+Global Instance GI_to_T : Tarski_neutral.
 Proof.
 exact
-(Build_Tarski_neutral_dimensionless TpointG BetG CongG
+(Build_Tarski_neutral TpointG BetG CongG
    cong_pseudo_reflexivityG cong_inner_transitivityT cong_identityG
    segment_constructionG five_segmentG
-   between_identityT inner_paschT
-   GPA GPB GPC
-   lower_dimG).
+   between_identityT inner_paschT).
 Defined.
 
 Global Instance GI_to_T_PED :
-  Tarski_neutral_dimensionless_with_decidable_point_equality GI_to_T.
+  Tarski_neutral_dec GI_to_T.
 Proof. split; exact point_equality_decidabilityG. Defined.
 
-End Gupta_inspired_variant_of_Tarski_neutral_dimensionless_to_Tarski_neutral_dimensionless.
+Global Instance GI_to_T_L2D : Tarski_lower_2D GI_to_T.
+Proof. exact (Build_Tarski_lower_2D GI_to_T GPA GPB GPC lower_dimG). Defined.
 
-Section Gupta_inspired_variant_of_Tarski_2D_to_Tarski_2D.
+End Gupta_neutral_to_Tarski_neutral.
 
-Context `{IT2D:Gupta_inspired_variant_of_Tarski_2D}.
-
+Section Gupta_2D_to_Tarski_2D.
+Context {ITnEQD : Gupta_neutral_dec}
+        {IT2D   : Gupta_2D ITnEQD}.
 Lemma upper_dimT : forall A B C P Q,
   P <> Q -> CongG A P A Q -> CongG B P B Q -> CongG C P C Q ->
   (BetG A B C \/ BetG B C A \/ BetG C A B).
 Proof.
 intros A B C P Q HPQ HCong1 HCong2 HCong3.
-elim (point_equality_decidabilityG A B); intro HAB; try (rewrite HAB in *; clear HAB);
-elim (point_equality_decidabilityG A C); intro HAC; try (rewrite HAC in *; clear HAC);
-elim (point_equality_decidabilityG B C); intro HBC; try (rewrite HBC in *; clear HBC).
-
-  {
-  left; apply between_trivialT.
-  }
-
-  {
-  right; right; apply between_trivialT.
-  }
-
-  {
-  left; apply between_trivialT.
-  }
-
-  {
-  right; right; apply between_trivialT.
-  }
-
-  {
-  left; apply between_trivialT.
-  }
-
-  {
-  right; left; apply between_trivialT.
-  }
-
-  {
-  left; apply between_trivialT.
-  }
-
-  {
-  apply upper_dimG with P Q; auto.
-  }
+elim (point_equality_decidabilityG A B); intro HAB;
+try (rewrite HAB in *; clear HAB);
+elim (point_equality_decidabilityG A C); intro HAC;
+try (rewrite HAC in *; clear HAC);
+elim (point_equality_decidabilityG B C); intro HBC;
+try (rewrite HBC in *; clear HBC);
+solve [left; apply between_trivialT|right; left; apply between_trivialT|
+       right; right; apply between_trivialT|apply upper_dimG with P Q; auto].
 Qed.
 
-Global Instance GI2D_to_T2D : Tarski_2D GI_to_T_PED.
+Global Instance GI2D_to_T2D : Tarski_2D GI_to_T_PED GI_to_T_L2D.
 Proof. split; exact upper_dimT. Defined.
 
-End Gupta_inspired_variant_of_Tarski_2D_to_Tarski_2D.
+End Gupta_2D_to_Tarski_2D.
 
-Section Gupta_inspired_variant_of_Tarski_euclidean_to_Tarski_euclidean.
-
-Context `{ITE:Gupta_inspired_variant_of_Tarski_euclidean}.
-
+Section Gupta_euclidean_to_Tarski_euclidean.
+Context {ITnEQD : Gupta_neutral_dec}
+        {ITE    : Gupta_euclidean ITnEQD}.
 Lemma euclidT : forall A B C D T,
-  Bet A D T -> Bet B D C -> A <> D ->
-  exists X, exists Y, Bet A B X /\ Bet A C Y /\ Bet X T Y.
+  betweenNonStrict A D T -> betweenNonStrict B D C -> A <> D ->
+  exists X, exists Y, betweenNonStrict A B X /\ betweenNonStrict A C Y /\
+    betweenNonStrict X T Y.
 Proof.
-assert (H := GI_to_T_PED).
+assert (HPED := GI_to_T_PED).
 intros A B C D T HBet1 HBet2 HDiff1.
 elim (eq_dec_points B D); intro HDiff2;
 [treat_equalities; exists T, C; Between|].
 elim (eq_dec_points D C); intro HDiff3;
 [treat_equalities; exists B, T; Between|].
 elim (col_dec A B C); intro HCol; [|apply euclidG with D; auto].
-clear HDiff2; clear HDiff3.
-do 2 (try (elim HCol; clear HCol; intro HCol)); rename HCol into HBet3.
-
-  {
-  elim (eq_dec_points A B); intro HDiff2;
-  [treat_equalities; exists T; exists C; Between|].
+clear HDiff2 HDiff3.
+destruct HCol as [HBet3|[HBet3|HBet3]].
+- elim (eq_dec_points A B); intro HDiff2;
+  [treat_equalities; exists T, C; Between|].
   elim (l5_2 A B C T); eBetween; intro HBet4.
-
-    {
-    elim (eq_dec_points B C); intro HDiff3;
-    [treat_equalities; exists T; exists T; Between|].
-    exists B; exists T; do 2 (split; Between); eBetween.
-    }
-
-    {
-    elim (eq_dec_points B T); intro HDiff3;
-    [treat_equalities; exists B; exists C; Between|].
-    exists B; exists C; Between.
-    }
-  }
-
-  {
-  elim (eq_dec_points A C); intro HDiff2;
-  [treat_equalities; exists B; exists T; Between|].
+  + elim (eq_dec_points B C); intro HDiff3;
+    [treat_equalities; exists T, T; Between|].
+    exists B, T; do 2 (split; Between); eBetween.
+  + elim (eq_dec_points B T); intro HDiff3;
+    [treat_equalities; exists B, C; Between|].
+    exists B, C; Between.
+- elim (eq_dec_points A C); intro HDiff2;
+  [treat_equalities; exists B, T; Between|].
   elim (l5_2 A C B T); eBetween; intro HBet4.
-
-    {
-    elim (eq_dec_points B C); intro HDiff3;
-    [treat_equalities; exists T; exists T; Between|].
-    exists T; exists C; repeat (split; Between); eBetween.
-    }
-
-    {
-    exists B; exists C; Between.
-    }
-  }
-
-  {
-  elim (l5_3 B A D C); Between; intro HBet4.
-
-    {
-    elim (eq_dec_points A B); intro HDiff2;
-    [treat_equalities; exists T; exists C; Between|].
+  + elim (eq_dec_points B C); intro HDiff3;
+    [treat_equalities; exists T, T; Between|].
+    exists T, C; repeat (split; Between); eBetween.
+  + exists B, C; Between.
+- elim (l5_3 B A D C); Between; intro HBet4.
+  + elim (eq_dec_points A B); intro HDiff2;
+    [treat_equalities; exists T, C; Between|].
     elim (l5_2 B A C T); eBetween; intro HBet5.
-
-      {
-      exists B; exists T; Between.
-      }
-
-      {
-      exists B; exists C; do 2 (split; Between).
+    * exists B, T; Between.
+    * exists B, C; do 2 (split; Between).
       apply outer_transitivity_between2 with A; eBetween.
       intro; treat_equalities; intuition.
-      }
-    }
-
-    {
-    elim (l5_2 A D B T); Between; intro HBet5.
-
-      {
-      elim (eq_dec_points B D); intro HDiff2;
-      [treat_equalities; exists T; exists C; Between|].
-      exists T; exists C; do 2 (try split; Between); eBetween.
-      }
-
-      {
-      exists B; exists C; do 2 (split; Between).
+  + elim (l5_2 A D B T); Between; intro HBet5.
+    * elim (eq_dec_points B D); intro HDiff2;
+      [treat_equalities; exists T, C; Between|].
+      exists T, C; do 2 (try split; Between); eBetween.
+    * exists B, C; do 2 (split; Between).
       apply outer_transitivity_between with A; eBetween;
       try (intro; treat_equalities; intuition).
-      }
-    }
-  }
 Qed.
 
 Global Instance GI_euclidean_to_T_euclidean :
-  Tarski_euclidean GI_to_T_PED.
+  Tarski_euclidean GI_to_T_PED GI_to_T_L2D.
 Proof. split; exact euclidT. Defined.
 
-End Gupta_inspired_variant_of_Tarski_euclidean_to_Tarski_euclidean.
+End Gupta_euclidean_to_Tarski_euclidean.

@@ -3,14 +3,15 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_outerconnectivity.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_collinear4 : 
    forall A B C D, 
    Col A B C -> Col A B D -> neq A B ->
    Col B C D.
 Proof.
-intros.
+intros A B C D H H0 H1.
 assert (Col B C D).
 by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B D /\ neq C D /\ neq A C /\ neq A D)).
 {
@@ -27,12 +28,10 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
  }
 {
  assert (Col C B D) by (conclude cn_equalitysub).
- assert (Col B C D) by (forward_using lemma_collinearorder).
  close.
  }
 {
  assert (Col D B C) by (conclude cn_equalitysub).
- assert (Col B C D) by (forward_using lemma_collinearorder).
  close.
  }
 {
@@ -72,26 +71,20 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
       }
      assert (eq C D) by (conclude lemma_outerconnectivity).
      assert (Col B C D) by (conclude_def Col ).
-     assert (Col B D C) by (forward_using lemma_collinearorder).
      contradict.
      }
-    assert (Col B C D) by (forward_using lemma_collinearorder).
     contradict.
     }
    close.
    }
   {
-   assert (BetS D B A) by (conclude axiom_betweennesssymmetry).
    assert (BetS D B C) by (conclude lemma_3_7b).
    assert (Col D B C) by (conclude_def Col ).
-   assert (Col B C D) by (forward_using lemma_collinearorder).
    close.
    }
   {
-   assert (BetS B D A) by (conclude axiom_betweennesssymmetry).
    assert (BetS B D C) by (conclude lemma_3_6b).
    assert (Col B D C) by (conclude_def Col ).
-   assert (Col B C D) by (forward_using lemma_collinearorder).
    close.
    }
 (** cases *)
@@ -102,10 +95,8 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
   assert (Col B C D).
   by cases on (BetS B A D \/ BetS A B D \/ BetS A D B).
   {
-   assert (BetS D A B) by (conclude axiom_betweennesssymmetry).
    assert (BetS D B C) by (conclude lemma_3_7a).
    assert (Col D B C) by (conclude_def Col ).
-   assert (Col B C D) by (forward_using lemma_collinearorder).
    close.
    }
   {
@@ -122,7 +113,6 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
      {
      intro.
      assert (Col B D C) by (conclude_def Col ).
-     assert (Col B C D) by (forward_using lemma_collinearorder).
      contradict.
      }
     assert (eq C D) by (conclude lemma_outerconnectivity).
@@ -134,7 +124,6 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
   {
    assert (BetS D B C) by (conclude lemma_3_6a).
    assert (Col D B C) by (conclude_def Col ).
-   assert (Col B C D) by (forward_using lemma_collinearorder).
    close.
    }
 (** cases *)
@@ -145,9 +134,7 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
   assert (Col B C D).
   by cases on (BetS B A D \/ BetS A B D \/ BetS A D B).
   {
-   assert (BetS D A B) by (conclude axiom_betweennesssymmetry).
    assert (BetS D C B) by (conclude lemma_3_5b).
-   assert (BetS B C D) by (conclude axiom_betweennesssymmetry).
    assert (Col B C D) by (conclude_def Col ).
    close.
    }
@@ -166,8 +153,6 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
      assert (~ ~ BetS B C D).
       {
       intro.
-      assert (BetS B C A) by (conclude axiom_betweennesssymmetry).
-      assert (BetS B D A) by (conclude axiom_betweennesssymmetry).
       assert (eq C D) by (conclude axiom_connectivity).
       contradict.
       }
@@ -175,7 +160,6 @@ by cases on (eq B C \/ eq B D \/ eq C D \/ eq A C \/ eq A D \/ (neq B C /\ neq B
      contradict.
      }
     assert (Col B D C) by (conclude_def Col ).
-    assert (Col B C D) by (forward_using lemma_collinearorder).
     contradict.
     }
    close.

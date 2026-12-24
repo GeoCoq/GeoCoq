@@ -3,7 +3,9 @@ Require Import GeoCoq.Axioms.Definitions.
 
 Section playfair_existential_playfair.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Lemma playfair__existential_playfair :
   playfair_s_postulate ->

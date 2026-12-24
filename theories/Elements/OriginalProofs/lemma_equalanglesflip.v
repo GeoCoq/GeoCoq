@@ -3,21 +3,20 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_equalanglestransitive.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_equalanglesflip : 
    forall A B C D E F, 
    CongA A B C D E F ->
    CongA C B A F E D.
 Proof.
-intros.
+intros A B C D E F H.
 assert (nCol D E F) by (conclude lemma_equalanglesNC).
-assert (CongA D E F A B C) by (conclude lemma_equalanglessymmetric).
 assert (nCol A B C) by (conclude lemma_equalanglesNC).
 assert (~ Col C B A).
  {
  intro.
- assert (Col A B C) by (forward_using lemma_collinearorder).
  contradict.
  }
 assert (CongA C B A A B C) by (conclude lemma_ABCequalsCBA).
@@ -29,4 +28,5 @@ Qed.
 
 End Euclid.
 
-
+#[global]
+Hint Resolve lemma_equalanglesflip : perm.

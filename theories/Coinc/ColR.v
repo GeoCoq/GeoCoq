@@ -1,6 +1,6 @@
-Require Import Recdef.
-Require Import Arith.
-Require Import NArith.
+From Stdlib Require Import Recdef.
+From Stdlib Require Import Arith.
+From Stdlib Require Import NArith.
 Require Import GeoCoq.Coinc.Utils.sets.
 
 Module SSWP := WPropertiesOn SetOfSetsOfPositiveOrderedType SS.
@@ -19,41 +19,27 @@ Lemma proper_00 : forall s,
   (fun p : SP.elt =>
    S.mem (fstpp p) s && S.mem (sndpp p) s).
 Proof.
-intros s x y Hxy.
-destruct Hxy as [Hxyfst Hxysnd].
-rewrite Hxyfst.
-rewrite Hxysnd.
-reflexivity.
+intros s x y [Hxyfst Hxysnd].
+rewrite Hxyfst, Hxysnd; reflexivity.
 Qed.
 
 Lemma proper_0 :
   Proper (S.Equal ==> eq ==> eq) pick_line.
 Proof.
-intros x1 y1 HXY1.
-intros x2 y2 HXY2.
-unfold pick_line; unfold SP.exists_; unfold SP.Raw.exists_.
-rewrite HXY2.
-induction (SP.this y2); try intuition.
-
-  assert (HEqMem : forall e, S.mem e x1 = S.mem e y1)
-    by (intro; apply SWP.Dec.F.mem_m; intuition).
-  assert (HEqAI : (S.mem (fstpp a) x1 && S.mem (sndpp a) x1) =
-                  (S.mem (fstpp a) y1 && S.mem (sndpp a) y1))
-    by (rewrite HEqMem; rewrite HEqMem; intuition).
-  rewrite HEqAI.
-  induction (S.mem (fstpp a) y1 && S.mem (sndpp a) y1);
-    intuition.
+intros x1 y1 HXY1 x2 y2 HXY2; subst x2.
+unfold pick_line, SP.exists_, SP.Raw.exists_.
+induction (SP.this y2) as [|a l IHl]; [reflexivity|simpl].
+rewrite (SWP.Dec.F.mem_m (eq_refl (fstpp a)) HXY1),
+        (SWP.Dec.F.mem_m (eq_refl (sndpp a)) HXY1), IHl.
+reflexivity.
 Qed.
 
 Lemma proper_1 : forall s1 sp,
   Proper (S.Equal ==> eq)
   (fun s2 : SS.elt => pick_line (S.inter s1 s2) sp).
 Proof.
-intros s1 sp.
-intros x y HXY.
-assert (HEqI : S.Equal (S.inter s1 x) (S.inter s1 y))
-  by (apply SWP.inter_equal_2; assumption).
-apply proper_0; auto.
+intros s1 sp x y HXY.
+apply proper_0; [apply SWP.inter_equal_2, HXY|reflexivity].
 Qed.
 
 Definition exists_witness (f : SS.elt -> bool) (s : SS.t) : option SS.elt :=
@@ -63,14 +49,11 @@ Lemma exists_witness_ok : forall e f s,
   Proper (S.Equal ==> eq) f ->
   exists_witness f s = Some e -> SS.In e s.
 Proof.
-intros e f s HP H.
-unfold exists_witness in H.
+intros e f s HP HEW; unfold exists_witness in HEW.
 apply SSWEqP.MP.Dec.F.mem_2.
-apply SSWEqP.choose_mem_1 in H.
-rewrite SSWEqP.filter_mem in H; try assumption.
-apply andb_true_iff in H.
-induction H.
-assumption.
+apply SSWEqP.choose_mem_1 in HEW.
+rewrite SSWEqP.filter_mem in HEW; [|assumption].
+apply andb_true_iff in HEW; destruct HEW as [HIn _]; exact HIn.
 Qed.
 
 Definition pick_lines_aux (s1 : SS.elt)
@@ -108,34 +91,19 @@ Lemma proper_2 : forall (f1 f2 : SS.elt -> bool) (s1 s2 : SS.t),
   SS.Equal s1 s2 ->
   eqop (exists_witness f1 s1) (exists_witness f2 s2).
 Proof.
-intros f1 f2 s1 s2.
-intros H1 H2 H3 H4.
-unfold eqop.
-unfold exists_witness in *.
-assert (SS.Equal (SS.filter f1 s1) (SS.filter f2 s2)) by (apply SSWEqP.MP.Dec.F.filter_ext; assumption).
-case_eq (SS.choose (SS.filter f1 s1)); case_eq (SS.choose (SS.filter f2 s2)).
-
-  intuition.
-
-  intros HCN e HCS.
-  apply SS.choose_spec1 in HCS.
-  apply SS.choose_spec2 in HCN.
-  rewrite H in HCS.
-  apply SSWEqP.MP.empty_is_empty_1 in HCN.
-  rewrite HCN in HCS.
-  rewrite <- SSWEqP.MP.Dec.F.empty_iff.
-  eassumption.
-
-  intros e HCS HCN.
-  apply SS.choose_spec1 in HCS.
-  apply SS.choose_spec2 in HCN.
-  rewrite H in HCN.
-  apply SSWEqP.MP.empty_is_empty_1 in HCN.
-  rewrite HCN in HCS.
-  rewrite <- SSWEqP.MP.Dec.F.empty_iff.
-  eassumption.
-
-  intuition.
+intros f1 f2 s1 s2 Hf1 Hf2 Hf Hs; unfold eqop, exists_witness.
+assert (HEq : SS.Equal (SS.filter f1 s1) (SS.filter f2 s2))
+  by (apply SSWEqP.MP.Dec.F.filter_ext; assumption).
+case_eq (SS.choose (SS.filter f1 s1)); case_eq (SS.choose (SS.filter f2 s2));
+  [intros; exact I| | |intros; exact I].
+- intros HCN e HCS.
+  apply SS.choose_spec1 in HCS; apply SS.choose_spec2 in HCN.
+  rewrite HEq in HCS; apply SSWEqP.MP.empty_is_empty_1 in HCN.
+  rewrite HCN in HCS; rewrite <- SSWEqP.MP.Dec.F.empty_iff; eassumption.
+- intros e HCS HCN.
+  apply SS.choose_spec1 in HCS; apply SS.choose_spec2 in HCN.
+  rewrite HEq in HCN; apply SSWEqP.MP.empty_is_empty_1 in HCN.
+  rewrite HCN in HCS; rewrite <- SSWEqP.MP.Dec.F.empty_iff; eassumption.
 Qed.
 
 Definition eqopp (p1 p2 : option (SS.elt * SS.elt)) :=
@@ -145,132 +113,73 @@ Definition eqopp (p1 p2 : option (SS.elt * SS.elt)) :=
     | _, _ => False
   end.
 
-Lemma proper_3 : Proper (S.Equal ==> SS.Equal ==> eq ==> eqopp) pick_lines_aux.
+Lemma proper_3 :
+  Proper (S.Equal ==> SS.Equal ==> eq ==> eqopp) pick_lines_aux.
 Proof.
-intros x1 y1 HXY1.
-intros x2 y2 HXY2.
-intros x3 y3 HXY3.
-unfold pick_lines_aux.
-rewrite HXY3.
-assert (eqop (exists_witness (fun s2 : SS.elt => pick_line (S.inter x1 s2) y3) x2)
-             (exists_witness (fun s2 : SS.elt => pick_line (S.inter y1 s2) y3) y2)).
-
-  apply proper_2.
-
-    apply proper_1.
-
-    apply proper_1.
-
-    intro; apply proper_0; try reflexivity.
-
-      apply SWP.inter_equal_1; assumption.
-
-      assumption.
-
-case_eq (exists_witness (fun s2 : SS.elt => pick_line (S.inter y1 s2) y3) y2);
-case_eq (exists_witness (fun s2 : SS.elt => pick_line (S.inter x1 s2) y3) x2).
-
-  simpl; intuition.
-
-  intros HCN e HCS.
-  simpl in *.
-  rewrite HCS in H; rewrite HCN in H.
-  simpl in *.
-  intuition.
-
-  intros e HCS HCN.
-  simpl in *.
-  rewrite HCS in H; rewrite HCN in H.
-  simpl in *.
-  intuition.
-
-  intuition auto with crelations.
+intros x1 y1 HXY1 x2 y2 HXY2 x3 y3 HXY3; subst x3; unfold pick_lines_aux.
+assert (HEq : eqop (exists_witness (fun s2 : SS.elt =>
+                                      pick_line (S.inter x1 s2) y3) x2)
+                   (exists_witness (fun s2 : SS.elt =>
+                                      pick_line (S.inter y1 s2) y3) y2)).
+  {
+  apply proper_2; [apply proper_1|apply proper_1| |assumption].
+  intro x; apply proper_0; [apply SWP.inter_equal_1, HXY1|reflexivity].
+  }
+revert HEq.
+destruct (exists_witness (fun s2 : SS.elt =>
+                            pick_line (S.inter x1 s2) y3) x2);
+  destruct (exists_witness (fun s2 : SS.elt =>
+                              pick_line (S.inter y1 s2) y3) y2);
+  simpl; tauto.
 Qed.
 
 Lemma pick_lines_ok_1 : forall s1 s2 ss sp,
   pick_lines ss sp = Some(s1,s2) ->
   SS.In s1 ss.
 Proof.
-intros s1 s2 ss sp H.
-unfold pick_lines in H.
-case_eq (exists_witness (fun s : SS.elt => match pick_lines_aux s
-                          (SS.remove s ss) sp with | Some _ => true | None => false end) ss).
-
-  intros e1 HEW1.
-  rewrite HEW1 in H.
-  unfold pick_lines_aux in H.
-  case_eq (exists_witness (fun s2 : SS.elt => pick_line (S.inter e1 s2) sp) (SS.remove e1 ss)).
-
-    intros e2 HEW2.
-    rewrite HEW2 in H.
-    assert (HEq1 : e1 = s1) by (injection H; intros; assumption).
-    rewrite HEq1 in *.
-    assert (HEq2 : e2 = s2) by (injection H; intros; assumption).
-    rewrite HEq2 in *.
-    apply exists_witness_ok with (fun s : SS.elt =>
-      match pick_lines_aux s (SS.remove s ss) sp with | Some _ => true | None => false end).
-    intros x y HXY.
-    assert (SS.Equal (SS.remove x ss) (SS.remove y ss))
-      by (apply SSWP.Dec.F.remove_m; try assumption; reflexivity).
-    assert (eqopp (pick_lines_aux x (SS.remove x ss) sp) (pick_lines_aux y (SS.remove y ss) sp)).
-    apply proper_3; auto.
-    case_eq (pick_lines_aux x (SS.remove x ss) sp);
-      intros;
-      case_eq (pick_lines_aux y (SS.remove y ss) sp);
-      intros.
-      reflexivity.
-
-      rewrite H2 in H1; rewrite H3 in H1.
-      unfold eqop in H1; simpl in H1.
-      intuition.
-      rewrite H2 in H1; rewrite H3 in H1.
-      unfold eqop in H1; simpl in H1.
-      intuition.
-      reflexivity.
-
-    assumption.
-
-    intro HEW2.
-    rewrite HEW2 in H.
-    discriminate.
-
-  intro HEW.
-  rewrite HEW in H.
-  discriminate.
+intros s1 s2 ss sp H; unfold pick_lines in H.
+case_eq (exists_witness (fun s : SS.elt =>
+                           match pick_lines_aux s (SS.remove s ss) sp with
+                           | Some _ => true
+                           | None => false
+                           end) ss);
+  [|intro HEW; rewrite HEW in H; discriminate H].
+intros e1 HEW1; rewrite HEW1 in H; unfold pick_lines_aux in H.
+case_eq (exists_witness (fun s2 : SS.elt => pick_line (S.inter e1 s2) sp)
+                        (SS.remove e1 ss));
+  [|intro HEW2; rewrite HEW2 in H; discriminate H].
+intros e2 HEW2; rewrite HEW2 in H; injection H; intros; subst e1 e2.
+eapply exists_witness_ok; [|exact HEW1].
+intros x y HXY; cbv beta.
+assert (HEq : eqopp (pick_lines_aux x (SS.remove x ss) sp)
+                    (pick_lines_aux y (SS.remove y ss) sp))
+  by (apply proper_3; [|apply SSWP.Dec.F.remove_m|];
+      [assumption..|reflexivity|reflexivity]).
+revert HEq.
+destruct (pick_lines_aux x (SS.remove x ss) sp);
+  destruct (pick_lines_aux y (SS.remove y ss) sp);
+  simpl; intro HEq; [reflexivity|destruct HEq|destruct HEq|reflexivity].
 Qed.
 
 Lemma pick_lines_ok_2 : forall s1 s2 ss sp,
   pick_lines ss sp = Some(s1,s2) ->
   SS.In s2 (SS.remove s1 ss).
 Proof.
-intros s1 s2 ss sp H.
-unfold pick_lines in H.
-case_eq (exists_witness (fun s : SS.elt => match pick_lines_aux s
-                          (SS.remove s ss) sp with | Some _ => true | None => false end) ss).
-
-  intros e1 HEW1.
-  rewrite HEW1 in H.
-  unfold pick_lines_aux in H.
-  case_eq (exists_witness (fun s2 : SS.elt => pick_line (S.inter e1 s2) sp) (SS.remove e1 ss)).
-
-    intros e2 HEW2.
-    rewrite HEW2 in H.
-    assert (HEq1 : e1 = s1) by (injection H; intros; assumption).
-    rewrite HEq1 in *.
-    assert (HEq2 : e2 = s2) by (injection H; intros; assumption).
-    rewrite HEq2 in *.
-    apply exists_witness_ok with (fun s2 : SS.elt => pick_line (S.inter s1 s2) sp).
-    intros x y HXY.
-    apply proper_1; assumption.
-    assumption.
-
-    intro HEW2.
-    rewrite HEW2 in H.
-    discriminate.
-
-  intro HEW.
-  rewrite HEW in H.
-  discriminate.
+intros s1 s2 ss sp H; unfold pick_lines in H.
+case_eq (exists_witness (fun s : SS.elt =>
+                           match pick_lines_aux s (SS.remove s ss) sp with
+                           | Some _ => true
+                           | None => false
+                           end) ss);
+  [|intro HEW; rewrite HEW in H; discriminate H].
+intros e1 HEW1; rewrite HEW1 in H; unfold pick_lines_aux in H.
+case_eq (exists_witness (fun s2 : SS.elt => pick_line (S.inter e1 s2) sp)
+                        (SS.remove e1 ss));
+  [|intro HEW2; rewrite HEW2 in H; discriminate H].
+intros e2 HEW2; rewrite HEW2 in H; injection H; intros; subst e1 e2.
+apply exists_witness_ok
+  with (fun s2 : SS.elt => pick_line (S.inter s1 s2) sp);
+  [apply proper_1|exact HEW2].
 Qed.
 
 Fixpoint identify_lines (ss : SS.t) (sp : SP.t) (n : nat)
@@ -284,71 +193,52 @@ Fixpoint identify_lines (ss : SS.t) (sp : SP.t) (n : nat)
          identify_lines newss sp k
       | _            , _            => ss
     end.
-(*
-Proof.
-intros.
-assert (S(SS.cardinal (SS.remove s1 ss)) = SS.cardinal ss).
-apply SSWP.remove_cardinal_1.
-apply pick_lines_ok_1 with s2 sp.
-assumption.
-assert (S(S(SS.cardinal (SS.remove s2 (SS.remove s1 ss)))) = S(SS.cardinal (SS.remove s1 ss))).
-apply eq_S.
-apply SSWP.remove_cardinal_1.
-apply pick_lines_ok_2 with sp.
-assumption.
-assert (HR1 : S(S(SS.cardinal (SS.remove s2 (SS.remove s1 ss)))) = SS.cardinal ss).
-transitivity (S(SS.cardinal (SS.remove s1 ss))); assumption.
-elim (SSWP.In_dec (S.union s1 s2) (SS.remove s2 (SS.remove s1 ss))); intro HDec.
-
-  assert (HR2 : SS.cardinal (SS.add (S.union s1 s2) (SS.remove s2 (SS.remove s1 ss))) = SS.cardinal (SS.remove s2 (SS.remove s1 ss))).
-  apply SSWP.add_cardinal_1; assumption.
-  rewrite HR2.
-  rewrite <- HR1.
-  apply le_S;apply le_n.
-
-  assert (HR2 : SS.cardinal (SS.add (S.union s1 s2) (SS.remove s2 (SS.remove s1 ss))) = S( SS.cardinal (SS.remove s2 (SS.remove s1 ss)))).
-  apply SSWP.add_cardinal_2; assumption.
-  rewrite HR2.
-  rewrite <- HR1.
-  apply le_n.
-Defined.
-*)
 
 Definition test_col (ss : SS.t) (sp : SP.t) p1 p2 p3 : bool :=
   let newss := identify_lines ss sp (SS.cardinal ss) in
     SS.exists_ (fun s => S.mem p1 s && S.mem p2 s && S.mem p3 s) newss.
 
+Lemma fstpp_sndpp : forall a b,
+  (fstpp (a, b) = a /\ sndpp (a, b) = b) \/
+  (fstpp (a, b) = b /\ sndpp (a, b) = a).
+Proof.
+intros a b; unfold fstpp, sndpp.
+destruct (Pos.leb_spec a b) as [Hle|Hlt]; [left|right];
+  [rewrite Pos.min_l, Pos.max_r|rewrite Pos.min_r, Pos.max_l];
+  auto using Pos.lt_le_incl.
+Qed.
+
 Section Col_refl.
 
-Context `{CT:Col_theory}.
+Context {COLTpoint : Type}
+        {CTCol     : COLTpoint -> COLTpoint -> COLTpoint -> Prop}
+        {CT        : Col_theory COLTpoint CTCol}.
 
-Lemma CTcol_permutation_5 : forall A B C : COLTpoint, CTCol A B C -> CTCol A C B.
+Lemma CTcol_permutation_5 : forall A B C : COLTpoint,
+  CTCol A B C -> CTCol A C B.
 Proof.
 apply CTcol_permutation_2.
 Qed.
 
-Lemma CTcol_permutation_2 : forall A B C : COLTpoint, CTCol A B C -> CTCol C A B.
+Lemma CTcol_permutation_2 : forall A B C : COLTpoint,
+  CTCol A B C -> CTCol C A B.
 Proof.
-intros.
-apply CTcol_permutation_1.
-apply CTcol_permutation_1.
-assumption.
+intros A B C HCol.
+apply CTcol_permutation_1, CTcol_permutation_1, HCol.
 Qed.
 
-Lemma CTcol_permutation_3 : forall A B C : COLTpoint, CTCol A B C -> CTCol C B A.
+Lemma CTcol_permutation_3 : forall A B C : COLTpoint,
+  CTCol A B C -> CTCol C B A.
 Proof.
-intros.
-apply CTcol_permutation_5.
-apply CTcol_permutation_2.
-assumption.
+intros A B C HCol.
+apply CTcol_permutation_5, CTcol_permutation_2, HCol.
 Qed.
 
-Lemma CTcol_permutation_4 : forall A B C : COLTpoint, CTCol A B C -> CTCol B A C.
+Lemma CTcol_permutation_4 : forall A B C : COLTpoint,
+  CTCol A B C -> CTCol B A C.
 Proof.
-intros.
-apply CTcol_permutation_5.
-apply CTcol_permutation_1.
-assumption.
+intros A B C HCol.
+apply CTcol_permutation_5, CTcol_permutation_1, HCol.
 Qed.
 
 Lemma CTcol_trivial_1 : forall A B : COLTpoint, CTCol A A B.
@@ -358,9 +248,24 @@ Qed.
 
 Lemma CTcol_trivial_2 : forall A B : COLTpoint, CTCol A B B.
 Proof.
-intros.
-apply CTcol_permutation_2.
-apply CTcol_trivial_1.
+intros A B.
+apply CTcol_permutation_2, CTcol_trivial_1.
+Qed.
+
+Lemma CTcol_in3 : forall A B C X Y Z : COLTpoint,
+  CTCol A B C ->
+  (X = A \/ X = B \/ X = C) ->
+  (Y = A \/ Y = B \/ Y = C) ->
+  (Z = A \/ Z = B \/ Z = C) ->
+  CTCol X Y Z.
+Proof.
+intros A B C X Y Z HCol [|[|]] [|[|]] [|[|]]; subst;
+  solve [assumption
+        |apply CTcol_trivial_1|apply CTcol_trivial_2
+        |apply CTcol_permutation_1, CTcol_trivial_1
+        |apply CTcol_permutation_1, HCol|apply CTcol_permutation_2, HCol
+        |apply CTcol_permutation_3, HCol|apply CTcol_permutation_4, HCol
+        |apply CTcol_permutation_5, HCol].
 Qed.
 
 Definition ss_ok (ss : SS.t) (interp: positive -> COLTpoint) :=
@@ -392,8 +297,9 @@ assert (Hn : exists n, SS.cardinal ss = n) by (exists (SS.cardinal ss); auto).
 destruct Hn as [n Hn]; rewrite Hn; clear Hn; revert ss.
 induction n  as [n IHn] using strong_induction.
 intros ss sp interp HSS HSP; simpl; destruct n; simpl; [auto|].
-assert (Hs1s2 : exists s1s2, pick_lines ss sp = s1s2);
-[exists (pick_lines ss sp); auto|destruct Hs1s2 as [p Hs1s2]].
+assert (Hs1s2 : exists s1s2, pick_lines ss sp = s1s2)
+  by (exists (pick_lines ss sp); auto).
+destruct Hs1s2 as [p Hs1s2].
 revert Hs1s2; elim p; [intros [s1 s2] Hs1s2|intro H; rewrite H; auto].
 rewrite Hs1s2; assert (Hs1 := Hs1s2); assert (Hs2 := Hs1s2).
 apply pick_lines_ok_1 in Hs1; apply pick_lines_ok_2 in Hs2.
@@ -403,10 +309,13 @@ do 2 (rewrite andb_true_iff in Hmemp).
 destruct Hmemp as [[Hmemp1 Hmemp2] Hmemp3].
 assert (HEq : S.Equal (S.union s1 s2) s \/ ~ S.Equal (S.union s1 s2) s)
   by (rewrite <- S.equal_spec; elim (S.equal (S.union s1 s2) s); auto).
-destruct HEq as [HEq|HEq];
-[|rewrite SSWP.FM.add_neq_b in Hmem; [|auto]; apply HSS with s;
-  [apply SSWP.FM.mem_2, SSWP.FM.remove_3, SSWP.FM.remove_3, SSWP.FM.mem_1 in Hmem; auto|];
-  do 2 (rewrite andb_true_iff); repeat split; auto].
+destruct HEq as [HEq|HEq].
+2:{
+  rewrite SSWP.FM.add_neq_b in Hmem; [|auto]; apply HSS with s.
+  - apply SSWP.FM.mem_2, SSWP.FM.remove_3, SSWP.FM.remove_3, SSWP.FM.mem_1
+      in Hmem; auto.
+  - do 2 (rewrite andb_true_iff); repeat split; auto.
+  }
 rewrite <- (SWP.FM.mem_m (eq_refl p1) HEq) in Hmemp1.
 rewrite <- (SWP.FM.mem_m (eq_refl p2) HEq) in Hmemp2.
 rewrite <- (SWP.FM.mem_m (eq_refl p3) HEq) in Hmemp3.
@@ -420,17 +329,17 @@ case_eq (exists_witness
 intros e1 HEW; rewrite HEW in *; clear HEW.
 unfold pick_lines_aux in *.
 case_eq (exists_witness (fun s2 : SS.elt => pick_line (S.inter e1 s2) sp)
-                        (SS.remove e1 ss)); try (intro HEW; rewrite HEW in *; discriminate).
+                        (SS.remove e1 ss));
+  [|intro HEW; rewrite HEW in *; discriminate].
 intros e2 HEW; rewrite HEW in *.
 injection Hs1s2; intros He2s2 He1s1.
-rewrite He2s2 in *; rewrite He1s1 in *.
-clear He2s2; clear He1s1; clear Hs1s2; clear e2; clear e1.
+rewrite He2s2, He1s1 in *; clear He2s2 He1s1 Hs1s2 e2 e1.
 case_eq (pick_line (S.inter s1 s2) sp);
-[|intro HEW2; unfold exists_witness in *; apply SS.choose_spec1 in HEW;
- apply SSWP.FM.filter_2 in HEW; try apply proper_1;
- rewrite HEW2 in *; discriminate].
+  [|intro HEW2; unfold exists_witness in *; apply SS.choose_spec1 in HEW;
+    apply SSWP.FM.filter_2 in HEW; try apply proper_1;
+    rewrite HEW2 in *; discriminate].
 clear HEW; intro HEW; unfold pick_line in HEW.
-apply SPWEqP.exists_mem_4 in HEW; try (apply proper_00).
+apply SPWEqP.exists_mem_4 in HEW; [|apply proper_00].
 destruct HEW as [x [HmemSP HmemS]].
 rewrite andb_true_iff in HmemS; destruct HmemS as [Hmemfsts Hmemsnds].
 apply HSP in HmemSP.
@@ -440,28 +349,15 @@ apply S.inter_spec in Hmemsnds; destruct Hmemsnds as [Hsss1 Hsss2].
 apply SWP.FM.mem_2, SWP.FM.union_1 in Hmemp1.
 apply SWP.FM.mem_2, SWP.FM.union_1 in Hmemp2.
 apply SWP.FM.mem_2, SWP.FM.union_1 in Hmemp3.
-apply CTcol3 with (interp (fstpp(x))) (interp (sndpp(x))); [auto|..].
-
+assert (HColp : forall p, S.In p s1 \/ S.In p s2 ->
+                  CTCol (interp (fstpp x)) (interp (sndpp x)) (interp p)).
   {
-  elim (Hmemp1); intro HInp1; [apply HSS with s1|apply HSS with s2];
-  try (apply SSWP.FM.mem_1; assumption);
-  do 2 (rewrite andb_true_iff);
-  repeat split; apply SWP.FM.mem_1; assumption.
+  intros p [HInp|HInp]; [apply HSS with s1|apply HSS with s2];
+    try (apply SSWP.FM.mem_1; assumption);
+    do 2 (rewrite andb_true_iff); repeat split; apply SWP.FM.mem_1; assumption.
   }
-
-  {
-  elim (Hmemp2); intro HInp2; [apply HSS with s1|apply HSS with s2];
-  try (apply SSWP.FM.mem_1; assumption);
-  do 2 (rewrite andb_true_iff);
-  repeat split; apply SWP.FM.mem_1; assumption.
-  }
-
-  {
-  elim (Hmemp3); intro HInp3; [apply HSS with s1|apply HSS with s2];
-  try (apply SSWP.FM.mem_1; assumption);
-  do 2 (rewrite andb_true_iff);
-  repeat split; apply SWP.FM.mem_1; assumption.
-  }
+apply CTcol3 with (interp (fstpp x)) (interp (sndpp x));
+  [assumption|apply HColp..]; assumption.
 Defined.
 
 Lemma test_col_ok : forall ss sp interp p1 p2 p3,
@@ -469,24 +365,16 @@ Lemma test_col_ok : forall ss sp interp p1 p2 p3,
   test_col ss sp p1 p2 p3 = true ->
   CTCol (interp p1) (interp p2) (interp p3).
 Proof.
-intros ss sp interp p1 p2 p3 HSS HSP HTC.
-unfold test_col in *.
+intros ss sp interp p1 p2 p3 HSS HSP HTC; unfold test_col in *.
 assert (HSS2 : ss_ok (identify_lines ss sp (SS.cardinal ss)) interp)
   by (apply identify_lines_ok; assumption).
-
-unfold ss_ok in HSS2.
 apply SSWEqP.MP.Dec.F.exists_2 in HTC.
-unfold SS.Exists in HTC.
-destruct HTC as [s [HIn Hmem]].
-apply HSS2 with s.
-apply SSWEqP.MP.Dec.F.mem_1.
-assumption.
-assumption.
-
-intros x y Hxy.
-assert (HmemEq : forall p, S.mem p x = S.mem p y)
-  by (intro; apply SWP.Dec.F.mem_m; auto).
-do 3 (rewrite HmemEq); reflexivity.
+- destruct HTC as [s [HIn Hmem]].
+  apply HSS2 with s; [apply SSWEqP.MP.Dec.F.mem_1, HIn|exact Hmem].
+- intros x y Hxy.
+  assert (HmemEq : forall p, S.mem p x = S.mem p y)
+    by (intro; apply SWP.Dec.F.mem_m; auto).
+  do 3 (rewrite HmemEq); reflexivity.
 Defined.
 
 Lemma ss_ok_empty : forall interp,
@@ -500,301 +388,64 @@ Qed.
 Lemma sp_ok_empty : forall interp,
   sp_ok SP.empty interp.
 Proof.
-intros.
-unfold sp_ok.
-intros p Hp.
+intros interp p Hp.
 rewrite SPWEqP.MP.Dec.F.empty_b in Hp.
 discriminate.
 Qed.
 
 Lemma collect_cols :
-  forall (A B C : COLTpoint) (HCol : CTCol A B C) pa pb pc ss (interp :  positive -> COLTpoint),
+  forall (A B C : COLTpoint) (HCol : CTCol A B C) pa pb pc ss
+         (interp :  positive -> COLTpoint),
   interp pa = A ->
   interp pb = B ->
   interp pc = C ->
-  ss_ok ss interp -> ss_ok (SS.add (S.add pa (S.add pb (S.add pc S.empty))) ss) interp.
+  ss_ok ss interp ->
+  ss_ok (SS.add (S.add pa (S.add pb (S.add pc S.empty))) ss) interp.
 Proof.
-intros A B C HCol pa pb pc ss interp HA HB HC HSS.
-unfold ss_ok.
-intros s Hs.
-intros p1 p2 p3 Hmem.
-apply SSWEqP.MP.Dec.F.mem_2 in Hs.
-apply SSWEqP.MP.Dec.F.add_iff in Hs.
+intros A B C HCol pa pb pc ss interp HA HB HC HSS s Hs p1 p2 p3 Hmem.
+apply SSWEqP.MP.Dec.F.mem_2, SSWEqP.MP.Dec.F.add_iff in Hs.
 do 2 (rewrite andb_true_iff in Hmem).
 destruct Hmem as [[Hmem1 Hmem2] Hmem3].
-elim Hs; intro HsE.
+destruct Hs as [HsE|HIn].
+- assert (HInterp : forall p, S.mem p s = true ->
+                      interp p = A \/ interp p = B \/ interp p = C).
+    {
+    intros p Hp; rewrite <- (SWP.Dec.F.mem_m (eq_refl p) HsE) in Hp.
+    apply SWP.Dec.F.mem_2 in Hp.
+    rewrite 3 SWP.Dec.F.add_iff, SWP.Dec.F.empty_iff in Hp.
+    destruct Hp as [Hp|[Hp|[Hp|[]]]]; rewrite <- Hp; auto.
+    }
+  apply CTcol_in3 with A B C; [exact HCol|apply HInterp..]; assumption.
+- apply HSS with s; [apply SSWEqP.MP.Dec.F.mem_1, HIn|].
+  rewrite Hmem1, Hmem2, Hmem3; reflexivity.
+Qed.
 
-  assert (HmemR : forall p, S.mem p (S.add pa (S.add pb (S.add pc S.empty))) = S.mem p s)
-    by (intros; apply SWP.Dec.F.mem_m; auto).
-  rewrite <- HmemR in Hmem1.
-  rewrite <- HmemR in Hmem2.
-  rewrite <- HmemR in Hmem3.
-  clear HmemR.
-  elim (Pos.eq_dec pa p1); intro Hpap1.
+Lemma sp_ok_pair : forall (interp : positive -> COLTpoint) a b,
+  interp a <> interp b -> interp (fstpp (a, b)) <> interp (sndpp (a, b)).
+Proof.
+intros interp a b Hab.
+destruct (fstpp_sndpp a b) as [[Ha Hb]|[Ha Hb]]; rewrite Ha, Hb; auto.
+Qed.
 
-    rewrite Hpap1 in *; rewrite HA.
-    elim (Pos.eq_dec p1 p2); intro Hp1p2.
-
-      rewrite Hp1p2 in *; rewrite HA.
-      apply CTcol_trivial_1.
-
-      rewrite SWP.Dec.F.add_neq_b in Hmem2.
-      elim (Pos.eq_dec pb p2); intro Hpbp2.
-
-        rewrite Hpbp2 in *; rewrite HB.
-        elim (Pos.eq_dec p3 p1); intro Hp3p1; elim (Pos.eq_dec p3 p2); intro Hp3p2.
-
-          rewrite Hp3p2; rewrite HB; apply CTcol_trivial_2.
-
-          rewrite Hp3p1; rewrite HA; apply CTcol_permutation_1; apply CTcol_trivial_1.
-
-          rewrite Hp3p2; rewrite HB; apply CTcol_trivial_2.
-
-          do 2 (rewrite SWP.Dec.F.add_neq_b in Hmem3).
-          rewrite <- SWP.singleton_equal_add in Hmem3.
-          apply SWP.Dec.F.mem_iff in Hmem3.
-          apply SWP.Dec.F.singleton_1 in Hmem3.
-          rewrite <- Hmem3; rewrite HC; assumption.
-          intuition.
-          intuition.
-          intuition.
-
-        rewrite SWP.Dec.F.add_neq_b in Hmem2.
-        rewrite <- SWP.singleton_equal_add in Hmem2.
-        apply SWP.Dec.F.mem_iff in Hmem2.
-        apply SWP.Dec.F.singleton_1 in Hmem2.
-        rewrite <- Hmem2 in *; rewrite HC.
-        elim (Pos.eq_dec p3 p1); intro Hp3p1; elim (Pos.eq_dec p3 p2); intro Hp3p2.
-
-          rewrite Hp3p2 in *; rewrite Hmem2 in *; rewrite HC; apply CTcol_trivial_2.
-
-          rewrite Hp3p1 in *; rewrite HA; apply CTcol_permutation_1; apply CTcol_trivial_1.
-
-          rewrite Hp3p2 in *; rewrite Hmem2 in *; rewrite HC; apply CTcol_trivial_2.
-
-          rewrite SWP.Dec.F.add_neq_b in Hmem3.
-          elim (Pos.eq_dec p3 pb); intro Hp3pb.
-
-            rewrite Hp3pb in *; rewrite HB; apply CTcol_permutation_5; assumption.
-
-            rewrite SWP.Dec.F.add_neq_b in Hmem3.
-            rewrite <- SWP.singleton_equal_add in Hmem3.
-            apply SWP.Dec.F.mem_iff in Hmem3.
-            apply SWP.Dec.F.singleton_1 in Hmem3.
-            rewrite Hmem3 in *; contradiction.
-            intuition.
-
-          intuition.
-
-        intuition.
-
-      intuition.
-
-    rewrite SWP.Dec.F.add_neq_b in Hmem1.
-    elim (Pos.eq_dec p1 pb); intro Hp1pb.
-
-      rewrite Hp1pb in *; rewrite HB.
-      elim (Pos.eq_dec pa p2); intro Hpap2.
-
-        rewrite Hpap2 in *; rewrite HA.
-        elim (Pos.eq_dec p3 p2); intro Hp3p2; elim (Pos.eq_dec p3 pb); intro Hp3pb.
-
-          rewrite Hp3pb; rewrite HB; apply CTcol_permutation_1; apply CTcol_trivial_1.
-
-          rewrite Hp3p2; rewrite HA; apply CTcol_trivial_2.
-
-          rewrite Hp3pb; rewrite HB; apply CTcol_permutation_1; apply CTcol_trivial_1.
-
-          do 2 (rewrite SWP.Dec.F.add_neq_b in Hmem3).
-          rewrite <- SWP.singleton_equal_add in Hmem3.
-          apply SWP.Dec.F.mem_iff in Hmem3.
-          apply SWP.Dec.F.singleton_1 in Hmem3.
-          rewrite <- Hmem3; rewrite HC; apply CTcol_permutation_4; assumption.
-          intuition.
-          intuition.
-          intuition.
-
-        rewrite SWP.Dec.F.add_neq_b in Hmem2.
-        elim (Pos.eq_dec p2 pb); intro Hp2pb.
-
-          rewrite Hp2pb; rewrite HB; apply CTcol_trivial_1.
-
-          rewrite SWP.Dec.F.add_neq_b in Hmem2.
-          rewrite <- SWP.singleton_equal_add in Hmem2.
-          apply SWP.Dec.F.mem_iff in Hmem2.
-          apply SWP.Dec.F.singleton_1 in Hmem2.
-          rewrite <- Hmem2 in *; rewrite HC.
-          elim (Pos.eq_dec p3 p1); intro Hp3p1; elim (Pos.eq_dec p3 p2); intro Hp3p2.
-
-            rewrite Hp3p2 in *; rewrite Hmem2 in *; rewrite HC; apply CTcol_trivial_2.
-
-            rewrite Hp3p1 in *; rewrite Hp1pb; rewrite HB; apply CTcol_permutation_1; apply CTcol_trivial_1.
-
-            rewrite Hp3p2 in *; rewrite Hmem2 in *; rewrite HC; apply CTcol_trivial_2.
-
-            elim (Pos.eq_dec p3 pa); intro Hp3pa.
-
-              rewrite Hp3pa; rewrite HA; apply CTcol_permutation_1; assumption.
-
-              rewrite SWP.Dec.F.add_neq_b in Hmem3.
-              elim (Pos.eq_dec p3 pb); intro Hp3pb.
-
-                rewrite Hp3pb in *; rewrite HB; apply CTcol_permutation_5; apply CTcol_trivial_1.
-
-                rewrite SWP.Dec.F.add_neq_b in Hmem3.
-                rewrite <- SWP.singleton_equal_add in Hmem3.
-                apply SWP.Dec.F.mem_iff in Hmem3.
-                apply SWP.Dec.F.singleton_1 in Hmem3.
-                rewrite Hmem3 in *; contradiction.
-                intuition.
-
-              intuition.
-
-          intuition.
-
-        intuition.
-
-      rewrite SWP.Dec.F.add_neq_b in Hmem1.
-      rewrite <- SWP.singleton_equal_add in Hmem1.
-      apply SWP.Dec.F.mem_iff in Hmem1.
-      apply SWP.Dec.F.singleton_1 in Hmem1.
-      rewrite <- Hmem1 in *; rewrite HC.
-      elim (Pos.eq_dec pa p2); intro Hpap2.
-
-        rewrite Hpap2 in *; rewrite HA.
-        elim (Pos.eq_dec p3 p2); intro Hp3p2; elim (Pos.eq_dec p3 pb); intro Hp3pb.
-
-          rewrite Hp3pb; rewrite HB; apply CTcol_permutation_2; assumption.
-
-          rewrite Hp3p2; rewrite HA; apply CTcol_trivial_2.
-
-          rewrite Hp3pb; rewrite HB; apply CTcol_permutation_2; assumption.
-
-          do 2 (rewrite SWP.Dec.F.add_neq_b in Hmem3).
-          rewrite <- SWP.singleton_equal_add in Hmem3.
-          apply SWP.Dec.F.mem_iff in Hmem3.
-          apply SWP.Dec.F.singleton_1 in Hmem3.
-          rewrite <- Hmem3; rewrite HC; apply CTcol_permutation_1; apply CTcol_trivial_1.
-          intuition.
-          intuition.
-          intuition.
-
-        rewrite SWP.Dec.F.add_neq_b in Hmem2.
-        elim (Pos.eq_dec p2 pb); intro Hp2pb.
-
-          rewrite Hp2pb; rewrite HB.
-          elim (Pos.eq_dec p3 pa); intro Hp3pa; elim (Pos.eq_dec p3 pb); intro Hp3pb.
-
-            rewrite Hp3pa; rewrite HA; apply CTcol_permutation_3; assumption.
-
-            rewrite Hp3pa; rewrite HA; apply CTcol_permutation_3; assumption.
-
-            rewrite Hp3pb; rewrite HB; apply CTcol_trivial_2.
-
-            do 2 (rewrite SWP.Dec.F.add_neq_b in Hmem3).
-            rewrite <- SWP.singleton_equal_add in Hmem3.
-            apply SWP.Dec.F.mem_iff in Hmem3.
-            apply SWP.Dec.F.singleton_1 in Hmem3.
-            rewrite <- Hmem3 in *; rewrite HC; apply CTcol_permutation_1; apply CTcol_trivial_1.
-            intuition.
-
-          intuition.
-
-        intuition.
-
-        rewrite SWP.Dec.F.add_neq_b in Hmem2.
-        rewrite <- SWP.singleton_equal_add in Hmem2.
-        apply SWP.Dec.F.mem_iff in Hmem2.
-        apply SWP.Dec.F.singleton_1 in Hmem2.
-        rewrite <- Hmem2 in *; rewrite HC; apply CTcol_trivial_1.
-        intuition.
-
-        intuition.
-
-      intuition.
-
-    intuition.
-
-  unfold ss_ok in *.
-  apply HSS with s.
-  apply SSWEqP.MP.Dec.F.mem_1.
-  assumption.
-  rewrite Hmem1; rewrite Hmem2; rewrite Hmem3; reflexivity.
+Lemma sp_ok_add : forall p sp interp,
+  interp (fstpp p) <> interp (sndpp p) ->
+  sp_ok sp interp -> sp_ok (SP.add p sp) interp.
+Proof.
+intros p sp interp Hp HSP q Hq.
+apply SPWEqP.MP.Dec.F.mem_2, SPWEqP.MP.Dec.F.add_iff in Hq.
+destruct Hq as [[HEq1 HEq2]|HIn]; [rewrite <- HEq1, <- HEq2; exact Hp|].
+apply HSP, SPWEqP.MP.Dec.F.mem_1, HIn.
 Qed.
 
 Lemma collect_diffs :
-  forall (A B : COLTpoint) (H : A <> B) pa pb sp (interp :  positive -> COLTpoint),
+  forall (A B : COLTpoint) (H : A <> B) pa pb sp
+         (interp :  positive -> COLTpoint),
   interp pa = A ->
   interp pb = B ->
   sp_ok sp interp -> sp_ok (SP.add (pa, pb) sp) interp.
 Proof.
 intros A B HDiff pa pb sp interp HA HB HSP.
-unfold sp_ok.
-intros p Hp.
-apply SPWEqP.MP.Dec.F.mem_2 in Hp.
-apply SPWEqP.MP.Dec.F.add_iff in Hp.
-elim Hp; intro HpE.
-
-  destruct HpE as [HEq1 HEq2].
-  destruct p as [fstp sndp].
-  simpl in *.
-  elim (Pos.min_spec pa pb); intro Hmin1; elim (Pos.min_spec fstp sndp); intro Hmin2;
-  destruct Hmin1 as [Hpapb1 Hmin1]; destruct Hmin2 as [Hfpsp1 Hmin2];
-  elim (Pos.max_spec pa pb); intro Hmax1; elim (Pos.max_spec fstp sndp); intro Hmax2;
-  destruct Hmax1 as [Hpapb2 Hmax1]; destruct Hmax2 as [Hfpsp2 Hmax2].
-
-    rewrite Hmin1 in *; rewrite Hmin2 in *; rewrite Hmax1 in *;rewrite Hmax2 in *.
-    rewrite <- HEq1; rewrite <- HEq2; rewrite HA in *; rewrite HB in *; assumption.
-
-    rewrite <- Pos.ltb_lt in Hfpsp1; rewrite Pos.ltb_antisym in Hfpsp1;
-    rewrite negb_true_iff in Hfpsp1; rewrite Pos.leb_nle in Hfpsp1; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hpapb1; rewrite Pos.ltb_antisym in Hpapb1;
-    rewrite negb_true_iff in Hpapb1; rewrite Pos.leb_nle in Hpapb1; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hfpsp1; rewrite Pos.ltb_antisym in Hfpsp1;
-    rewrite negb_true_iff in Hfpsp1; rewrite Pos.leb_nle in Hfpsp1; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hfpsp2; rewrite Pos.ltb_antisym in Hfpsp2;
-    rewrite negb_true_iff in Hfpsp2; rewrite Pos.leb_nle in Hfpsp2; contradiction.
-
-    rewrite Hmin1 in *; rewrite Hmin2 in *; rewrite Hmax1 in *;rewrite Hmax2 in *.
-    rewrite <- HEq1; rewrite <- HEq2; rewrite HA in *; rewrite HB in *; assumption.
-
-    rewrite <- Pos.ltb_lt in Hfpsp2; rewrite Pos.ltb_antisym in Hfpsp2;
-    rewrite negb_true_iff in Hfpsp2; rewrite Pos.leb_nle in Hfpsp2; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hpapb1; rewrite Pos.ltb_antisym in Hpapb1;
-    rewrite negb_true_iff in Hpapb1; rewrite Pos.leb_nle in Hpapb1; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hpapb2; rewrite Pos.ltb_antisym in Hpapb2;
-    rewrite negb_true_iff in Hpapb2; rewrite Pos.leb_nle in Hpapb2; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hpapb2; rewrite Pos.ltb_antisym in Hpapb2;
-    rewrite negb_true_iff in Hpapb2; rewrite Pos.leb_nle in Hpapb2; contradiction.
-
-    rewrite Hmin1 in *; rewrite Hmin2 in *; rewrite Hmax1 in *;rewrite Hmax2 in *.
-    rewrite <- HEq1; rewrite <- HEq2; rewrite HA in *; rewrite HB in *; intuition.
-
-    rewrite <- Pos.ltb_lt in Hfpsp1; rewrite Pos.ltb_antisym in Hfpsp1;
-    rewrite negb_true_iff in Hfpsp1; rewrite Pos.leb_nle in Hfpsp1; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hpapb2; rewrite Pos.ltb_antisym in Hpapb2;
-    rewrite negb_true_iff in Hpapb2; rewrite Pos.leb_nle in Hpapb2; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hpapb2; rewrite Pos.ltb_antisym in Hpapb2;
-    rewrite negb_true_iff in Hpapb2; rewrite Pos.leb_nle in Hpapb2; contradiction.
-
-    rewrite <- Pos.ltb_lt in Hfpsp2; rewrite Pos.ltb_antisym in Hfpsp2;
-    rewrite negb_true_iff in Hfpsp2; rewrite Pos.leb_nle in Hfpsp2; contradiction.
-
-    rewrite Hmin1 in *; rewrite Hmin2 in *; rewrite Hmax1 in *;rewrite Hmax2 in *.
-    rewrite <- HEq1; rewrite <- HEq2; rewrite HA in *; rewrite HB in *; intuition.
-
-  unfold sp_ok in *.
-  apply HSP.
-  apply SPWEqP.MP.Dec.F.mem_1.
-  assumption.
+apply sp_ok_add; [apply sp_ok_pair; rewrite HA, HB|]; assumption.
 Qed.
 
 Definition list_assoc_inv :=
@@ -816,7 +467,8 @@ Proof.
 decide equality.
 Defined.
 
-Definition interp (lvar : list (COLTpoint * positive)) (Default : COLTpoint) : positive -> COLTpoint :=
+Definition interp (lvar : list (COLTpoint * positive)) (Default : COLTpoint)
+                  : positive -> COLTpoint :=
   fun p => list_assoc_inv COLTpoint positive positive_dec lvar p Default.
 
 Definition eq_tagged (lvar : list (COLTpoint * positive)) := lvar = lvar.
@@ -841,7 +493,8 @@ Definition snd_ss (pair : SS.t * SS.t) :=
 
 Definition subst_in_set p1 p2 s := S.add p1 (S.remove p2 s).
 
-Definition subst_in_ss_aux p1 p2 := (fun s ss => SS.add (subst_in_set p1 p2 s) ss).
+Definition subst_in_ss_aux p1 p2 :=
+  (fun s ss => SS.add (subst_in_set p1 p2 s) ss).
 
 Definition subst_in_ss p1 p2 ss :=
   let pair := partition_ss p2 ss in
@@ -850,330 +503,113 @@ Definition subst_in_ss p1 p2 ss :=
   let newfss := SS.fold (subst_in_ss_aux p1 p2) fss SS.empty in
   SS.union newfss sss.
 
-Lemma proper_4 : forall p, Proper (S.Equal ==> eq) (fun s : SS.elt => S.mem p s).
+Lemma proper_4 : forall p,
+  Proper (S.Equal ==> eq) (fun s : SS.elt => S.mem p s).
 Proof.
 intros p x y Hxy.
-apply SWP.Dec.F.mem_m; intuition.
+apply SWP.Dec.F.mem_m; [reflexivity|exact Hxy].
 Qed.
 
-Lemma proper_5 : forall p, Proper (S.Equal ==> eq) (fun s : SS.elt => negb (S.mem p s)).
+Lemma proper_5 : forall p,
+  Proper (S.Equal ==> eq) (fun s : SS.elt => negb (S.mem p s)).
 Proof.
 intros p x y Hxy.
-f_equal.
-apply SWP.Dec.F.mem_m; intuition.
+f_equal; apply SWP.Dec.F.mem_m; [reflexivity|exact Hxy].
+Qed.
+
+Lemma ss_ok_union : forall ss1 ss2 interp,
+  ss_ok ss1 interp -> ss_ok ss2 interp -> ss_ok (SS.union ss1 ss2) interp.
+Proof.
+intros ss1 ss2 interp HSS1 HSS2 s Hs.
+apply SSWEqP.MP.Dec.F.mem_2, SSWEqP.MP.Dec.F.union_iff in Hs.
+destruct Hs as [Hs|Hs]; [apply HSS1|apply HSS2];
+  apply SSWEqP.MP.Dec.F.mem_1, Hs.
+Qed.
+
+Lemma ss_ok_fst_partition : forall f ss interp,
+  Proper (S.Equal ==> eq) f ->
+  ss_ok ss interp -> ss_ok (fst_ss (SS.partition f ss)) interp.
+Proof.
+intros f ss interp Hf HSS s Hs; apply HSS.
+apply SSWEqP.MP.Dec.F.mem_2 in Hs; apply SSWEqP.MP.Dec.F.mem_1.
+apply SS.partition_spec1 in Hs; [|exact Hf].
+apply SSWEqP.MP.Dec.F.filter_1 in Hs; [exact Hs|exact Hf].
+Qed.
+
+Lemma ss_ok_snd_partition : forall f ss interp,
+  Proper (S.Equal ==> eq) f ->
+  ss_ok ss interp -> ss_ok (snd_ss (SS.partition f ss)) interp.
+Proof.
+intros f ss interp Hf HSS s Hs; apply HSS.
+apply SSWEqP.MP.Dec.F.mem_2 in Hs; apply SSWEqP.MP.Dec.F.mem_1.
+apply SS.partition_spec2 in Hs; [|exact Hf].
+apply SSWEqP.MP.Dec.F.filter_1 in Hs; [exact Hs|].
+intros x y Hxy; rewrite (Hf x y Hxy); reflexivity.
+Qed.
+
+Lemma ss_ok_fold : forall f ss interp,
+  (forall x a, SS.In x ss -> ss_ok a interp -> ss_ok (f x a) interp) ->
+  ss_ok (SS.fold f ss SS.empty) interp.
+Proof.
+intros f ss interp Hf.
+apply SSWEqP.MP.fold_rec_nodep; [apply ss_ok_empty|exact Hf].
+Qed.
+
+Lemma ss_ok_add : forall s ss interp,
+  (forall p1 p2 p3, S.mem p1 s && S.mem p2 s && S.mem p3 s = true ->
+     CTCol (interp p1) (interp p2) (interp p3)) ->
+  ss_ok ss interp -> ss_ok (SS.add s ss) interp.
+Proof.
+intros s ss interp Hs HSS s' Hs' p1 p2 p3 Hmem.
+apply SSWEqP.MP.Dec.F.mem_2, SSWEqP.MP.Dec.F.add_iff in Hs'.
+destruct Hs' as [HEq|HIn].
+- apply Hs; rewrite (SWP.Dec.F.mem_m (eq_refl p1) HEq),
+                    (SWP.Dec.F.mem_m (eq_refl p2) HEq),
+                    (SWP.Dec.F.mem_m (eq_refl p3) HEq).
+  exact Hmem.
+- apply (HSS s'); [apply SSWEqP.MP.Dec.F.mem_1, HIn|exact Hmem].
 Qed.
 
 Lemma subst_ss_ok :
-  forall (A B : COLTpoint) (H : A = B) pa pb ss (interp :  positive -> COLTpoint),
+  forall (A B : COLTpoint) (H : A = B) pa pb ss
+         (interp :  positive -> COLTpoint),
   interp pa = A ->
   interp pb = B ->
   ss_ok ss interp -> ss_ok (subst_in_ss pa pb ss) interp.
 Proof.
-intros A B H pa pb ss interp HA HB HSS.
-unfold subst_in_ss.
-unfold ss_ok.
-intros s Hs.
-intros p1 p2 p3 Hmem.
-apply SSWEqP.MP.Dec.F.mem_2 in Hs.
-rewrite SSWEqP.MP.Dec.F.union_iff in Hs.
-elim Hs; intro HIn; clear Hs.
-
-  assert (HSSF : ss_ok (fst_ss (partition_ss pb ss)) interp).
-
-    clear Hmem; clear p1; clear p2; clear p3.
-    intros s' Hs'.
-    intros.
-    apply SSWEqP.MP.Dec.F.mem_2 in Hs'.
-    unfold partition in Hs'.
-    apply SS.partition_spec1 in Hs'; try apply proper_4.
-    apply SSWEqP.MP.Dec.F.filter_1 in Hs'; try apply proper_4.
-    unfold ss_ok in HSS.
-    apply HSS with s'; try assumption.
-    apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-  assert (HSSF' : ss_ok (SS.fold (subst_in_ss_aux pa pb) (fst_ss (partition_ss pb ss)) SS.empty) interp).
-
-    apply SSWEqP.MP.fold_rec_nodep; try apply ss_ok_empty.
-    intros x a HIn1 HSSa.
-    clear Hmem; clear p1; clear p2; clear p3.
-    intros s' Hs'.
-    intros p1 p2 p3 Hmem.
-    unfold subst_in_ss_aux in *.
-    apply SSWEqP.MP.Dec.F.mem_2 in Hs'.
-    rewrite SSWEqP.MP.Dec.F.add_iff in Hs'.
-    elim Hs'; intro HIn2; clear Hs'.
-
-      unfold subst_in_set in HIn2.
-      clear HIn; clear s; assert (HEq := HIn2); clear HIn2; assert (HIn := HIn1); clear HIn1.
-      elim (Pos.eq_dec pb p1); intro Hp1; elim (Pos.eq_dec pb p2); intro Hp2; elim (Pos.eq_dec pb p3); intro Hp3.
-
-        subst.
-        apply CTcol_trivial_1.
-
-        subst.
-        apply CTcol_trivial_1.
-
-        subst.
-        apply CTcol_permutation_4; apply CTcol_trivial_2.
-
-        subst.
-        do 2 (rewrite andb_true_iff in Hmem).
-        destruct Hmem as [[Hmem1' Hmem2'] Hmem3'].
-        assert (Hmem1 : S.mem p1 x = true).
-
-          unfold partition in HIn.
-          apply SS.partition_spec1 in HIn; try apply proper_4.
-          apply SSWEqP.MP.Dec.F.filter_2 in HIn; try assumption; apply proper_4.
-
-        elim (Pos.eq_dec pa p2); intro Hpap2.
-
-          subst; rewrite HB; apply CTcol_trivial_1.
-
-          assert (Hmem2 : S.mem p2 x = true).
-
-            rewrite <- HEq in Hmem2'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem2'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem2'; assumption.
-
-          elim (Pos.eq_dec pa p3); intro Hpap3.
-
-            subst; rewrite HB; apply CTcol_permutation_4; apply CTcol_trivial_2.
-
-            assert (Hmem3 : S.mem p3 x = true).
-
-              rewrite <- HEq in Hmem3'.
-              rewrite SWP.Dec.F.add_neq_b in Hmem3'; try assumption.
-              rewrite SWP.Dec.F.remove_neq_b in Hmem3'; assumption.
-
-            unfold ss_ok in HSSF.
-            apply HSSF with x.
-
-              apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-              do 2 (rewrite andb_true_iff); repeat split; assumption.
-
-        subst.
-        apply CTcol_trivial_2.
-
-        subst.
-        do 2 (rewrite andb_true_iff in Hmem).
-        destruct Hmem as [[Hmem1' Hmem2'] Hmem3'].
-        assert (Hmem2 : S.mem p2 x = true).
-
-          unfold partition in HIn.
-          apply SS.partition_spec1 in HIn; try apply proper_4.
-          apply SSWEqP.MP.Dec.F.filter_2 in HIn; try assumption; apply proper_4.
-
-        elim (Pos.eq_dec pa p1); intro Hpap1.
-
-          subst; rewrite HB; apply CTcol_trivial_1.
-
-          assert (Hmem1 : S.mem p1 x = true).
-
-            rewrite <- HEq in Hmem1'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem1'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem1'; assumption.
-
-          elim (Pos.eq_dec pa p3); intro Hpap3.
-
-            subst; rewrite HB; apply CTcol_trivial_2.
-
-            assert (Hmem3 : S.mem p3 x = true).
-
-              rewrite <- HEq in Hmem3'.
-              rewrite SWP.Dec.F.add_neq_b in Hmem3'; try assumption.
-              rewrite SWP.Dec.F.remove_neq_b in Hmem3'; assumption.
-
-            unfold ss_ok in HSSF.
-            apply HSSF with x.
-
-              apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-              do 2 (rewrite andb_true_iff); repeat split; assumption.
-
-        subst.
-        do 2 (rewrite andb_true_iff in Hmem).
-        destruct Hmem as [[Hmem1' Hmem2'] Hmem3'].
-        assert (Hmem3 : S.mem p3 x = true).
-
-          unfold partition in HIn.
-          apply SS.partition_spec1 in HIn; try apply proper_4.
-          apply SSWEqP.MP.Dec.F.filter_2 in HIn; try assumption; apply proper_4.
-
-        elim (Pos.eq_dec pa p1); intro Hpap1.
-
-          subst; rewrite HB; apply CTcol_permutation_4; apply CTcol_trivial_2.
-
-          assert (Hmem1 : S.mem p1 x = true).
-
-            rewrite <- HEq in Hmem1'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem1'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem1'; assumption.
-
-          elim (Pos.eq_dec pa p2); intro Hpap2.
-
-            subst; rewrite HB; apply CTcol_trivial_2.
-
-            assert (Hmem2 : S.mem p2 x = true).
-
-              rewrite <- HEq in Hmem2'.
-              rewrite SWP.Dec.F.add_neq_b in Hmem2'; try assumption.
-              rewrite SWP.Dec.F.remove_neq_b in Hmem2'; assumption.
-
-            unfold ss_ok in HSSF.
-            apply HSSF with x.
-
-              apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-              do 2 (rewrite andb_true_iff); repeat split; assumption.
-
-        do 2 (rewrite andb_true_iff in Hmem).
-        destruct Hmem as [[Hmem1' Hmem2'] Hmem3'].
-
-        elim (Pos.eq_dec pa p1); intro Hpap1;
-        elim (Pos.eq_dec pa p2); intro Hpap2;
-        elim (Pos.eq_dec pa p3); intro Hpap3.
-
-          subst; apply CTcol_trivial_1.
-
-          subst; apply CTcol_trivial_1.
-
-          subst; apply CTcol_permutation_4; apply CTcol_trivial_2.
-
-          subst.
-          assert (Hmem1 : S.mem pb x = true).
-
-            unfold partition in HIn.
-            apply SS.partition_spec1 in HIn; try apply proper_4.
-            apply SSWEqP.MP.Dec.F.filter_2 in HIn; try assumption; apply proper_4.
-
-          assert (Hmem2 : S.mem p2 x = true).
-
-            rewrite <- HEq in Hmem2'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem2'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem2'; assumption.
-
-          assert (Hmem3 : S.mem p3 x = true).
-
-            rewrite <- HEq in Hmem3'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem3'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem3'; assumption.
-
-          rewrite <- HB.
-          unfold ss_ok in HSSF.
-          apply HSSF with x.
-
-            apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-            do 2 (rewrite andb_true_iff); repeat split; assumption.
-
-          subst; apply CTcol_trivial_2.
-
-          subst.
-          assert (Hmem2 : S.mem pb x = true).
-
-            unfold partition in HIn.
-            apply SS.partition_spec1 in HIn; try apply proper_4.
-            apply SSWEqP.MP.Dec.F.filter_2 in HIn; try assumption; apply proper_4.
-
-          assert (Hmem1 : S.mem p1 x = true).
-
-            rewrite <- HEq in Hmem1'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem1'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem1'; assumption.
-
-          assert (Hmem3 : S.mem p3 x = true).
-
-            rewrite <- HEq in Hmem3'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem3'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem3'; assumption.
-
-          rewrite <- HB.
-          unfold ss_ok in HSSF.
-          apply HSSF with x.
-
-            apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-            do 2 (rewrite andb_true_iff); repeat split; assumption.
-
-          subst.
-          assert (Hmem3 : S.mem pb x = true).
-
-            unfold partition in HIn.
-            apply SS.partition_spec1 in HIn; try apply proper_4.
-            apply SSWEqP.MP.Dec.F.filter_2 in HIn; try assumption; apply proper_4.
-
-          assert (Hmem1 : S.mem p1 x = true).
-
-            rewrite <- HEq in Hmem1'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem1'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem1'; assumption.
-
-          assert (Hmem2 : S.mem p2 x = true).
-
-            rewrite <- HEq in Hmem2'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem2'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem2'; assumption.
-
-          rewrite <- HB.
-          unfold ss_ok in HSSF.
-          apply HSSF with x.
-
-            apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-            do 2 (rewrite andb_true_iff); repeat split; assumption.
-
-         assert (Hmem1 : S.mem p1 x = true).
-
-            rewrite <- HEq in Hmem1'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem1'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem1'; assumption.
-
-          assert (Hmem2 : S.mem p2 x = true).
-
-            rewrite <- HEq in Hmem2'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem2'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem2'; assumption.
-
-          assert (Hmem3 : S.mem p3 x = true).
-
-            rewrite <- HEq in Hmem3'.
-            rewrite SWP.Dec.F.add_neq_b in Hmem3'; try assumption.
-            rewrite SWP.Dec.F.remove_neq_b in Hmem3'; assumption.
-
-          unfold ss_ok in HSSF.
-          apply HSSF with x.
-
-            apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-            do 2 (rewrite andb_true_iff); repeat split; assumption.
-
-      unfold ss_ok in HSSa.
-      apply HSSa with s'; try assumption.
-      apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-  clear HSSF; assert (HSSF := HSSF'); clear HSSF'.
-
-  unfold ss_ok in HSSF.
-  apply HSSF with s; try assumption.
-  apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-  assert (HSSS : ss_ok (snd_ss (partition_ss pb ss)) interp).
-
-    clear Hmem; clear p1; clear p2; clear p3.
-    intros s' Hs'.
-    intros.
-    apply SSWEqP.MP.Dec.F.mem_2 in Hs'.
-    unfold partition in Hs'.
-    apply SS.partition_spec2 in Hs'; try apply proper_4.
-    apply SSWEqP.MP.Dec.F.filter_1 in Hs'; try apply proper_5.
-    unfold ss_ok in HSS.
-    apply HSS with s'; try assumption.
-    apply SSWEqP.MP.Dec.F.mem_1; assumption.
-
-  unfold ss_ok in HSSS.
-  apply HSSS with s; try assumption.
-  apply SSWEqP.MP.Dec.F.mem_1; assumption.
+intros A B HAB pa pb ss interp HA HB HSS.
+assert (HSSF : ss_ok (fst_ss (partition_ss pb ss)) interp)
+  by (apply ss_ok_fst_partition; [apply proper_4|exact HSS]).
+unfold subst_in_ss; apply ss_ok_union;
+  [|apply ss_ok_snd_partition; [apply proper_4|exact HSS]].
+apply ss_ok_fold; intros x a HIn Ha; unfold subst_in_ss_aux.
+apply ss_ok_add; [|exact Ha].
+assert (Hpb : S.mem pb x = true).
+  {
+  apply SS.partition_spec1 in HIn; [|apply proper_4].
+  apply SSWEqP.MP.Dec.F.filter_2 in HIn; [exact HIn|apply proper_4].
+  }
+assert (Hrepr : forall p, S.mem p (subst_in_set pa pb x) = true ->
+                  exists q, S.mem q x = true /\ interp q = interp p).
+  {
+  intros p Hp; unfold subst_in_set in Hp.
+  destruct (Pos.eq_dec pa p) as [Hpa|Hpa].
+  - exists pb; split; [exact Hpb|subst p; rewrite HA, HB; symmetry; exact HAB].
+  - exists p; split; [|reflexivity].
+    rewrite SWP.Dec.F.add_neq_b in Hp; [|exact Hpa].
+    destruct (Pos.eq_dec pb p) as [Hpb'|Hpb'].
+    + subst p; exfalso; apply SWP.Dec.F.mem_2 in Hp.
+      apply (SWP.Dec.F.remove_1 (eq_refl pb) Hp).
+    + rewrite SWP.Dec.F.remove_neq_b in Hp; [exact Hp|exact Hpb'].
+  }
+intros p1 p2 p3 Hmem; do 2 (rewrite andb_true_iff in Hmem).
+destruct Hmem as [[Hmem1 Hmem2] Hmem3].
+destruct (Hrepr p1 Hmem1) as [q1 [Hq1 Hi1]].
+destruct (Hrepr p2 Hmem2) as [q2 [Hq2 Hi2]].
+destruct (Hrepr p3 Hmem3) as [q3 [Hq3 Hi3]].
+rewrite <- Hi1, <- Hi2, <- Hi3; apply (HSSF x).
+- apply SSWEqP.MP.Dec.F.mem_1, HIn.
+- rewrite Hq1, Hq2, Hq3; reflexivity.
 Qed.
 
 Definition partition_sp_1 p sp :=
@@ -1196,9 +632,11 @@ Definition new_pair_1 pair (pos : positive) := (pos, sndpp(pair)).
 
 Definition new_pair_2 pair (pos : positive) := (fstpp(pair), pos).
 
-Definition subst_in_sp_aux_1 := (fun pos pair sp => SP.add (new_pair_1 pair pos) sp).
+Definition subst_in_sp_aux_1 :=
+  (fun pos pair sp => SP.add (new_pair_1 pair pos) sp).
 
-Definition subst_in_sp_aux_2 := (fun pos pair sp => SP.add (new_pair_2 pair pos) sp).
+Definition subst_in_sp_aux_2 :=
+  (fun pos pair sp => SP.add (new_pair_2 pair pos) sp).
 
 Definition subst_in_sp p1 p2 sp :=
   let pair_1 := partition_sp_1 p2 sp in
@@ -1207,295 +645,124 @@ Definition subst_in_sp p1 p2 sp :=
   let pair_2 := partition_sp_2 p2 sp_to_modify in
   let sp_to_modify_f := fst_sp(pair_2) in
   let sp_to_modify_s := snd_sp(pair_2) in
-  let newsp_to_modify_f := SP.fold (subst_in_sp_aux_1 p1) sp_to_modify_f SP.empty in
-  let newsp_to_modify_s := SP.fold (subst_in_sp_aux_2 p1) sp_to_modify_s SP.empty in
+  let newsp_to_modify_f :=
+    SP.fold (subst_in_sp_aux_1 p1) sp_to_modify_f SP.empty in
+  let newsp_to_modify_s :=
+    SP.fold (subst_in_sp_aux_2 p1) sp_to_modify_s SP.empty in
   SP.union (SP.union newsp_to_modify_f newsp_to_modify_s) sp_to_keep.
 
-Lemma proper_6 : forall p, Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
-                                  Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
-                                  (fun e : SP.elt => (fstpp e =? p)%positive || (sndpp e =? p)%positive).
+Lemma proper_6 : forall p,
+  Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
+           Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
+         (fun e : SP.elt => (fstpp e =? p)%positive || (sndpp e =? p)%positive).
 Proof.
-intros p x y Hxy.
-destruct Hxy as [Hxyf Hxys].
-rewrite Hxyf; rewrite Hxys.
-reflexivity.
+intros p x y [Hxyf Hxys].
+rewrite Hxyf, Hxys; reflexivity.
 Qed.
 
-Lemma proper_7 : forall p, Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
-                                  Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
-                                  (fun x : SP.elt => negb ((fstpp x =? p)%positive || (sndpp x =? p)%positive)).
+Lemma proper_7 : forall p,
+  Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
+           Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
+         (fun x : SP.elt =>
+            negb ((fstpp x =? p)%positive || (sndpp x =? p)%positive)).
 Proof.
-intros p x y Hxy.
-destruct Hxy as [Hxyf Hxys].
-rewrite Hxyf; rewrite Hxys.
-reflexivity.
+intros p x y [Hxyf Hxys].
+rewrite Hxyf, Hxys; reflexivity.
 Qed.
 
-Lemma proper_8 : forall p, Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
-                                  Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
-                                  (fun e : SP.elt => (fstpp e =? p)%positive).
+Lemma proper_8 : forall p,
+  Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
+           Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
+         (fun e : SP.elt => (fstpp e =? p)%positive).
 Proof.
-intros p x y Hxy.
-destruct Hxy as [Hxyf Hxys].
-rewrite Hxyf.
-reflexivity.
+intros p x y [Hxyf Hxys].
+rewrite Hxyf; reflexivity.
 Qed.
 
-Lemma proper_9 : forall p, Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
-                                  Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
-                                  (fun x : SP.elt => negb (fstpp x =? p)%positive).
+Lemma proper_9 : forall p,
+  Proper ((fun t1 t2 : SetOfPairsOfPositiveOrderedType.t =>
+           Pos.eq (fstpp t1) (fstpp t2) /\ Pos.eq (sndpp t1) (sndpp t2)) ==> eq)
+         (fun x : SP.elt => negb (fstpp x =? p)%positive).
 Proof.
-intros p x y Hxy.
-destruct Hxy as [Hxyf Hxys].
-rewrite Hxyf.
-reflexivity.
+intros p x y [Hxyf Hxys].
+rewrite Hxyf; reflexivity.
+Qed.
+
+Lemma sp_ok_union : forall sp1 sp2 interp,
+  sp_ok sp1 interp -> sp_ok sp2 interp -> sp_ok (SP.union sp1 sp2) interp.
+Proof.
+intros sp1 sp2 interp HSP1 HSP2 p Hp.
+apply SPWEqP.MP.Dec.F.mem_2, SPWEqP.MP.Dec.F.union_iff in Hp.
+destruct Hp as [Hp|Hp]; [apply HSP1|apply HSP2];
+  apply SPWEqP.MP.Dec.F.mem_1, Hp.
+Qed.
+
+Lemma sp_ok_fst_partition : forall f sp interp,
+  Proper (SP.E.eq ==> eq) f ->
+  sp_ok sp interp -> sp_ok (fst_sp (SP.partition f sp)) interp.
+Proof.
+intros f sp interp Hf HSP p Hp; apply HSP.
+apply SPWEqP.MP.Dec.F.mem_2 in Hp; apply SPWEqP.MP.Dec.F.mem_1.
+apply SP.partition_spec1 in Hp; [|exact Hf].
+apply SPWEqP.MP.Dec.F.filter_1 in Hp; [exact Hp|exact Hf].
+Qed.
+
+Lemma sp_ok_snd_partition : forall f sp interp,
+  Proper (SP.E.eq ==> eq) f ->
+  sp_ok sp interp -> sp_ok (snd_sp (SP.partition f sp)) interp.
+Proof.
+intros f sp interp Hf HSP p Hp; apply HSP.
+apply SPWEqP.MP.Dec.F.mem_2 in Hp; apply SPWEqP.MP.Dec.F.mem_1.
+apply SP.partition_spec2 in Hp; [|exact Hf].
+apply SPWEqP.MP.Dec.F.filter_1 in Hp; [exact Hp|].
+intros x y Hxy; rewrite (Hf x y Hxy); reflexivity.
+Qed.
+
+Lemma sp_ok_fold : forall f sp interp,
+  (forall x a, SP.In x sp -> sp_ok a interp -> sp_ok (f x a) interp) ->
+  sp_ok (SP.fold f sp SP.empty) interp.
+Proof.
+intros f sp interp Hf.
+apply SPWEqP.MP.fold_rec_nodep; [apply sp_ok_empty|exact Hf].
 Qed.
 
 Lemma subst_sp_ok :
-  forall (A B : COLTpoint) (H : A = B) pa pb sp (interp :  positive -> COLTpoint),
+  forall (A B : COLTpoint) (H : A = B) pa pb sp
+         (interp :  positive -> COLTpoint),
   interp pa = A ->
   interp pb = B ->
   sp_ok sp interp -> sp_ok (subst_in_sp pa pb sp) interp.
 Proof.
-intros A B H pa pb sp interp HA HB HSP.
-unfold subst_in_sp.
-unfold sp_ok.
-intros p Hp.
-apply SPWEqP.MP.Dec.F.mem_2 in Hp.
-do 2 rewrite SPWEqP.MP.Dec.F.union_iff in Hp.
-elim Hp; intro HInAux; clear Hp.
-
-  assert (HSPM : sp_ok (fst_sp (partition_sp_1 pb sp)) interp).
-
-    intros p' Hp'.
-    apply SPWEqP.MP.Dec.F.mem_2 in Hp'.
-    unfold partition_sp_1 in Hp'.
-    apply SP.partition_spec1 in Hp'; try apply proper_6.
-    apply SPWEqP.MP.Dec.F.filter_1 in Hp'; try apply proper_6.
-    unfold sp_ok in HSP.
-    apply HSP; try assumption.
-    apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-  clear HSP.
-  elim HInAux; intro HIn; clear HInAux.
-
-    assert (HSPF : sp_ok (fst_sp (partition_sp_2 pb (fst_sp (partition_sp_1 pb sp)))) interp).
-
-      intros p' Hp'.
-      apply SPWEqP.MP.Dec.F.mem_2 in Hp'.
-      unfold partition_sp_1 in Hp'.
-      apply SP.partition_spec1 in Hp'; try apply proper_8.
-      apply SPWEqP.MP.Dec.F.filter_1 in Hp'; try apply proper_8.
-      unfold sp_ok in HSPM.
-      apply HSPM; try assumption.
-      apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-    clear HSPM.
-
-    assert (HSPF' : sp_ok (SP.fold (subst_in_sp_aux_1 pa)
-                         (fst_sp (partition_sp_2 pb (fst_sp (partition_sp_1 pb sp))))
-                         SP.empty) interp).
-    apply SPWEqP.MP.fold_rec_nodep; try apply sp_ok_empty.
-    clear HIn.
-    intros x a HInRec HSPRec.
-    intros p' Hp'.
-    unfold subst_in_sp_aux_1 in *.
-    apply SPWEqP.MP.Dec.F.mem_2 in Hp'.
-    rewrite SPWEqP.MP.Dec.F.add_iff in Hp'.
-    elim Hp'; intro HIn; clear Hp'.
-
-      destruct HIn as [HEq1 HEq2].
-      rewrite <- HEq1; rewrite <- HEq2.
-      unfold new_pair_1.
-      clear HSPRec; clear a.
-      elim (Pos.min_spec pa (sndpp(x))); intro Hmin.
-
-        destruct Hmin as [HLt Hmin].
-        assert (Hmax : Pos.max pa (sndpp(x)) = (sndpp(x))) by (apply Pos.max_r; apply Pos.lt_le_incl; assumption).
-        assert (HF : fstpp(pa, sndpp(x)) = pa) by (unfold fstpp; assumption).
-        assert (HS : sndpp(pa, sndpp(x)) = sndpp(x)) by (unfold sndpp; assumption).
-        rewrite HF; rewrite HS.
-
-        assert (Hpb : fstpp(x) = pb).
-
-          unfold partition_sp_2 in HInRec.
-          apply SP.partition_spec1 in HInRec; try apply proper_8.
-          apply SPWEqP.MP.Dec.F.filter_2 in HInRec; try apply proper_8.
-          apply Ndec.Peqb_complete.
-          assumption.
-
-        intro HEq4.
-        unfold sp_ok in HSPF.
-        apply SPWEqP.MP.Dec.F.mem_1 in HInRec.
-        apply (HSPF x) in HInRec.
-        apply HInRec.
-        rewrite Hpb; rewrite <- HEq4; rewrite HA; rewrite HB; rewrite H; reflexivity.
-
-        destruct Hmin as [HLe Hmin].
-        assert (Hmax : Pos.max pa (sndpp(x)) = pa) by (apply Pos.max_l; assumption).
-        assert (HF : fstpp(pa, sndpp(x)) = sndpp(x)) by (unfold fstpp; assumption).
-        assert (HS : sndpp(pa, sndpp(x)) = pa) by (unfold sndpp; assumption).
-        rewrite HF; rewrite HS.
-
-        assert (Hpb : fstpp(x) = pb).
-
-          unfold partition_sp_2 in HInRec.
-          apply SP.partition_spec1 in HInRec; try apply proper_8.
-          apply SPWEqP.MP.Dec.F.filter_2 in HInRec; try apply proper_8.
-          apply Ndec.Peqb_complete.
-          assumption.
-
-        intro HEq4.
-        unfold sp_ok in HSPF.
-        apply SPWEqP.MP.Dec.F.mem_1 in HInRec.
-        apply (HSPF x) in HInRec.
-        apply HInRec.
-        rewrite Hpb; rewrite HEq4; rewrite HA; rewrite HB; rewrite H; reflexivity.
-
-      unfold sp_ok in HSPRec.
-      apply HSPRec.
-      apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-    clear HSPF; assert (HSPF := HSPF'); clear HSPF'.
-    unfold sp_ok in HSPF.
-    apply HSPF.
-    apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-    assert (HSPS : sp_ok (snd_sp (partition_sp_2 pb (fst_sp (partition_sp_1 pb sp)))) interp).
-
-      intros p' Hp'.
-      apply SPWEqP.MP.Dec.F.mem_2 in Hp'.
-      unfold partition_sp_1 in Hp'.
-      apply SP.partition_spec2 in Hp'; try apply proper_8.
-      apply SPWEqP.MP.Dec.F.filter_1 in Hp'; try apply proper_9.
-      unfold sp_ok in HSPM.
-      apply HSPM; try assumption.
-      apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-    clear HSPM.
-
-    assert (HSPS' : sp_ok (SP.fold (subst_in_sp_aux_2 pa)
-                         (snd_sp (partition_sp_2 pb (fst_sp (partition_sp_1 pb sp))))
-                         SP.empty) interp).
-    apply SPWEqP.MP.fold_rec_nodep; try apply sp_ok_empty.
-    clear HIn.
-    intros x a HInRec HSPRec.
-    intros p' Hp'.
-    unfold subst_in_sp_aux_2 in *.
-    apply SPWEqP.MP.Dec.F.mem_2 in Hp'.
-    rewrite SPWEqP.MP.Dec.F.add_iff in Hp'.
-    elim Hp'; intro HIn; clear Hp'.
-
-      destruct HIn as [HEq1 HEq2].
-      rewrite <- HEq1; rewrite <- HEq2.
-      unfold new_pair_2.
-      clear HSPRec; clear a.
-      elim (Pos.min_spec (fstpp(x)) pa); intro Hmin.
-
-        destruct Hmin as [HLt Hmin].
-        assert (Hmax : Pos.max (fstpp(x)) pa = pa) by (apply Pos.max_r; apply Pos.lt_le_incl; assumption).
-        assert (HF : fstpp(fstpp(x), pa) = fstpp(x)) by (unfold fstpp; assumption).
-        assert (HS : sndpp(fstpp(x), pa) = pa) by (unfold sndpp; assumption).
-        rewrite HF; rewrite HS.
-
-        assert (Hpb : sndpp(x) = pb).
-
-          assert (HIn : SP.In x (fst_sp (partition_sp_1 pb sp))).
-
-            unfold partition_sp_2 in HInRec.
-            apply SP.partition_spec2 in HInRec; try apply proper_8.
-            apply SPWEqP.MP.Dec.F.filter_1 in HInRec; try apply proper_9.
-            assumption.
-
-          unfold partition_sp_2 in HInRec.
-          apply SP.partition_spec2 in HInRec; try apply proper_8.
-          apply SPWEqP.MP.Dec.F.filter_2 in HInRec; try apply proper_9.
-          unfold partition_sp_1 in HIn.
-          apply SP.partition_spec1 in HIn; try apply proper_6.
-          apply SPWEqP.MP.Dec.F.filter_2 in HIn; try apply proper_6.
-          apply orb_true_iff in HIn.
-          elim HIn; intro HEqb; clear HIn.
-
-            apply Peqb_true_eq in HEqb.
-            apply negb_true_iff in HInRec.
-            apply Pos.eqb_neq in HInRec.
-            rewrite HEqb in HInRec.
-            intuition.
-
-            apply Peqb_true_eq in HEqb.
-            assumption.
-
-        intro HEq4.
-        unfold sp_ok in HSPS.
-        apply SPWEqP.MP.Dec.F.mem_1 in HInRec.
-        apply (HSPS x) in HInRec.
-        apply HInRec.
-        rewrite Hpb; rewrite HEq4; rewrite HA; rewrite HB; rewrite H; reflexivity.
-
-        destruct Hmin as [HLe Hmin].
-        assert (Hmax : Pos.max (fstpp(x)) pa = fstpp(x)) by (apply Pos.max_l; assumption).
-        assert (HF : fstpp(fstpp(x), pa) = pa) by (unfold fstpp; assumption).
-        assert (HS : sndpp(fstpp(x), pa) = fstpp(x)) by (unfold sndpp; assumption).
-        rewrite HF; rewrite HS.
-
-        assert (Hpb : sndpp(x) = pb).
-
-          assert (HIn : SP.In x (fst_sp (partition_sp_1 pb sp))).
-
-            unfold partition_sp_2 in HInRec.
-            apply SP.partition_spec2 in HInRec; try apply proper_8.
-            apply SPWEqP.MP.Dec.F.filter_1 in HInRec; try apply proper_9.
-            assumption.
-
-          unfold partition_sp_2 in HInRec.
-          apply SP.partition_spec2 in HInRec; try apply proper_8.
-          apply SPWEqP.MP.Dec.F.filter_2 in HInRec; try apply proper_9.
-          unfold partition_sp_1 in HIn.
-          apply SP.partition_spec1 in HIn; try apply proper_6.
-          apply SPWEqP.MP.Dec.F.filter_2 in HIn; try apply proper_6.
-          apply orb_true_iff in HIn.
-          elim HIn; intro HEqb; clear HIn.
-
-            apply Peqb_true_eq in HEqb.
-            apply negb_true_iff in HInRec.
-            apply Pos.eqb_neq in HInRec.
-            rewrite HEqb in HInRec.
-            intuition.
-
-            apply Peqb_true_eq in HEqb.
-            assumption.
-
-        intro HEq4.
-        unfold sp_ok in HSPS.
-        apply SPWEqP.MP.Dec.F.mem_1 in HInRec.
-        apply (HSPS x) in HInRec.
-        apply HInRec.
-        rewrite Hpb; rewrite <- HEq4; rewrite HA; rewrite HB; rewrite H; reflexivity.
-
-      unfold sp_ok in HSPRec.
-      apply HSPRec.
-      apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-    clear HSPS; assert (HSPS := HSPS'); clear HSPS'.
-    unfold sp_ok in HSPS.
-    apply HSPS.
-    apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-  assert (HIn := HInAux); clear HInAux.
-  assert (HSPK : sp_ok (snd_sp (partition_sp_1 pb sp)) interp).
-
-    intros p' Hp'.
-    apply SPWEqP.MP.Dec.F.mem_2 in Hp'.
-    unfold partition_sp_1 in Hp'.
-    apply SP.partition_spec2 in Hp'; try apply proper_6.
-    apply SPWEqP.MP.Dec.F.filter_1 in Hp'; try apply proper_7.
-    unfold sp_ok in HSP.
-    apply HSP; try assumption.
-    apply SPWEqP.MP.Dec.F.mem_1; assumption.
-
-  unfold sp_ok in HSPK.
-  apply HSPK; try assumption.
-  apply SPWEqP.MP.Dec.F.mem_1; assumption.
+intros A B HAB pa pb sp interp HA HB HSP.
+assert (Hpapb : interp pa = interp pb) by (rewrite HA, HB; exact HAB).
+assert (HSPM : sp_ok (fst_sp (partition_sp_1 pb sp)) interp)
+  by (apply sp_ok_fst_partition; [apply proper_6|exact HSP]).
+unfold subst_in_sp; apply sp_ok_union; [apply sp_ok_union|].
+- apply sp_ok_fold; intros x a HIn Ha; unfold subst_in_sp_aux_1, new_pair_1.
+  apply sp_ok_add; [apply sp_ok_pair|exact Ha].
+  apply SP.partition_spec1 in HIn; [|apply proper_8].
+  assert (HInM := HIn).
+  apply SPWEqP.MP.Dec.F.filter_2 in HIn; [|apply proper_8].
+  apply SPWEqP.MP.Dec.F.filter_1 in HInM; [|apply proper_8].
+  apply Ndec.Peqb_complete in HIn.
+  rewrite Hpapb, <- HIn; apply HSPM, SPWEqP.MP.Dec.F.mem_1, HInM.
+- apply sp_ok_fold; intros x a HIn Ha; unfold subst_in_sp_aux_2, new_pair_2.
+  apply sp_ok_add; [apply sp_ok_pair|exact Ha].
+  apply SP.partition_spec2 in HIn; [|apply proper_8].
+  assert (HInM := HIn).
+  apply SPWEqP.MP.Dec.F.filter_2 in HIn; [|apply proper_9].
+  apply SPWEqP.MP.Dec.F.filter_1 in HInM; [|apply proper_9].
+  assert (Hpb : sndpp x = pb).
+    {
+    assert (HInM' := HInM).
+    apply SP.partition_spec1 in HInM'; [|apply proper_6].
+    apply SPWEqP.MP.Dec.F.filter_2 in HInM'; [|apply proper_6].
+    apply orb_true_iff in HInM'; destruct HInM' as [HEqb|HEqb];
+      apply Peqb_true_eq in HEqb; [|exact HEqb].
+    apply negb_true_iff, Pos.eqb_neq in HIn; contradiction.
+    }
+  rewrite Hpapb, <- Hpb; apply HSPM, SPWEqP.MP.Dec.F.mem_1, HInM.
+- apply sp_ok_snd_partition; [apply proper_6|exact HSP].
 Qed.
 
 End Col_refl.

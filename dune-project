@@ -1,4 +1,4 @@
-(lang dune 3.8)
+(lang dune 3.21)
 
 (name geocoq)
 
@@ -9,4 +9,4 @@
 (package (name coq-geocoq-algebraic))
 (package (name coq-geocoq) (allow_empty))
 
-(using coq 0.8)
+(using rocq 0.11)

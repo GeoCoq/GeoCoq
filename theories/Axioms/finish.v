@@ -1,5 +1,6 @@
-Ltac finish := auto 4 with between between_no_eauto col le out par perp cong midpoint side conga lea
-                          suma sums circle cop cop_perm.
+Ltac finish :=
+  auto 4 with between between_no_eauto col le out par perp cong
+              midpoint side conga lea suma sums circle cop cop_perm.
 
 Create HintDb between.
 Create HintDb between_no_eauto.

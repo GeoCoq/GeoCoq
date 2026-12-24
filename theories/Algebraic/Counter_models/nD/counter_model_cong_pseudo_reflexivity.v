@@ -115,7 +115,8 @@ Section rcfTarskinD.
 Variable n : nat.
 Variable R : rcfType.
 
-Lemma ColP a b c : @col R n a b c <-> independence.Col _ (@bet' n.+1 R) a b c.
+Lemma ColP a b c : @col R n a b c <->
+  independence.collinear _ (@bet' n.+1 R) a b c.
 Proof. exact: col__colI. Qed.
 
 Lemma euclid : euclidP (@Point n.+1 R) (@bet' n.+1 R) (@cong' n.+1 R).

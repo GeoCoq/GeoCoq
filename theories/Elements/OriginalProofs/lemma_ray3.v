@@ -2,7 +2,8 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_outerconnectivity.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 
 Lemma lemma_ray3 : 
@@ -10,7 +11,7 @@ Lemma lemma_ray3 :
    Out B C D -> Out B C V ->
    Out B D V.
 Proof.
-intros.
+intros B C D V H H0.
 let Tf:=fresh in
 assert (Tf:exists E, (BetS E B D /\ BetS E B C)) by (conclude_def Out );destruct Tf as [E];spliter.
 rename_H H;let Tf:=fresh in
@@ -21,19 +22,15 @@ assert (~ ~ BetS E B V).
  assert (~ BetS B E H).
   {
   intro.
-  assert (BetS H E B) by (conclude axiom_betweennesssymmetry).
   assert (BetS E B V) by (conclude lemma_3_6a).
   contradict.
   }
  assert (~ BetS B H E).
   {
   intro.
-  assert (BetS E H B) by (conclude axiom_betweennesssymmetry).
   assert (BetS E B V) by (conclude lemma_3_7a).
   contradict.
   }
- assert (BetS C B E) by (conclude axiom_betweennesssymmetry).
- assert (BetS C B H) by (conclude axiom_betweennesssymmetry).
  assert (eq H E) by (conclude lemma_outerconnectivity).
  assert (BetS E B V) by (conclude cn_equalitysub).
  contradict.

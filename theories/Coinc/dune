@@ -1,7 +1,8 @@
-(coq.theory
+(rocq.theory
  (name GeoCoq.Coinc)
  (package coq-geocoq-coinc)
  (synopsis "This subpackage contains some tactics to deal with incidence properties.")
- (flags -w -notation-overridden -w -ambiguous-paths))
+ (flags -w -notation-overridden -w -ambiguous-paths)
+ (theories Stdlib))
 
 (include_subdirs qualified)

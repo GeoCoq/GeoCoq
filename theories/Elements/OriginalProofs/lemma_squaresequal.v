@@ -4,7 +4,9 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_squarerectangle.
 
 Section Euclid.
 
-Context `{Ax : euclidean_euclidean}.
+Context {EN  : euclidean_neutral}
+        {ERC : euclidean_neutral_ruler_compass EN}
+        {Ax  : euclidean_euclidean ERC}.
 
 Existing Instance area_follows_Euclid.
 
@@ -13,24 +15,21 @@ Lemma lemma_squaresequal :
    Cong A B a b -> SQ A B C D -> SQ a b c d ->
    EF A B C D a b c d.
 Proof.
-intros.
+intros A B C D a b c d H H0 H1.
 assert (Per D A B) by (conclude_def SQ ).
 assert (Per d a b) by (conclude_def SQ ).
 assert (CongA D A B d a b) by (conclude lemma_Euclid4).
 assert (Cong A B D A) by (conclude_def SQ ).
 assert (Cong a b d a) by (conclude_def SQ ).
-assert (Cong D A A B) by (conclude lemma_congruencesymmetric).
 assert (Cong D A a b) by (conclude lemma_congruencetransitive).
-assert (Cong D A d a) by (conclude lemma_congruencetransitive).
 assert (PG A B C D) by (conclude lemma_squareparallelogram).
 assert (PG a b c d) by (conclude lemma_squareparallelogram).
 assert (Par A B C D) by (conclude_def PG ).
 assert (Par a b c d) by (conclude_def PG ).
 assert (nCol A B D) by (forward_using lemma_parallelNC).
 assert (nCol a b d) by (forward_using lemma_parallelNC).
-assert (Cong A D a d) by (forward_using lemma_congruenceflip).
-assert (Cong D B d b) by (conclude proposition_04).
-assert (Cong B D b d) by (forward_using lemma_congruenceflip).
+assert (Cong A D a d) by (perm_apply lemma_congruencetransitive).
+assert (Cong B D b d) by (perm_apply proposition_04).
 assert (Triangle A B D) by (conclude_def Triangle ).
 assert (Cong_3 A B D a b d) by (conclude_def Cong_3 ).
 assert (ET A B D a b d) by (conclude axiom_congruentequal).
@@ -42,10 +41,8 @@ assert (Cong A B B C) by (conclude_def SQ ).
 assert (Cong a b b c) by (conclude_def SQ ).
 assert (Cong A B C D) by (conclude_def SQ ).
 assert (Cong a b c d) by (conclude_def SQ ).
-assert (Cong B C A B) by (conclude lemma_congruencesymmetric).
 assert (Cong B C a b) by (conclude lemma_congruencetransitive).
 assert (Cong B C b c) by (conclude lemma_congruencetransitive).
-assert (Cong C D A B) by (conclude lemma_congruencesymmetric).
 assert (Cong C D a b) by (conclude lemma_congruencetransitive).
 assert (Cong C D c d) by (conclude lemma_congruencetransitive).
 assert (nCol B C D) by (forward_using lemma_parallelNC).

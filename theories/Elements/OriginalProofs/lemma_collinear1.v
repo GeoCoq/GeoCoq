@@ -2,7 +2,7 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_equalitysymmetric.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral}.
+Context {Ax : euclidean_neutral}.
 
 
 Lemma lemma_collinear1 : 
@@ -10,12 +10,11 @@ Lemma lemma_collinear1 :
    Col A B C ->
    Col B A C.
 Proof.
-intros.
+intros A B C H.
 assert ((eq A B \/ eq A C \/ eq B C \/ BetS B A C \/ BetS A B C \/ BetS A C B)) by (conclude_def Col ).
 assert (Col B A C).
 by cases on (eq A B \/ eq A C \/ eq B C \/ BetS B A C \/ BetS A B C \/ BetS A C B).
 {
- assert (eq B A) by (conclude lemma_equalitysymmetric).
  assert (Col B A C) by (conclude_def Col ).
  close.
  }
@@ -36,7 +35,6 @@ by cases on (eq A B \/ eq A C \/ eq B C \/ BetS B A C \/ BetS A B C \/ BetS A C 
  close.
  }
 {
- assert (BetS B C A) by (conclude axiom_betweennesssymmetry).
  assert (Col B A C) by (conclude_def Col ).
  close.
  }

@@ -1,7 +1,8 @@
 Require Export GeoCoq.Coinc.Utils.arity.
 
 (** Minimal set of lemmas needed to use the ColR tactic. *)
-Class Col_theory (COLTpoint : Type) (CTCol: COLTpoint -> COLTpoint -> COLTpoint -> Prop) :=
+Class Col_theory (COLTpoint : Type)
+  (CTCol: COLTpoint -> COLTpoint -> COLTpoint -> Prop) :=
 {
   CTcol_trivial : forall A B : COLTpoint, CTCol A A B;
   CTcol_permutation_1 : forall A B C : COLTpoint, CTCol A B C -> CTCol B C A;
@@ -52,8 +53,9 @@ Class Cong_theory (CONGpoint : Type)
   (CTCong: CONGpoint -> CONGpoint -> CONGpoint -> CONGpoint -> Prop) :=
 {
   CTcong_refl : forall A B : CONGpoint, CTCong A B A B;
-  CTcong_left_comm : forall A B C D : CONGpoint, CTCong A B C D -> CTCong B A C D;
+  CTcong_left_comm : forall A B C D : CONGpoint,
+                       CTCong A B C D -> CTCong B A C D;
   CTcong_sym : forall A B C D : CONGpoint, CTCong A B C D -> CTCong C D A B;
   CTcong_trans : forall A B C D E F : CONGpoint,
-                          CTCong A B C D -> CTCong C D E F -> CTCong A B E F
+                   CTCong A B C D -> CTCong C D E F -> CTCong A B E F
 }.

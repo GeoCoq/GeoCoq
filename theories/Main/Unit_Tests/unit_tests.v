@@ -2,69 +2,74 @@ Require Import GeoCoq.Main.Annexes.quadrilaterals_inter_dec.
 
 Section UnitTests.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
-Goal forall A B I, A <> B -> Midpoint I A B -> I <> A /\ I <> B.
+Goal forall A B I, A <> B -> midpoint I A B -> I <> A /\ I <> B.
 Proof.
-intros.
+intros A B I H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B I, B <> A -> Midpoint I A B -> I <> A /\ I <> B.
+Goal forall A B I, B <> A -> midpoint I A B -> I <> A /\ I <> B.
 Proof.
-intros.
+intros A B I H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B I, I<>A -> Midpoint I A B -> I <> B /\ A <> B.
+Goal forall A B I, I <> A -> midpoint I A B -> I <> B /\ A <> B.
 Proof.
-intros.
+intros A B I H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B I, I<>B -> Midpoint I A B -> I <> A /\ A <> B.
+Goal forall A B I, I <> B -> midpoint I A B -> I <> A /\ A <> B.
 Proof.
-intros.
+intros A B I H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B I, A<>I -> Midpoint I A B -> I <> B /\ A <> B.
+Goal forall A B I, A <> I -> midpoint I A B -> I <> B /\ A <> B.
 Proof.
-intros.
+intros A B I H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B I, B<>I -> Midpoint I A B -> I <> A /\ A <> B.
+Goal forall A B I, B <> I -> midpoint I A B -> I <> A /\ A <> B.
 Proof.
-intros.
+intros A B I H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B I, A<>B -> Midpoint I A B -> A <> I /\ I <> B.
+Goal forall A B I, A <> B -> midpoint I A B -> A <> I /\ I <> B.
 Proof.
-intros.
+intros A B I H H0.
 assert_diffs.
-split;auto.
+split; auto.
 Qed.
 
-Goal forall A B:Tpoint, A<>B -> B<>A -> True.
+Goal forall A B : Tpoint, A <> B -> B <> A -> True.
 Proof.
-intros.
+intros A B H H0.
 first [not_exist_hyp_comm A B | clear H].
 first [not_exist_hyp_comm A B | clear H0].
 not_exist_hyp_comm A B.
 auto.
 Qed.
 
-Goal forall A B C, Col A B C -> Col A C B -> Col B A C -> Col B C A -> Col C A B -> Col C B A -> True.
+Goal forall A B C,
+  collinear A B C -> collinear A C B -> collinear B A C -> collinear B C A ->
+  collinear C A B -> collinear C B A ->
+  True.
 Proof.
-intros.
+intros A B C H H0 H1 H2 H3 H4.
 first [not_exist_hyp_perm_col A B C | clear H].
 first [not_exist_hyp_perm_col A B C | clear H0].
 first [not_exist_hyp_perm_col A B C | clear H1].
@@ -75,10 +80,12 @@ not_exist_hyp_perm_col A B C.
 auto.
 Qed.
 
-Goal forall A B C, ~ Col A B C -> ~ Col A C B ->
-  ~ Col B A C -> ~ Col B C A -> ~ Col C A B -> ~ Col C B A -> True.
+Goal forall A B C,
+  ~ collinear A B C -> ~ collinear A C B -> ~ collinear B A C ->
+  ~ collinear B C A -> ~ collinear C A B -> ~ collinear C B A ->
+  True.
 Proof.
-intros.
+intros A B C H H0 H1 H2 H3 H4.
 first [not_exist_hyp_perm_ncol A B C | clear H].
 first [not_exist_hyp_perm_ncol A B C | clear H0].
 first [not_exist_hyp_perm_ncol A B C | clear H1].
@@ -90,189 +97,184 @@ auto.
 Qed.
 
 Goal forall A B C Q,
- B <> A -> Col A B C -> Midpoint Q A C ->
- A <> C -> B <> C -> Midpoint A B C ->
- Q <> C.
+  B <> A -> collinear A B C -> midpoint Q A C -> A <> C -> B <> C ->
+  midpoint A B C ->
+  Q <> C.
 Proof.
-intros.
+intros A B C Q H H0 H1 H2 H3 H4.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, A<>B -> Per A B C -> A<>C.
+Goal forall A B C, A <> B -> rightAngle A B C -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, B<>A -> Per A B C -> A<>C.
+Goal forall A B C, B <> A -> rightAngle A B C -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, B<>C -> Per A B C -> A<>C.
+Goal forall A B C, B <> C -> rightAngle A B C -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 auto.
 Qed.
 
-Goal forall A B C, C<>B -> Per A B C -> A<>C.
+Goal forall A B C, C <> B -> rightAngle A B C -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 auto.
 Qed.
 
-Goal forall A B C D, Perp A B C D -> A<>B /\ C<>D.
+Goal forall A B C D, perpendicular A B C D -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B C D, A<>B -> Perp A B C D -> A<>B /\ C<>D.
+Goal forall A B C D, A <> B -> perpendicular A B C D -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B C D, A<>B -> Perp B A C D -> A<>B /\ C<>D.
+Goal forall A B C D, A <> B -> perpendicular B A C D -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B C D, A<>B -> Perp B A D C -> A<>B /\ C<>D.
+Goal forall A B C D, A <> B -> perpendicular B A D C -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
-split;intuition.
+split; intuition.
 Qed.
 
-Goal forall A B C D, A<>B -> C<>D -> Perp B A D C -> A<>B /\ C<>D.
+Goal forall A B C D,
+  A <> B -> C <> D -> perpendicular B A D C ->
+  A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H H0 H1.
 assert_diffs.
-split;intuition.
+split; intuition.
 Qed.
 
-Goal forall A B C D, D<>C -> Perp B A D C -> A<>B /\ C<>D.
+Goal forall A B C D, D <> C -> perpendicular B A D C -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
-split;intuition.
+split; intuition.
 Qed.
 
-Goal forall X A B C D, Perp_at X A B C D -> A<>B /\ C<>D.
+Goal forall X A B C D, perpendicularAt X A B C D -> A <> B /\ C <> D.
 Proof.
-intros.
+intros X A B C D H.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B C D, Par A B C D -> A<>B /\ C<>D.
+Goal forall A B C D, parallel A B C D -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B C D, Par_strict A B C D -> A<>B /\ C<>D.
+Goal forall A B C D, parallelNonReflexive A B C D -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D H.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B C, Out A B C -> B<>A /\ C<>A.
+Goal forall A B C, onRay A B C -> B <> A /\ C <> A.
 Proof.
-intros.
+intros A B C H.
 assert_diffs.
-split;assumption.
+split; assumption.
 Qed.
 
-Goal forall A B C, Out A B C -> Col B A C.
+Goal forall A B C, onRay A B C -> collinear B A C.
 Proof.
-intros.
+intros A B C H.
 assert_cols.
 Col.
 Qed.
 
-Goal forall A B C D, ~ Col A B C -> ~ Col A B D ->
-  A<>D.
+Goal forall A B C D, ~ collinear A B C -> ~ collinear A B D -> A <> D.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
 intuition.
 Qed.
 
-Goal forall A B C D I,
-  Midpoint I A B -> Par A B C D -> I<>A.
+Goal forall A B C D I, midpoint I A B -> parallel A B C D -> I <> A.
 Proof.
-intros.
+intros A B C D I H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C D I,
-  Midpoint I A B -> Par A I C D -> B<>A.
+Goal forall A B C D I, midpoint I A B -> parallel A I C D -> B <> A.
 Proof.
-intros.
+intros A B C D I H H0.
 assert_diffs.
 intuition.
 Qed.
 
-Goal forall A B C D,
- Cong A B C D -> C<>D -> A<>B.
+Goal forall A B C D, congruent A B C D -> C <> D -> A <> B.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
 intuition.
 Qed.
 
-Goal forall A B C D,
- Cong A B C D -> D<>C -> A<>B.
+Goal forall A B C D, congruent A B C D -> D <> C -> A <> B.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
 intuition.
 Qed.
 
-Goal forall A B C D,
- Cong A B C D -> A<>B -> C<>D.
+Goal forall A B C D, congruent A B C D -> A <> B -> C <> D.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
 intuition.
 Qed.
 
-Goal forall A B C D,
- Cong A B C D -> B<>A -> C<>D.
+Goal forall A B C D, congruent A B C D -> B <> A -> C <> D.
 Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
 intuition.
 Qed.
 
 Goal forall A B C D E,
- ~ Col A B C ->
- ~ Col B D E -> A<>B ->
-  Col A B D -> Col A B E -> Col A B C.
+  ~ collinear A B C -> ~ collinear B D E -> A <> B -> collinear A B D ->
+  collinear A B E ->
+  collinear A B C.
 Proof.
-intros.
+intros A B C D E H H0 H1 H2 H3.
 search_contradiction.
 Qed.
 (*
-Goal forall  A B C D E,
- ~ Col A B C ->
- ~ Col B D E -> A<>B ->
-  Col A B D -> Col A B E -> C<>D.
+Goal forall A B C D E,
+  ~ collinear A B C -> ~ collinear B D E -> A <> B -> collinear A B D ->
+  collinear A B E ->
+  C <> D.
 Proof.
 intros.
 assert_diffs.
@@ -281,32 +283,35 @@ finish.
 Qed.
 *)
 
-Goal forall A B C D X,
- Inter A B C D X ->
- A <> B /\ C <> D.
+Goal forall A B C D X, Inter A B C D X -> A <> B /\ C <> D.
 Proof.
-intros.
+intros A B C D X H.
 assert_diffs.
 split; auto.
 Qed.
 
 Goal forall A B C D,
- Par_strict A B C D ->
- A <> B /\ A <> C /\ A <> D /\ B <> C /\ B <> D /\ C <> D.
+  parallelNonReflexive A B C D ->
+  A <> B /\ A <> C /\ A <> D /\ B <> C /\ B <> D /\ C <> D.
 Proof.
-intros.
+intros A B C D H.
 assert_diffs.
 repeat split; auto.
 Qed.
 
-Goal forall A B C, (A<>B -> B<>C -> A<>C -> Col A B C) -> Col A B C.
+Goal forall A B C,
+  (A <> B -> B <> C -> A <> C -> collinear A B C) ->
+  collinear A B C.
 Proof.
-intros.
+intros A B C H.
 assert_diffs_by_cases.
 intuition.
 Qed.
 (*
-Goal forall A B C D I, I <> A -> I <> B -> I <> C -> I <> D -> Col I A B -> Col I C D -> ~ Col A B C -> ~ Col A B D.
+Goal forall A B C D I,
+  I <> A -> I <> B -> I <> C -> I <> D -> collinear I A B -> collinear I C D ->
+  ~ collinear A B C ->
+  ~ collinear A B D.
 Proof.
 intros.
 assert_diffs.
@@ -314,7 +319,10 @@ assert_all_not_cols_by_contradiction.
 finish.
 Qed.
 
-Goal forall A B C D I, I <> A -> I <> B -> I <> C -> I <> D -> Col I A B -> Col I C D -> ~ Col A B C ->  A <> D.
+Goal forall A B C D I,
+  I <> A -> I <> B -> I <> C -> I <> D -> collinear I A B -> collinear I C D ->
+  ~ collinear A B C ->
+  A <> D.
 Proof.
 intros.
 assert_diffs.
@@ -323,151 +331,166 @@ finish.
 Qed.
 *)
 
-Goal forall A B C, Midpoint A B C -> Cong A B C A.
+Goal forall A B C, midpoint A B C -> congruent A B C A.
 Proof.
 intros.
 assert_congs_perm.
 finish.
 Qed.
 
-Goal forall A B C, Bet A B C -> A <> B -> A <> C.
+Goal forall A B C, betweenNonStrict A B C -> A <> B -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, Bet A B C -> B <> A -> A <> C.
+Goal forall A B C, betweenNonStrict A B C -> B <> A -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, Bet A B C -> B <> C -> A <> C.
+Goal forall A B C, betweenNonStrict A B C -> B <> C -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, Bet A B C -> C <> B -> A <> C.
+Goal forall A B C, betweenNonStrict A B C -> C <> B -> A <> C.
 Proof.
-intros.
+intros A B C H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, ~ Bet A B C -> A <> B /\ B <> C.
+Goal forall A B C, ~ betweenNonStrict A B C -> A <> B /\ B <> C.
 Proof.
-intros.
+intros A B C H.
 assert_diffs.
 split; assumption.
 Qed.
 
-Goal forall A B C D, TS A B C D -> A <> B /\ A <> C /\ A <> D /\ B <> C /\ B <> D /\ C <> D.
+Goal forall A B C D,
+  oppositeSides A B C D ->
+  A <> B /\ A <> C /\ A <> D /\ B <> C /\ B <> D /\ C <> D.
 Proof.
-intros.
+intros A B C D H.
 assert_diffs.
 repeat split; assumption.
 Qed.
 
-Goal forall A B C D, OS A B C D -> A <> B /\ A <> C /\ A <> D /\ B <> C /\ B <> D.
+Goal forall A B C D,
+  sameSide A B C D ->
+  A <> B /\ A <> C /\ A <> D /\ B <> C /\ B <> D.
 Proof.
-intros.
+intros A B C D H.
 assert_diffs.
 repeat split; assumption.
 Qed.
 
-Goal forall A B C D, Parallelogram_strict A B C D ->
+Goal forall A B C D,
+  parallelogramNdg A B C D ->
   A <> B /\ B <> C /\ C <> D /\ D <> A /\ A <> C /\ B <> D.
 Proof.
-intros.
+intros A B C D H.
 assert_diffs.
 repeat split; assumption.
 Qed.
 
-Goal forall A B C D, A <> B -> Le A B C D -> C <> D.
+Goal forall A B C D, A <> B -> lessEqual A B C D -> C <> D.
 Proof.
-intros.
-assert_diffs.
-assumption.
-Qed.
-
-Goal forall A B C D, Lt A B C D -> C <> D.
-Proof.
-intros.
+intros A B C D H H0.
 assert_diffs.
 assumption.
 Qed.
 
-Goal forall A B C, Bet A B C -> Bet B A C -> A = B.
+Goal forall A B C D, lessThan A B C D -> C <> D.
 Proof.
-intros.
+intros A B C D H.
+assert_diffs.
+assumption.
+Qed.
+
+Goal forall A B C, betweenNonStrict A B C -> betweenNonStrict B A C -> A = B.
+Proof.
+intros A B C H H0.
 treat_equalities.
 trivial.
 Qed.
 
-Goal forall A B C, Bet A B C -> Bet A C B -> B = C.
+Goal forall A B C, betweenNonStrict A B C -> betweenNonStrict A C B -> B = C.
 Proof.
-intros.
+intros A B C H H0.
 treat_equalities.
 trivial.
 Qed.
 
-Goal forall A B C, Bet A B C -> Bet C A B -> A = B.
+Goal forall A B C, betweenNonStrict A B C -> betweenNonStrict C A B -> A = B.
 Proof.
-intros.
+intros A B C H H0.
 treat_equalities.
 trivial.
 Qed.
 
-Goal forall A B C, Bet A B C -> Bet B C A -> B = C.
+Goal forall A B C, betweenNonStrict A B C -> betweenNonStrict B C A -> B = C.
 Proof.
-intros.
+intros A B C H H0.
 treat_equalities.
 trivial.
 Qed.
 
-Goal forall A B X Y, TS A B X Y -> ~ Col A B X /\ ~ Col A B Y.
+Goal forall A B X Y,
+  oppositeSides A B X Y ->
+  ~ collinear A B X /\ ~ collinear A B Y.
 Proof.
-intros.
+intros A B X Y H.
 assert_ncols.
 split; assumption.
 Qed.
 
-Goal forall A B X Y, OS A B X Y -> ~ Col A B X /\ ~ Col A B Y.
+Goal forall A B X Y, sameSide A B X Y -> ~ collinear A B X /\ ~ collinear A B Y.
 Proof.
-intros.
+intros A B X Y H.
 assert_ncols.
 split; assumption.
 Qed.
 
-Goal forall A B C D, ~ Coplanar A B C D ->
-  ~ Col A B C /\ ~ Col A B D /\ ~ Col A C D /\ ~ Col B C D.
+Goal forall A B C D,
+  ~ Coplanar A B C D ->
+  ~ collinear A B C /\ ~ collinear A B D /\ ~ collinear A C D /\
+  ~ collinear B C D.
 Proof.
-intros.
+intros A B C D H.
 assert_ncols.
 repeat split; assumption.
 Qed.
 
-Goal forall A B C D, Par_strict A B C D ->
-  ~ Col A B C /\ ~ Col B C D /\ ~ Col C D A /\ ~ Col A B D.
+Goal forall A B C D,
+  parallelNonReflexive A B C D ->
+  ~ collinear A B C /\ ~ collinear B C D /\ ~ collinear C D A /\
+  ~ collinear A B D.
 Proof.
-intros.
+intros A B C D H.
 assert_ncols.
 repeat split; assumption.
 Qed.
 
-Goal forall A B C D, Parallelogram_strict A B C D ->
-  ~ Col A B C /\ ~ Col B C D /\ ~ Col C D A /\ ~ Col A B D.
+Goal forall A B C D,
+  parallelogramNdg A B C D ->
+  ~ collinear A B C /\ ~ collinear B C D /\ ~ collinear C D A /\
+  ~ collinear A B D.
 Proof.
-intros.
+intros A B C D H.
 assert_ncols.
 repeat split; assumption.
 Qed.
 
-Goal forall A B C D, Col A B C \/ Col A B D \/ Col A C D \/ Col B C D -> Coplanar A B C D.
+Goal forall A B C D,
+  collinear A B C \/ collinear A B D \/ collinear A C D \/ collinear B C D ->
+  Coplanar A B C D.
 Proof.
 intros A B C D [|[|[|]]];
 Cop.
@@ -477,11 +500,14 @@ End UnitTests.
 
 Section UnitTestsEucl.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Goal forall A B C D, Parallelogram A B C D -> Cong A B C D.
+Goal forall A B C D, parallelogram A B C D -> congruent A B C D.
 Proof.
-intros.
+intros A B C D H.
 assert_congs_perm.
 finish.
 Qed.

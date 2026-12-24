@@ -175,13 +175,13 @@ Variable R : rcfType.
 
 Implicit Types (a b c d : 'rV[R]_2).
 
-Lemma colP a b c : col a b c <-> Col (@Point R) (@bet' R) a b c.
+Lemma colP a b c : col a b c <-> collinear (@Point R) (@bet' R) a b c.
 Proof.
 split; rewrite /col /col'=> col_abc; [apply col_2D_bet', col_2D'|]=> //.
 by apply col_2D, bet'_col_2D.
 Qed.
 
-Lemma ncolP a b c : ~ col a b c <-> ~ Col (@Point R) (@bet' R) a b c.
+Lemma ncolP a b c : ~ col a b c <-> ~ collinear (@Point R) (@bet' R) a b c.
 Proof. by split; move=> HF ?; apply HF, colP. Qed.
 
 Lemma coplanarP a b c d :
@@ -194,7 +194,7 @@ by right; right ; split; apply colP.
 Qed.
 
 Lemma par_strictP a b c d :
-  par_strict a b c d <-> Par_strict (@Point R) (@bet' R) a b c d.
+  par_strict a b c d <-> parallelNonReflexive (@Point R) (@bet' R) a b c d.
 Proof.
 split; [move=> [? HF]|move => [? [? [? HF]]]]; last first.
 - repeat (split=> //); try (by apply coplanarP).
@@ -207,7 +207,7 @@ last by move=> [x [? ?]]; apply HF; exists x; split; apply colP.
   [right; right|left]; by rewrite /bet' bet_axx eqxx andTb implybT.
 Qed.
 
-Lemma parP a b c d : par a b c d <-> Par (@Point R) (@bet' R) a b c d.
+Lemma parP a b c d : par a b c d <-> parallel (@Point R) (@bet' R) a b c d.
 Proof.
 split; move=> [?|[? [? [? ?]]]]; try (by left; apply par_strictP); right;
 repeat (split=> //); by apply colP.

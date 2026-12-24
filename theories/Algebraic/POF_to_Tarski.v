@@ -22,7 +22,7 @@ Require Import GeoCoq.Axioms.gupta_inspired_variant_axioms.
 Require Import GeoCoq.Main.Meta_theory.Models.gupta_inspired_to_tarski.
 Require Import GeoCoq.Algebraic.coplanarity.
 Require Import GeoCoq.Main.Meta_theory.Parallel_postulates.parallel_postulates.
-Require Import GeoCoq.Main.Tarski_dev.Ch12_parallel_inter_dec.
+Require Import GeoCoq.Main.Annexes.parallel_inter_dec.
 
 
 Local Definition dot (R : realFieldType) n (u v : 'rV[R]_n) : R :=
@@ -88,8 +88,8 @@ Proof. by rewrite dot2D dot2N dotNr mulNrn. Qed.
 
 Lemma dot2_eq0 v : ('[v] == 0) = (v == 0).
 Proof.
-rewrite /dot; apply/eqP/eqP => [/eqP|->]; last by rewrite mul0mx mxE /=.
-rewrite !mxE psumr_eq0 /=; last by move=> i _; rewrite mxE sqr_ge0.
+rewrite /dot; apply/eqP/eqP => [H|->]; last by rewrite mul0mx mxE /=.
+move: H => /eqP; rewrite !mxE psumr_eq0 /=; try by move=> i _; rewrite mxE sqr_ge0.
 move => /allP /= sqp_eq0; apply/rowP => k; rewrite mxE.
 by have := sqp_eq0 k; rewrite mem_index_enum !mxE sqrf_eq0 => /(_ isT) /eqP.
 Qed.
@@ -535,7 +535,7 @@ apply: (betS_intro12 (r := k1 / (k1 + k2 - k1 * k2)) ab_neq).
 - by rewrite divr_gt0.
 - have : k1 * k2 < k2 by rewrite gtr_pMl.
   by rewrite ltr_pdivrMr // mul1r; lra.
-- by rowE; field; rewrite lt0r_neq0.
+- have s_neq0 := lt0r_neq0 s_gt0; by rowE; field.
 Qed.
 
 Lemma bet_inner_transitivity a b c d: bet a b d -> bet b c d -> bet a b c.
@@ -677,8 +677,8 @@ Qed.
 Lemma betS_ratio a b c (r := betR a b c) :
   betS a b c -> c - b = ((1 - r) / r) *: (b - a).
 Proof.
-rewrite /r; move=> /betSP[]; move: (betR a b c) => k /eqP + k_gt0 _.
-by rewrite subr_eq => /eqP ->; rowE; field; rewrite lt0r_neq0.
+rewrite /r; move=> /betSP[]; move: (betR a b c) => k /eqP + /lt0r_neq0 k_neq0 _.
+by rewrite subr_eq => /eqP ->; rowE; field.
 Qed.
 
 Lemma betS_gt0 a b c (r := betR a b c) :
@@ -729,21 +729,21 @@ move: c1 c3 c4; rewrite /cong (betS_dot2 d b1) (betS_dot2 d' b2).
 by rewrite (bet_cong_ratio_eq b1 b2 c1' c2) => /eqP-> /eqP-> /eqP->.
 Qed.
 
-Definition midpoint a b := 2%:R^-1 *: (a + b).
+Definition midpoint_vec a b := 2%:R^-1 *: (a + b).
 
-Lemma midpointLR a b : midpoint a b = midpoint b a.
-Proof. by rewrite /midpoint addrC. Qed.
+Lemma midpointLR a b : midpoint_vec a b = midpoint_vec b a.
+Proof. by rewrite /midpoint_vec addrC. Qed.
 
-Lemma midpointBL a b : midpoint a b - a = 2%:R^-1 *: (b - a).
+Lemma midpointBL a b : midpoint_vec a b - a = 2%:R^-1 *: (b - a).
 Proof. by rowE; field. Qed.
 
-Lemma midpointBR a b : midpoint a b - b = 2%:R^-1 *: (a - b).
+Lemma midpointBR a b : midpoint_vec a b - b = 2%:R^-1 *: (a - b).
 Proof. by rewrite midpointLR midpointBL. Qed.
 
-Lemma midpointxx a : midpoint a a = a.
+Lemma midpointxx a : midpoint_vec a a = a.
 Proof. by rowE; field. Qed.
 
-Lemma betS_midpoint a b : a != b -> betS a (midpoint a b) b.
+Lemma betS_midpoint a b : a != b -> betS a (midpoint_vec a b) b.
 Proof.
 move=> ab_neq; apply: (betS_intro (r := 2%:R^-1)) => //.
 - by rewrite invr_gt0 ltr0n.
@@ -751,13 +751,13 @@ move=> ab_neq; apply: (betS_intro (r := 2%:R^-1)) => //.
 - exact: midpointBL.
 Qed.
 
-Lemma bet_midpoint a b : bet a (midpoint a b) b.
+Lemma bet_midpoint a b : bet a (midpoint_vec a b) b.
 Proof.
 have [<-|ab_neq] := eqVneq a b; first by rewrite midpointxx bet_axx.
 by rewrite /bet betS_midpoint ?orbT.
 Qed.
 
-Lemma cong_midpoint a b : cong a (midpoint a b) b (midpoint a b).
+Lemma cong_midpoint a b : cong a (midpoint_vec a b) b (midpoint_vec a b).
 Proof. by rewrite /cong midpointBL midpointBR -opprB scalerN dot2N. Qed.
 
 Lemma point_equality_decidability a b : a = b \/ ~ a = b.
@@ -864,8 +864,9 @@ have [r_lt0|r_ge0] := ltP r 0.
   apply: (betS_intro (r := (1 - r)^-1)); rewrite 1?eq_sym //.
   - by rewrite invr_gt0 subr_gt0 (lt_trans r_lt0) ?ltr01.
   - by rewrite invf_lt1 ?subr_gt0 ?(lt_trans r_lt0) ?ltr01 // ltrDl oppr_gt0.
+  have r1_neq0 : 1 - r != 0 by rewrite subr_eq0 eq_sym.
   move/eqP: baE; rewrite subr_eq => /eqP ->.
-  by rowE; field; rewrite subr_eq0 eq_sym.
+  by rowE; field.
 have r_gt0 : 0 < r by rewrite lt_neqAle eq_sym r_neq0.
 have [r_lt1|r_ge1] := ltP r 1.
   by left; apply/orP; right; apply: (betS_intro ac_neq r_gt0 r_lt1).
@@ -915,7 +916,7 @@ Lemma upper_dim a b c p q :
   (bet a b c \/ bet b c a \/ bet c a b).
 Proof. by move=> pq_neq _ _ _ Ha Hb Hc; apply/col_2D/(cong_col_2D pq_neq). Qed.
 
-Definition row2 {R : ringType} (a b : R) : 'rV[R]_2 :=
+Definition row2 {R : zmodType} (a b : R) : 'rV[R]_2 :=
   \row_p [eta \0 with 0 |-> a, 1 |-> b] p.
 
 Definition a2D : 'rV[R]_2 := row2 0 0.
@@ -1053,7 +1054,8 @@ exists (k *: (b - a) + b); split; last first.
 apply/orP; right; apply: (betS_intro12 (r := (1 + k)^-1)); rewrite 1?eq_sym //.
 - by rewrite invr_gt0 addr_gt0.
 - by rewrite invf_lt1 ?addr_gt0 // ltrDl.
-- by rowE; field; rewrite lt0r_neq0 // addr_gt0.
+- have k_neq0 : 1 + k != 0 by rewrite lt0r_neq0 // addr_gt0.
+  by rowE; field.
 Qed.
 
 End RcfTarski.
@@ -1064,10 +1066,10 @@ Variable R : rcfType.
 Variable n : nat.
 
 Global Instance Rcf_to_GI_PED :
-  Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality.
+  Gupta_neutral_dec.
 Proof.
 exact
-(Build_Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality
+(Build_Gupta_neutral_dec
    'rV[R]_(n.+2) (@bet R (n.+2)) (@cong R (n.+2))
    (@point_equality_decidability R (n.+2))
    (@cong_pseudo_reflexivity R (n.+2)) (@cong_inner_transitivity R (n.+2))
@@ -1079,27 +1081,31 @@ exact
    (@lower_dim R n)).
 Defined.
 
-Global Instance Rcf_to_T : Tarski_neutral_dimensionless.
+Global Instance Rcf_to_T : Tarski_neutral.
 Proof. apply GI_to_T. Defined.
 
 Global Instance Rcf_to_T_PED :
-  Tarski_neutral_dimensionless_with_decidable_point_equality Rcf_to_T.
+  Tarski_neutral_dec Rcf_to_T.
 Proof. split; exact (@point_equality_decidability R (n.+2)). Defined.
 
+Global Instance Rcf_to_T_L2D : Tarski_lower_2D Rcf_to_T.
+Proof. apply GI_to_T_L2D. Defined.
+
 Global Instance Rcf_to_GI_euclidean :
-  Gupta_inspired_variant_of_Tarski_euclidean Rcf_to_GI_PED.
+  Gupta_euclidean Rcf_to_GI_PED.
 Proof. split; exact (@euclid R (n.+2)). Defined.
 
-Global Instance Rcf_to_T_euclidean : Tarski_euclidean Rcf_to_T_PED.
+Global Instance Rcf_to_T_euclidean : Tarski_euclidean Rcf_to_T_PED Rcf_to_T_L2D.
 Proof. split; exact euclidT. Defined.
 
 Implicit Types (a b c d p q : 'rV[R]_(n.+2)).
 
-Lemma Midpoint_midpoint a b : @Definitions.Midpoint Rcf_to_T (midpoint a b) a b.
+Lemma Midpoint_midpoint a b :
+  @Definitions.midpoint Rcf_to_T (midpoint_vec a b) a b.
 Proof.
 split; first exact: bet_midpoint.
-suff: cong a (midpoint a b) (midpoint a b) b by [].
-by rewrite /cong -[b - midpoint a b]opprB dot2N; apply: cong_midpoint.
+suff: cong a (midpoint_vec a b) (midpoint_vec a b) b by [].
+by rewrite /cong -[b - midpoint_vec a b]opprB dot2N; apply: cong_midpoint.
 Qed.
 
 Definition colI a b c := ~ (~ bet a b c /\ ~ bet b c a /\ ~ bet c a b).
@@ -1110,12 +1116,12 @@ Definition cop a b c d := exists e f g,
   ~ colI e f g /\ inplane a e f g /\ inplane b e f g /\
                  inplane c e f g /\ inplane d e f g.
 
-Lemma Bet_bet p q r : Bet p q r = bet p q r.
+Lemma Bet_bet p q r : betweenNonStrict p q r = bet p q r.
 Proof. by []. Qed.
 
-Lemma Col_colI p q r : Col p q r <-> colI p q r.
+Lemma Col_colI p q r : collinear p q r <-> colI p q r.
 Proof.
-rewrite /Col /colI !Bet_bet.
+rewrite /collinear /colI !Bet_bet.
 by case: (bet p q r); case: (bet q r p); case: (bet r p q); intuition.
 Qed.
 
@@ -1124,7 +1130,7 @@ Lemma tcp a b c :
 Proof.
 cut (triangle_circumscription_principle); [|have: tarski_s_parallel_postulate].
     move=> HP HNC1; destruct (HP a b c) as [x [HC1 [HC2 HCop]]]; [|exists x].
-      by move: HNC1; rewrite /Col /colI; intuition.
+      by move: HNC1; rewrite /collinear /colI; intuition.
     split; [|split]; [intuition..|move: HCop; rewrite -Cop__Coplanar].
     move => [e [f [g [HNC2 [[iaP aP] [[ibP bP] [[icP cP] [ixP xP]]]]]]]].
     rewrite !Col_colI in HNC2 aP bP cP xP.
@@ -1182,10 +1188,10 @@ Section Rcf_to_independent_Tarski_2D.
 Variable R : rcfType.
 
 Global Instance Rcf_to_GI2D :
-  Gupta_inspired_variant_of_Tarski_2D (@Rcf_to_GI_PED R 0).
+  Gupta_2D (@Rcf_to_GI_PED R 0).
 Proof. split; exact (@upper_dim R). Defined.
 
-Global Instance Rcf_to_T2D : Tarski_2D (@Rcf_to_T_PED R 0).
+Global Instance Rcf_to_T2D : Tarski_2D (@Rcf_to_T_PED R 0) (@Rcf_to_T_L2D R 0).
 Proof. split; exact upper_dimT. Defined.
 
 End Rcf_to_independent_Tarski_2D.

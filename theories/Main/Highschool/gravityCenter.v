@@ -3,7 +3,10 @@ Require Export GeoCoq.Main.Highschool.varignon.
 
 Section GravityCenter.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
 (**
 Center of gravity
@@ -32,499 +35,253 @@ C'est une appliquette Java créée avec GeoGebra ( www.geogebra.org) - Il semble
 
 **)
 
-Lemma intersection_two_medians_exist :
-forall A B C I J,
- ~Col A B C ->
- Midpoint I B C -> Midpoint J A C ->
- exists G, Col G A I /\ Col G B J.
-Proof with finish.
-intros.
-assert_bets.
-elim (inner_pasch A B C J I)...
-intro G;intros.
-exists G.
-spliter;assert_cols;split...
+Lemma intersection_two_medians_exist : forall A B C I J,
+  ~ collinear A B C -> midpoint I B C -> midpoint J A C ->
+  exists G, collinear G A I /\ collinear G B J.
+Proof.
+intros A B C I J HNCol [HBet1 _] [HBet2 _].
+destruct (inner_pasch A B C J I HBet2 HBet1) as [G [HBet3 HBet4]].
+exists G; split; Col.
 Qed.
 
-Lemma intersection_two_medians_exist_unique :
-forall A B C I J,
- ~Col A B C ->
- Midpoint I B C -> Midpoint J A C ->
- exists! G, Col G A I /\ Col G B J.
-Proof with finish.
-intros.
-elim (intersection_two_medians_exist A B C I J H H0 H1); intros G HG; spliter.
-exists G.
-unfold unique.
-assert_all.
-repeat split...
-intros G' HG'; spliter.
-apply l6_21 with A I B J...
-intro; search_contradiction.
-show_distinct' B J...
+Lemma intersection_two_medians_exist_unique : forall A B C I J,
+  ~ collinear A B C -> midpoint I B C -> midpoint J A C ->
+  exists! G, collinear G A I /\ collinear G B J.
+Proof.
+intros A B C I J HNCol HI HJ.
+destruct (intersection_two_medians_exist A B C I J HNCol HI HJ)
+  as [G [HCol1 HCol2]].
+exists G; split; [split; assumption|intros G' [HCol1' HCol2']].
+assert (HBC : B <> C) by (intro; subst; Col).
+assert (HAC : A <> C) by (intro; subst; Col).
+assert (HIB : I <> B) by (intro; treat_equalities; auto).
+assert (HJB : J <> B)
+  by (intro; subst; apply HNCol; apply midpoint_col in HJ; Col).
+assert (HCol3 := midpoint_col B I C HI).
+apply (l6_21 A I B J); [intro; apply HNCol; ColR|auto|Col..].
 Qed.
 
-Definition is_gravity_center G A B C :=
- ~ Col A B C /\
- exists I, exists J, Midpoint I B C /\ Midpoint J A C /\ Col G A I /\ Col G B J.
+Definition centroid G A B C :=
+  ~ collinear A B C /\
+  exists I J, midpoint I B C /\ midpoint J A C /\
+              collinear G A I /\ collinear G B J.
 
 Lemma is_gravity_center_coplanar : forall A B C G,
-  is_gravity_center G A B C -> Coplanar G A B C.
+  centroid G A B C -> Coplanar G A B C.
 Proof.
-intros.
-destruct H as [HNCol [I [J]]]; spliter.
-exists I; left; split; Col.
+intros A B C G [HNCol [I [J [HI [HJ [HCol1 HCol2]]]]]].
+exists I; left; split; [Col|apply midpoint_col in HI; Col].
 Qed.
 
 Lemma is_gravity_center_exist_unique : forall A B C,
-  ~ Col A B C ->
-  exists! G, is_gravity_center G A B C.
-Proof with finish.
-intros.
-assert_diffs.
-Name I the midpoint of B and C.
-Name J the midpoint of A and C.
-elim (intersection_two_medians_exist A B C I J H H1 H4); intros G HG; spliter.
-exists G; unfold unique; unfold is_gravity_center; repeat split...
-exists I;  exists J; do 3 (split; finish).
-intros G' HG'; spliter; decompose [ex and] H8;clear H8.
-assert_all.
-apply l6_21 with A x B x0...
-intro;search_contradiction.
-show_distinct' B x0...
+  ~ collinear A B C -> exists! G, centroid G A B C.
+Proof.
+intros A B C HNCol.
+destruct (midpoint_existence B C) as [I HI].
+destruct (midpoint_existence A C) as [J HJ].
+destruct (intersection_two_medians_exist_unique A B C I J HNCol HI HJ)
+  as [G [[HCol1 HCol2] HU]].
+exists G; split.
+- split; [assumption|exists I, J; split; [|split; [|split]]; assumption].
+- intros G' [_ [I' [J' [HI' [HJ' [HCol1' HCol2']]]]]].
+  assert (HII' : I = I') by (apply (l7_17 B C); assumption).
+  assert (HJJ' : J = J') by (apply (l7_17 A C); assumption).
+  subst; apply HU; split; assumption.
 Qed.
 
 Ltac intersection_medians G A B C I J H1 H2 H3 :=
- let T := fresh in assert(T:= intersection_two_medians_exist A B C I J H1 H2 H3);
- ex_and T G.
+  let T := fresh in
+  assert (T := intersection_two_medians_exist A B C I J H1 H2 H3);
+  ex_and T G.
 
-Tactic Notation "Name" ident(G) "the" "intersection" "of" "the" "medians" "(" ident(A) ident(I) ")" "which" "is" "a" "median" "since" ident(H2) "and" "(" ident(B) ident(J) ")" "which" "is" "a" "median" "since" ident(H3) "of" "the" "non-flat" "triangle" ident(A) ident(B) ident(C) ident(H1) :=
- intersection_medians G A B C I J H1 H2 H3.
+Tactic Notation "Name" ident(G) "the" "intersection" "of" "the" "medians"
+  "(" ident(A) ident(I) ")" "which" "is" "a" "median" "since" ident(H2)
+  "and" "(" ident(B) ident(J) ")" "which" "is" "a" "median" "since" ident(H3)
+  "of" "the" "non-flat" "triangle" ident(A) ident(B) ident(C) ident(H1) :=
+  intersection_medians G A B C I J H1 H2 H3.
 
-Lemma three_medians_intersect:
- forall A B C I J K,
- ~Col A B C ->
- Midpoint I B C ->
- Midpoint J A C ->
- Midpoint K A B ->
- exists G, Col G A I /\ Col G B J /\Col G C K.
-Proof with assert_all.
-intros.
-assert_diffs.
-Name G the intersection of the medians (A I)
-     which is a median since H0 and (B J)
-     which is a median since H1
-     of the non-flat triangle A B C H.
-exists G; repeat split; try assumption.
-Name D the symmetric of C wrt G.
-assert_all.
-show_distinct' A D.
-permutation_intro_in_hyps.
-assert (Par A D J G) by (apply (triangle_mid_par A D C G J H3 H14 H1)).
-show_distinct' B G.
-assert (Par G B A D).
+Lemma is_gravity_center_diff_1 : forall A B C G,
+  centroid G A B C -> G <> A.
+Proof.
+intros A B C G [HNCol [I [J [HI [HJ [HCol1 HCol2]]]]]] HGA; subst G.
+assert (HAC : A <> C) by (intro; subst; Col).
+assert (HJA : J <> A) by (intro; treat_equalities; auto).
+apply HNCol; apply midpoint_col in HJ; ColR.
+Qed.
+
+Lemma is_gravity_center_diff_2 : forall A B C G,
+  centroid G A B C -> G <> B.
+Proof.
+intros A B C G [HNCol [I [J [HI [HJ [HCol1 HCol2]]]]]] HGB; subst G.
+assert (HBC : B <> C) by (intro; subst; Col).
+assert (HIB : I <> B) by (intro; treat_equalities; auto).
+apply HNCol; apply midpoint_col in HI; ColR.
+Qed.
+
+Lemma is_gravity_center_diff_3 : forall A B C G,
+  centroid G A B C -> G <> C.
+Proof.
+intros A B C G [HNCol [I [J [HI [HJ [HCol1 HCol2]]]]]] HGC; subst G.
+assert (HBC : B <> C) by (intro; subst; Col).
+assert (HIC : I <> C) by (intro; treat_equalities; auto).
+apply HNCol; apply midpoint_col in HI; ColR.
+Qed.
+
+(** We don't have ratio so we express that AG=2/3 AA' using midpoints. If M is
+    the midpoint of B G, then the midpoint of A' G' is also the midpoint of
+    B' M (varignon_mid for B C A G), hence on the medians from A and B. *)
+
+Lemma is_gravity_center_third : forall A B C G G' A',
+  centroid G A B C -> midpoint G' A G -> midpoint A' B C ->
+  midpoint G A' G'.
+Proof.
+intros A B C G G' A' HG HG' HA'.
+destruct HG as [HNCol [I [J [HI [HJ [HCol1 HCol2]]]]]].
+assert (HIA' : I = A') by (apply (l7_17 B C); assumption); subst I.
+assert (HAB : A <> B) by (intro; subst; Col).
+assert (HAC : A <> C) by (intro; subst; Col).
+assert (HBC : B <> C) by (intro; subst; Col).
+assert (HA'B : A' <> B) by (intro; treat_equalities; auto).
+assert (HJA : J <> A) by (intro; treat_equalities; auto).
+assert (HJB : J <> B)
+  by (intro; subst; apply HNCol; apply midpoint_col in HJ; Col).
+assert (HAA' : A <> A')
+  by (intro; subst; apply HNCol; apply midpoint_col in HA'; Col).
+assert (HCol3 := midpoint_col B A' C HA').
+assert (HCol4 := midpoint_col A J C HJ).
+assert (HNCol1 : ~ collinear A A' B) by (intro; apply HNCol; ColR).
+assert (HGA : G <> A) by (intro; subst; apply HNCol; ColR).
+assert (HGB : G <> B) by (intro; subst; apply HNCol1; Col).
+destruct (midpoint_existence B G) as [M HM].
+destruct (varignon_mid B C A G A' J G' M) as [N [HN1 HN2]];
+[assumption|Midpoint|assumption|assumption|].
+assert (HNG : N = G).
   {
-  cut (Par A D G B); [Par|].
-  apply (par_col_par A D G J B); finish.
+  assert (HCol5 := midpoint_col A G' G HG').
+  assert (HCol6 := midpoint_col B M G HM).
+  assert (HCol7 := midpoint_col A' N G' HN1).
+  assert (HCol8 := midpoint_col J N M HN2).
+  assert (HG'A : G' <> A) by (intro; treat_equalities; auto).
+  assert (HMB : M <> B) by (intro; treat_equalities; auto).
+  apply (l6_21 A A' B J); [assumption|auto| |Col| |Col].
+  - destruct (eq_dec_points A' G'); [treat_equalities; Col|ColR].
+  - destruct (eq_dec_points J M); [treat_equalities; Col|ColR].
   }
-show_distinct' B D.
-assert (Par B D I G) by (apply (triangle_mid_par B D C G I H104 H14 H0)).
-show_distinct' A G.
-assert (Par G A D B).
-  {
-  cut (Par B D G A); [Par|].
-  apply (par_col_par B D G I A); finish.
-  }
-show_distinct' D G.
-assert (~ Col G A D)
-     by (intro; search_contradiction).
-assert (HPara : Parallelogram G A D B)
-     by (apply (par_2_plg G A D B); finish).
-destruct (plg_mid G A D B HPara) as [Z []].
-ColR.
+subst; assumption.
 Qed.
 
 Lemma is_gravity_center_col : forall A B C G I,
-  is_gravity_center G A B C ->
-  Midpoint I A B ->
-  Col G I C.
+  centroid G A B C -> midpoint I A B ->
+  collinear G I C.
 Proof.
-intros.
-unfold is_gravity_center in *.
-spliter.
-destruct H1 as [J [K [Ha [Hb [Hc Hd]]]]].
-elim (three_medians_intersect A B C J K I H);try assumption.
-intro G';intros.
-spliter.
-assert (T:=is_gravity_center_exist_unique A B C H).
-elim T.
-intros G''.
-intros.
-unfold unique in *.
-spliter.
-assert (G''=G).
-apply H5.
-unfold is_gravity_center.
-split;auto.
-exists J. exists K;auto.
-assert (G''=G').
-apply H5.
-unfold is_gravity_center.
-split;auto.
-exists J. exists K;auto.
-subst.
-subst.
-Col.
+intros A B C G I HG HI.
+assert (Hdup := HG); destruct Hdup as [_ [A' [J [HA' _]]]].
+destruct (midpoint_existence A G) as [G' HG'].
+destruct (midpoint_existence C G) as [M HM].
+assert (HMid := is_gravity_center_third A B C G G' A' HG HG' HA').
+destruct (varignon_mid A B C G I A' M G') as [N [HN1 HN2]];
+[assumption..|].
+assert (HNG : N = G) by (apply (l7_17 A' G'); assumption); subst N.
+destruct (eq_dec_points G M); [treat_equalities; Col|].
+apply midpoint_col in HN1; apply midpoint_col in HM; ColR.
 Qed.
 
-Lemma is_gravity_center_diff_1 :
- forall A B C G,
- is_gravity_center G A B C ->
- G<>A.
+(* Unused in GeoCoq. *)
+Lemma three_medians_intersect : forall A B C I J K,
+  ~ collinear A B C ->
+  midpoint I B C -> midpoint J A C -> midpoint K A B ->
+  exists G, collinear G A I /\ collinear G B J /\ collinear G C K.
 Proof.
-intros.
-intro.
-unfold is_gravity_center in *.
-spliter.
-decompose [ex and] H1.
-assert_cols.
-apply H.
-treat_equalities.
-assert_diffs.
-ColR.
+intros A B C I J K HNCol HI HJ HK.
+destruct (intersection_two_medians_exist A B C I J HNCol HI HJ)
+  as [G [HCol1 HCol2]].
+assert (HG : centroid G A B C) by (split; [|exists I, J]; auto).
+exists G; split; [assumption|split; [assumption|]].
+assert (HCol3 := is_gravity_center_col A B C G K HG HK); Col.
 Qed.
 
-Lemma is_gravity_center_diff_2 :
- forall A B C G,
- is_gravity_center G A B C ->
- G<>B.
+(** If M is the midpoint of B G, the midpoint of A' A'', which is G, is also
+    the midpoint of B' M (varignon_mid for A C B G), hence G is on the median
+    from B. *)
+
+Lemma is_gravity_center_third_reci : forall A B C G A' A'',
+  midpoint A' B C -> midpoint A'' A G -> midpoint G A' A'' ->
+  ~ collinear A B C ->
+  centroid G A B C.
 Proof.
-intros.
-intro.
-unfold is_gravity_center in *.
-spliter.
-decompose [ex and] H1.
-assert_cols.
-apply H.
-treat_equalities.
-assert_diffs.
-ColR.
-Qed.
-
-Lemma is_gravity_center_diff_3 :
- forall A B C G,
- is_gravity_center G A B C ->
- G<>C.
-Proof.
-intros.
-intro.
-unfold is_gravity_center in *.
-spliter.
-decompose [ex and] H1.
-assert_cols.
-apply H.
-treat_equalities.
-assert_diffs.
-ColR.
-Qed.
-(* TODO put in assert_diffs ? *)
-
-(** We don't have ratio so we express that AG=2/3 AA' using midpoints. *)
-
-Lemma is_gravity_center_third :
- forall A B C G G' A',
- is_gravity_center G A B C ->
- Midpoint G' A G ->
- Midpoint A' B C ->
- Midpoint G A' G'.
-Proof.
-intros.
-Name C' the midpoint of A and B.
-assert (Col G C' C) by (apply is_gravity_center_col with A B; Col).
-unfold is_gravity_center in *.
-spliter.
-destruct H4 as [A'' [B' HIJ]].
-spliter.
-treat_equalities.
-assert_diffs.
-Name G'' the midpoint of C and G.
-assert (HPar : Parallelogram  C' A' G'' G').
-apply (varignon' A B C G C' A' G'' G'); finish.
-apply parallelogram_to_plg in HPar.
-destruct HPar as [HDiff [I [HCol1 HCol2]]].
-assert (G = I); [|subst; Cong].
-show_distinct G A; [apply H; ColR|].
-assert (~ Col A G C) by (intro; apply H; ColR).
-assert (C' <> G'' /\ A' <> G')
-  by (elim HDiff; clear HDiff; intro; split; trivial; intro; apply H; ColR).
-spliter.
-assert_diffs.
-apply l6_21 with A G C G; trivial; ColR.
-Qed.
-
-Lemma is_gravity_center_third_reci :
- forall A B C G A' A'',
- Midpoint A' B C ->
- Midpoint A'' A G ->
- Midpoint G A' A'' ->
- ~ Col A B C ->
- is_gravity_center G A B C.
-Proof.
-intros A B C G A' A'' HMid1 HMid2 HMid3 HNC.
-split; Col.
-Name B' the midpoint of A and C.
-Name C' the midpoint of A and B.
-exists A'; exists B'; split; [auto|]; split; [auto|]; split;
-[assert (A <> G) by (intro; treat_equalities; assert_cols; Col);
- assert_diffs; assert_cols; ColR|].
-Name B'' the midpoint of B and G.
-assert (HB' := symmetric_point_construction B'' G).
-destruct HB' as [B''' HB'].
-assert (HPar1 : Par B A A' B').
-  {
-  apply triangle_mid_par with C; assert_diffs; try split;
-  unfold Midpoint in *; spliter; Between; Cong.
-  }
-assert (HCong1 : Cong A C' A' B').
-  {
-  assert (H := triangle_mid_par_cong A B C A' B' C');
-  destruct H as [Hc1 [Hc2 [Hc3 [H Hc4]]]]; assert_diffs; Cong.
-  }
-assert (HPar2 : Par A B A'' B'').
-  {
-  apply triangle_mid_par with G; assert_diffs; try split;
-  unfold Midpoint in *; spliter; Between; Cong.
-  }
-assert (HCong2 : Cong A C' A'' B'').
-  {
-  assert (H := triangle_mid_par_cong A B G B'' A'' C');
-  destruct H as [Hc1 [Hc2 [Hc3 [H Hc4]]]]; assert_diffs; Cong;
-  intro; treat_equalities; assert_cols; Col.
-  assert_diffs; apply HNC; ColR.
-  }
-assert (HPar3 : Par A'' B'' A' B''').
-  {
-  apply plg_par_1; try (intro; treat_equalities; Col; assert_diffs; assert_cols; apply HNC; ColR).
-  apply mid_plg_1 with G; try (intro; treat_equalities; assert_cols; Col);
-  unfold Midpoint in *; spliter; split; Between; Cong.
-  }
-assert (Cong3 : Cong A'' B'' A' B''').
-  {
-  apply plg_cong_1.
-  apply mid_plg_1 with G; try (intro; treat_equalities; assert_cols; Col);
-  unfold Midpoint in *; spliter; split; Between; Cong.
-  }
-assert (HCol : Col A' B' B''').
-  {
-  assert (H := parallel_uniqueness A B A' B' A' B''' A'); destruct H as [HCol1 HCol2]; Col; Par.
-  apply par_trans with A'' B''; Par.
-  }
-assert (HElim := l7_20 A' B' B'''); elim HElim; clear HElim; try intro HElim; Col; [..|CongR].
-
-  {
-  assert (G <> B'') by (intro; treat_equalities; assert_cols; Col); ColR.
-  }
-
-  {
-  assert (HFalse : OS A' B'' A'' B''').
-    {
-    apply one_side_transitivity with G.
-
-      {
-      apply one_side_symmetry.
-      assert (HH1 : A' <> B'') by (intro; treat_equalities; Col).
-      assert (HH2 : Col A' B'' A') by Col.
-      assert (HH3 : Col G A''  A') by (assert_cols; Col).
-      assert (HH := l9_19 A' B'' G A'' A' HH2 HH3); rewrite HH.
-      assert_diffs; assert_cols; show_distinct G A'; treat_equalities; Col.
-      show_distinct G A''; treat_equalities; Col.
-      show_distinct G B''; treat_equalities; Col.
-      assert_diffs; assert_cols; assert (HABG : ~ Col A B G) by (intro; apply HNC; ColR).
-      split; try (intro; apply HABG; ColR).
-      split; Col.
-      split; try (intro; treat_equalities; Col).
-      unfold Midpoint in *; spliter; Between.
-      }
-
-      {
-      assert (HH1 : A' <> B'') by (intro; treat_equalities; Col).
-      assert (HH2 : Col A' B'' B'') by Col.
-      assert (HH3 : Col G B'''  B'') by (assert_cols; Col).
-      assert (HH := l9_19 A' B'' G B''' B'' HH2 HH3); rewrite HH.
-      assert_diffs; assert_cols; show_distinct G A'; treat_equalities; Col.
-      show_distinct G A''; treat_equalities; Col.
-      show_distinct G B''; treat_equalities; Col.
-      assert_diffs; assert_cols; assert (HABG : ~ Col A B G) by (intro; apply HNC; ColR).
-      split; [|intro; apply HABG; ColR].
-      split; Col.
-      split; try (intro; treat_equalities; Col).
-      unfold Midpoint in *; spliter; Between.
-      }
-    }
-  apply l9_9_bis in HFalse; exfalso; apply HFalse; clear HFalse.
-  apply l9_8_2 with B'.
-
-    {
-    assert (A' <> B'') by (intro; treat_equalities; Col).
-    assert_diffs; assert_cols; show_distinct G A'; treat_equalities; Col.
-    show_distinct G A''; treat_equalities; Col.
-    show_distinct G B''; treat_equalities; Col.
-    assert_diffs; assert_cols; assert (HABG : ~ Col A B G) by (intro; apply HNC; ColR).
-    split; [intro; apply HABG; ColR|].
-    split; [intro; apply HABG; ColR|].
-    exists A'; unfold Midpoint in *; spliter; split; Col; Between.
-    }
-
-    {
-    apply one_side_transitivity with A.
-
-      {
-      apply one_side_symmetry; apply l9_17 with C;
-      try (unfold Midpoint in *; spliter; assumption).
-      apply one_side_transitivity with G.
-
-        {
-        apply one_side_symmetry.
-        assert_diffs; assert_cols; show_distinct G A'; treat_equalities; Col.
-        show_distinct G A''; treat_equalities; Col.
-        show_distinct G B''; treat_equalities; Col.
-        assert (HH1 : A' <> B'') by (intro; treat_equalities; Col).
-        assert (HH2 : Col A' B'' A') by Col.
-        assert (HH3 : Col G A  A') by ColR.
-        assert (HH := l9_19 A' B'' G A A' HH2 HH3); rewrite HH.
-        assert_diffs; assert_cols; assert (HABG : ~ Col A B G) by (intro; apply HNC; ColR).
-        split; [|intro; apply HABG; ColR].
-        split; Col.
-        split; try (intro; treat_equalities; Col).
-        unfold Midpoint in *; spliter; eBetween.
-        }
-
-        {
-        exists B; split.
-
-          {
-          assert (A' <> B'') by (intro; treat_equalities; Col).
-          assert_diffs; assert_cols; show_distinct G A'; treat_equalities; Col.
-          show_distinct G A''; treat_equalities; Col.
-          show_distinct G B''; treat_equalities; Col.
-          assert_diffs; assert_cols; assert (HABG : ~ Col A B G) by (intro; apply HNC; ColR).
-          split; [intro; apply HABG; ColR|].
-          split; [intro; apply HABG; ColR|].
-          exists B''; unfold Midpoint in *; spliter; split; Col; Between.
-          }
-
-          {
-          assert (A' <> B'') by (intro; treat_equalities; Col).
-          assert_diffs; assert_cols; show_distinct G A'; treat_equalities; Col.
-          show_distinct G A''; treat_equalities; Col.
-          show_distinct G B''; treat_equalities; Col.
-          assert_diffs; assert_cols; assert (HABG : ~ Col A B G) by (intro; apply HNC; ColR).
-          split; [intro; apply HABG; ColR|].
-          split; [intro; apply HABG; ColR|].
-          exists A'; unfold Midpoint in *; spliter; split; Col; Between.
-          }
-        }
-      }
-
-      {
-      assert_diffs; assert_cols; show_distinct G A'; treat_equalities; Col.
-      show_distinct G A''; treat_equalities; Col.
-      show_distinct G B''; treat_equalities; Col.
-      assert (HH1 : A' <> B'') by (intro; treat_equalities; Col).
-      assert (HH2 : Col A' B'' A') by Col.
-      assert (HH3 : Col A A''  A') by ColR.
-      assert (HH := l9_19 A' B'' A A'' A' HH2 HH3); rewrite HH.
-      assert_diffs; assert_cols; assert (HABG : ~ Col A B G) by (intro; apply HNC; ColR).
-      show_distinct A A'; Col.
-      split; [|intro; apply HABG; ColR].
-      split; Col.
-      split; try (intro; treat_equalities; Col).
-      unfold Midpoint in *; spliter; eBetween.
-      }
-    }
-  }
+intros A B C G A' A'' HA' HA'' HG HNCol.
+destruct (midpoint_existence A C) as [B' HB'].
+destruct (midpoint_existence B G) as [M HM].
+destruct (varignon_mid A C B G B' A' M A'') as [N [HN1 HN2]];
+[assumption|Midpoint|assumption|assumption|].
+assert (HNG : N = G) by (apply (l7_17 A' A''); assumption); subst N.
+split; [assumption|exists A', B'; split; [assumption|split; [assumption|]]].
+split.
+- assert (HGA'' : G <> A'')
+    by (intro; treat_equalities; apply HNCol; apply midpoint_col in HA'; Col).
+  apply midpoint_col in HA''; apply midpoint_col in HG; ColR.
+- destruct (eq_dec_points G M); [treat_equalities; Col|].
+  apply midpoint_col in HN1; apply midpoint_col in HM; ColR.
 Qed.
 
 Lemma is_gravity_center_perm : forall A B C G,
- is_gravity_center G A B C ->
- is_gravity_center G A B C /\ is_gravity_center G A C B /\
- is_gravity_center G B A C /\ is_gravity_center G B C A /\
- is_gravity_center G C A B /\ is_gravity_center G C B A.
+  centroid G A B C ->
+  centroid G A B C /\ centroid G A C B /\
+  centroid G B A C /\ centroid G B C A /\
+  centroid G C A B /\ centroid G C B A.
 Proof.
-intros.
-Name I the midpoint of A and B.
-assert (Col G I C)
- by (apply is_gravity_center_col with A B;finish).
-unfold is_gravity_center in *.
-spliter.
-destruct H2 as [J [K [Ha [Hb [Hc Hd]]]]].
- repeat split;Col.
-exists J; exists K;repeat (split;finish).
-exists J; exists I;repeat (split;finish).
-exists K; exists J;repeat (split;finish).
-exists K; exists I;repeat (split;finish).
-exists I; exists J;repeat (split;finish).
-exists I; exists K;repeat (split;finish).
+intros A B C G HG.
+destruct (midpoint_existence A B) as [K HK].
+assert (HCol3 := is_gravity_center_col A B C G K HG HK).
+destruct HG as [HNCol [I [J [HI [HJ [HCol1 HCol2]]]]]].
+repeat split; try (intro; apply HNCol; Col);
+[exists I, J|exists I, K|exists J, I|exists J, K|exists K, I|exists K, J];
+(split; [Midpoint|split; [Midpoint|split; Col]]).
 Qed.
 
 Lemma is_gravity_center_perm_1 : forall A B C G,
- is_gravity_center G A B C -> is_gravity_center G A C B.
+  centroid G A B C -> centroid G A C B.
 Proof.
-intros.
-apply is_gravity_center_perm in H;intuition.
+intros A B C G HG; apply is_gravity_center_perm in HG; tauto.
 Qed.
 
 Lemma is_gravity_center_perm_2 : forall A B C G,
- is_gravity_center G A B C -> is_gravity_center G B A C.
+  centroid G A B C -> centroid G B A C.
 Proof.
-intros.
-apply is_gravity_center_perm in H;intuition.
+intros A B C G HG; apply is_gravity_center_perm in HG; tauto.
 Qed.
 
 Lemma is_gravity_center_perm_3 : forall A B C G,
- is_gravity_center G A B C -> is_gravity_center G B C A.
+  centroid G A B C -> centroid G B C A.
 Proof.
-intros.
-apply is_gravity_center_perm in H;intuition.
+intros A B C G HG; apply is_gravity_center_perm in HG; tauto.
 Qed.
 
 Lemma is_gravity_center_perm_4 : forall A B C G,
- is_gravity_center G A B C -> is_gravity_center G C A B.
+  centroid G A B C -> centroid G C A B.
 Proof.
-intros.
-apply is_gravity_center_perm in H;intuition.
+intros A B C G HG; apply is_gravity_center_perm in HG; tauto.
 Qed.
 
 Lemma is_gravity_center_perm_5 : forall A B C G,
- is_gravity_center G A B C -> is_gravity_center G C B A.
+  centroid G A B C -> centroid G C B A.
 Proof.
-intros.
-apply is_gravity_center_perm in H;intuition.
+intros A B C G HG; apply is_gravity_center_perm in HG; tauto.
 Qed.
 
 Lemma is_gravity_center_cases : forall A B C G,
-  is_gravity_center G A B C \/
-  is_gravity_center G A C B \/
-  is_gravity_center G B A C \/
-  is_gravity_center G B C A \/
-  is_gravity_center G C A B \/
-  is_gravity_center G C B A ->
-  is_gravity_center G A B C.
+  centroid G A B C \/ centroid G A C B \/ centroid G B A C \/
+  centroid G B C A \/ centroid G C A B \/ centroid G C B A ->
+  centroid G A B C.
 Proof.
-intros.
-decompose [or] H;clear H.
-apply is_gravity_center_perm in H0;intuition.
-apply is_gravity_center_perm in H1;intuition.
-apply is_gravity_center_perm in H0;intuition.
-apply is_gravity_center_perm in H1;intuition.
-apply is_gravity_center_perm in H0;intuition.
-apply is_gravity_center_perm in H0;intuition.
+intros A B C G [HG|[HG|[HG|[HG|[HG|HG]]]]];
+apply is_gravity_center_perm in HG; tauto.
 Qed.
 
 End GravityCenter.
-(* If we prove it with "Context `{Tn:Tarski_neutral_dimensionless}." we do not get the warning
-"the hint: eapply @is_gravity_center_perm_1 will only be used by eauto".
-There must be a bug with the handling of bases of hints. *)
+(* If we prove it with "Context `{Tn:Tarski_neutral}." we do not
+   get the warning "the hint: eapply @is_gravity_center_perm_1 will only be used
+   by eauto". There must be a bug with the handling of bases of hints. *)
 #[global]
 Hint Resolve is_gravity_center_coplanar : cop.
 
@@ -538,52 +295,34 @@ Hint Resolve
 
 Ltac permutation_intro_in_goal :=
  match goal with
- | |- Par ?A ?B ?C ?D => apply Par_cases
- | |- Par_strict ?A ?B ?C ?D => apply Par_strict_cases
- | |- Perp ?A ?B ?C ?D => apply Perp_cases
- | |- Perp_at ?X ?A ?B ?C ?D => apply Perp_in_cases
- | |- Per ?A ?B ?C => apply Per_cases
- | |- Midpoint ?A ?B ?C => apply Mid_cases
- | |- ~ Col ?A ?B ?C => apply NCol_cases
- | |- Col ?A ?B ?C => apply Col_cases
- | |- Bet ?A ?B ?C => apply Bet_cases
- | |- Cong ?A ?B ?C ?D => apply Cong_cases
- | |- is_gravity_center ?G ?A ?B ?C => apply is_gravity_center_cases
+ | |- parallel ?A ?B ?C ?D => apply Par_cases
+ | |- parallelNonReflexive ?A ?B ?C ?D => apply Par_strict_cases
+ | |- perpendicular ?A ?B ?C ?D => apply Perp_cases
+ | |- perpendicularAt ?X ?A ?B ?C ?D => apply Perp_in_cases
+ | |- rightAngle ?A ?B ?C => apply Per_cases
+ | |- midpoint ?A ?B ?C => apply Mid_cases
+ | |- ~ collinear ?A ?B ?C => apply NCol_cases
+ | |- collinear ?A ?B ?C => apply Col_cases
+ | |- betweenNonStrict ?A ?B ?C => apply Bet_cases
+ | |- congruent ?A ?B ?C ?D => apply Cong_cases
+ | |- centroid ?G ?A ?B ?C => apply is_gravity_center_cases
  end.
 
 Ltac Gravitycenter := auto with gravitycenter.
 
-(*
-Ltac finish := repeat match goal with
- | |- Bet ?A ?B ?C => Between
- | |- Col ?A ?B ?C => Col
- | |- ~ Col ?A ?B ?C => Col
- | |- Par ?A ?B ?C ?D => Par
- | |- Par_strict ?A ?B ?C ?D => Par
- | |- Perp ?A ?B ?C ?D => Perp
- | |- Perp_at ?A ?B ?C ?D ?E => Perp
- | |- Per ?A ?B ?C => Perp
- | |- Cong ?A ?B ?C ?D => Cong
- | |- is_gravity_center ?G ?A ?B ?C => Gravitycenter
- | |- Midpoint ?A ?B ?C => Midpoint
- | |- ?A<>?B => apply swap_diff;assumption
- | |- _ => try assumption
-end.
-*)
-
 Ltac sfinish := spliter; repeat match goal with
- | |- Bet ?A ?B ?C => Between; eBetween
- | |- Col ?A ?B ?C => ColR
- | |- ~ Col ?A ?B ?C => Col
- | |- ~ Col ?A ?B ?C => intro;search_contradiction
- | |- Par ?A ?B ?C ?D => Par
- | |- Par_strict ?A ?B ?C ?D => Par
- | |- Perp ?A ?B ?C ?D => Perp
- | |- Perp_at ?A ?B ?C ?D ?E => Perp
- | |- Per ?A ?B ?C => Perp
- | |- Cong ?A ?B ?C ?D => Cong;CongR
- | |- is_gravity_center ?G ?A ?B ?C => Gravitycenter
- | |- Midpoint ?A ?B ?C => Midpoint
+ | |- betweenNonStrict ?A ?B ?C => Between; eBetween
+ | |- collinear ?A ?B ?C => ColR
+ | |- ~ collinear ?A ?B ?C => Col
+ | |- ~ collinear ?A ?B ?C => intro;search_contradiction
+ | |- parallel ?A ?B ?C ?D => Par
+ | |- parallelNonReflexive ?A ?B ?C ?D => Par
+ | |- perpendicular ?A ?B ?C ?D => Perp
+ | |- perpendicularAt ?A ?B ?C ?D ?E => Perp
+ | |- rightAngle ?A ?B ?C => Perp
+ | |- congruent ?A ?B ?C ?D => Cong;CongR
+ | |- centroid ?G ?A ?B ?C => Gravitycenter
+ | |- midpoint ?A ?B ?C => Midpoint
  | |- ?A<>?B => assumption
  | |- ?A<>?B => apply swap_diff;assumption
  | |- ?A<>?B => intro;treat_equalities; solve [search_contradiction]

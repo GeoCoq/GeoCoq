@@ -3,7 +3,7 @@ Require Import GeoCoq.Axioms.tarski_axioms.
 
 Section Proof_of_eq_stability_in_IT.
 
-Context `{BTn:intuitionistic_Tarski_neutral_dimensionless}.
+Context {BTn : Beeson_neutral}.
 
 Lemma cong_stability_eq_stability : forall A B : ITpoint, ~ A <> B -> A = B.
 Proof.
@@ -15,9 +15,15 @@ End Proof_of_eq_stability_in_IT.
 
 Section Intuitionistic_Tarski_to_Tarski.
 
-Context `{BTn:intuitionistic_Tarski_neutral_dimensionless}.
+Context {BTn : Beeson_neutral}.
 
 Variable ED : forall A B : ITpoint, A = B \/ A <> B.
+
+Lemma Icong_refl : forall A B, ICong A B A B.
+Proof.
+intros A B; apply Icong_inner_transitivity with B A;
+apply Icong_pseudo_reflexivity.
+Qed.
 
 Lemma IT_dec : forall A B C, IT A B C \/ ~ IT A B C.
 Proof.
@@ -26,31 +32,21 @@ intros A B C; elim (ED A B); intro HAB; elim (ED B C); intro HBC;
 destruct (Isegment_construction A B B C HAB) as [D [HB HC]].
 elim (ED C D); intro HCD; [left; subst; auto|].
 right; intro HF; apply HB; clear HB; split; [auto|split; intro HB1].
-
-  {
-  apply HCD, Icong_identity with B; subst.
+- apply HCD, Icong_identity with B; subst.
   apply Icong_inner_transitivity with D C; [apply Icong_pseudo_reflexivity|].
   apply Icong_inner_transitivity with D D; [auto|].
   apply Icong_pseudo_reflexivity.
-  }
-
-  {
-  apply HF; split; [auto|split; [auto|intro HB2]].
+- apply HF; split; [auto|split; [auto|intro HB2]].
   cut (ICong C C C D); [intro; apply HCD; apply Icong_identity with C;
                         apply Icong_inner_transitivity with C C;
                         [auto|apply Icong_pseudo_reflexivity]|].
-  assert (H : forall A B, ICong A B A B).
-    {
-    intros E F; apply Icong_inner_transitivity with F E;
-    apply Icong_pseudo_reflexivity.
-    }
+  assert (HR := Icong_refl).
   apply Ifive_segment with A A B B; auto;
   [|apply Icong_inner_transitivity with B D; auto].
   apply Icong_inner_transitivity with D A; [|apply Icong_pseudo_reflexivity].
   apply Icong_inner_transitivity with C A; [|apply Icong_pseudo_reflexivity].
   apply Ifive_segment with A A B B; auto; [|intros [_ [_ HNB]]; auto].
   apply Icong_inner_transitivity with B D; auto.
-  }
 Qed.
 
 Lemma ICol_dec : forall A B C, ICol A B C \/ ~ ICol A B C.
@@ -78,40 +74,38 @@ Qed.
 Lemma BetT_dec : forall A B C, BetT A B C \/ ~ BetT A B C.
 Proof.
 intros A B C; elim (IT_dec A B C); intro HB; [left|right].
-
-  {
-  unfold BetT; apply IT_chara in HB; tauto.
-  }
-
-  {
-  intros [|[|]]; apply HB, IT_chara; auto.
-  }
+- unfold BetT; apply IT_chara in HB; tauto.
+- intros [|[|]]; apply HB, IT_chara; auto.
 Qed.
 
 Lemma ICol_chara : forall A B C,
   ICol A B C <-> IT A B C \/ IT B C A \/ IT C A B.
 Proof.
 intros A B C; split.
-
-  {
-  intro HC; elim (IT_dec A B C); intro HB1; [auto|].
+- intro HC; elim (IT_dec A B C); intro HB1; [auto|].
   elim (IT_dec B C A); intro HB2; [auto|].
   elim (IT_dec C A B); intro HB3; [auto|].
   exfalso; apply HC; split; [auto|split; [|auto]].
   intro HNB; apply HB2; intros [HNE1 [HN2 HB]].
   apply HNB; split; [auto|split; [auto|]].
-  intro; apply HB, Ibetween_symmetry; auto.
-  }
-
-  {
-  intros [|[|]]; intros [HB1 [HB2 HB3]]; auto.
-  apply HB2. intros [HE1 [HE2 HNB]]; apply H; split; [auto|split; [auto|]].
-  intro; apply HNB, Ibetween_symmetry; auto.
-  }
+  intro HB'; apply HB, Ibetween_symmetry; auto.
+- intros [HIT|[HIT|HIT]]; intros [HB1 [HB2 HB3]]; auto.
+  apply HB2; intros [HE1 [HE2 HNB]]; apply HIT; split; [auto|split; [auto|]].
+  intro HB; apply HNB, Ibetween_symmetry; auto.
 Qed.
 
 Lemma BetT_symmetry : forall A B C, BetT A B C -> BetT C B A.
 Proof. intros A B C [|[|]]; [left; apply Ibetween_symmetry|right..]; auto. Qed.
+
+Lemma pasch_col_case_aux : forall A B C P Q : ITpoint,
+  A <> B -> B <> C -> BetT A B C -> IBet A P C -> IBet B Q C ->
+  exists x, BetT P x B /\ BetT Q x A.
+Proof.
+intros A B C P Q HAB HBC HB1 HB2 HB3.
+destruct HB1 as [HB1|[|]]; [|subst; tauto..].
+exists B; split; [unfold BetT; auto|].
+apply BetT_symmetry; left; apply Ibetween_inner_transitivity with C; auto.
+Qed.
 
 (* Lemma 5.1 page 28 *)
 
@@ -134,43 +128,20 @@ elim (ED Q C); intro HQC; [subst; exists P; split;
 destruct HB1 as [HB1|[|]]; [|tauto..].
 destruct HB2 as [HB2|[|]]; [|tauto..].
 elim (BetT_dec A C B).
-
-  {
-  intros [HB3|[|]]; [exists C|subst; tauto..].
+- intros [HB3|[|]]; [exists C|subst; tauto..].
   split; apply BetT_symmetry; left.
-
-    {
-    apply Ibetween_inner_transitivity with A; apply Ibetween_symmetry; auto.
-    }
-
-    {
-    apply Ibetween_inner_transitivity with B; [|apply Ibetween_symmetry]; auto.
-    }
-  }
-intro HNB1.
-cut (forall A B P Q, A <> B -> B <> C ->
-                     BetT A B C -> IBet A P C -> IBet B Q C ->
-                     exists x : ITpoint, BetT P x B /\ BetT Q x A).
-
-  {
-  intro HE.
-  elim (BetT_dec A B C); [intro; destruct (HE A B P Q) as [x []]; auto|].
-  intro HNB2.
-  elim (BetT_dec B A C); [intro; destruct (HE B A Q P) as [x []]; auto|];
-  [exists x; auto|intro HNB3].
-  exfalso; apply HC; split; [|split]; intro HIT;
-  [apply HNB3|apply HNB1|apply HNB2]; left; apply Bet_stability; intro HNIT;
-  apply HIT; split; auto; split; auto.
-  intro; apply HNIT, Ibetween_symmetry; auto.
-  }
-
-  {
-  clear dependent A; clear dependent B; clear dependent P; clear dependent Q.
-  intros A B P Q HAB HBC HB1 HB2 HB3.
-  destruct HB1 as [HB1|[|]]; [|subst; tauto..]; clear HAB HBC.
-  exists B; split; [unfold BetT; auto|].
-  apply BetT_symmetry; left; apply Ibetween_inner_transitivity with C; auto.
-  }
+  + apply Ibetween_inner_transitivity with A; apply Ibetween_symmetry; auto.
+  + apply Ibetween_inner_transitivity with B; [|apply Ibetween_symmetry]; auto.
+- intro HNB1.
+  elim (BetT_dec A B C);
+  [intro; apply (pasch_col_case_aux A B C); auto|intro HNB2].
+  elim (BetT_dec B A C); [intro HB3|intro HNB3].
+  + destruct (pasch_col_case_aux B A C Q P) as [x [HX1 HX2]]; auto.
+    exists x; split; assumption.
+  + exfalso; apply HC; split; [|split]; intro HIT;
+    [apply HNB3|apply HNB1|apply HNB2]; left; apply Bet_stability; intro HNIT;
+    apply HIT; split; auto; split; auto.
+    intro; apply HNIT, Ibetween_symmetry; auto.
 Qed.
 
 Lemma pasch : forall A B C P Q : ITpoint,
@@ -192,7 +163,8 @@ Lemma five_segment: forall A A' B B' C C' D D',
   BetT A B C -> BetT A' B' C' -> A <> B ->
   ICong C D C' D'.
 Proof.
-intros; apply Ifive_segment with A A' B B'; auto;
+intros A A' B B' C C' D D' HC1 HC2 HC3 HC4 HB1 HB2 HAB.
+apply Ifive_segment with A A' B B'; auto;
 intros [HNE1 [HNE2 HB]]; unfold BetT in *; intuition.
 Qed.
 
@@ -208,17 +180,11 @@ Lemma segment_construction : forall A B C D : ITpoint,
   exists E : ITpoint, BetT A B E /\ ICong B E C D.
 Proof.
 intros A B C D; elim (ED A B); intro HAB.
-
-  {
-  subst; destruct (another_point B) as [A HAB].
+- subst; destruct (another_point B) as [A HAB].
   destruct (Isegment_construction A B C D) as [E [HB HC]]; [auto|].
   exists E; split; auto; apply IT_chara in HB; unfold BetT; tauto.
-  }
-
-  {
-  destruct (Isegment_construction A B C D HAB) as [E [HB HC]].
+- destruct (Isegment_construction A B C D HAB) as [E [HB HC]].
   exists E; split; auto; apply IT_chara in HB; unfold BetT; tauto.
-  }
 Qed.
 
 Lemma lower_dim :
@@ -230,16 +196,21 @@ assert (T:=Ilower_dim); unfold BetT, ICol, IT in *.
 firstorder using Ibetween_symmetry.
 Qed.
 
-Instance IT_to_T : Tarski_neutral_dimensionless.
-exact (Build_Tarski_neutral_dimensionless
-         ITpoint BetT ICong
+Instance IT_to_T : Tarski_neutral.
+Proof.
+exact (Build_Tarski_neutral ITpoint BetT ICong
          Icong_pseudo_reflexivity Icong_inner_transitivity Icong_identity
-         segment_construction five_segment bet_id pasch
-         beeson_s_axioms.PA beeson_s_axioms.PB beeson_s_axioms.PC lower_dim).
+         segment_construction five_segment bet_id pasch).
 Defined.
 
 Instance IT_to_T_PED :
-  Tarski_neutral_dimensionless_with_decidable_point_equality IT_to_T.
+  Tarski_neutral_dec IT_to_T.
 Proof. split; apply ED. Defined.
+
+Instance IT_to_T_L2D : Tarski_lower_2D IT_to_T.
+Proof.
+exact (Build_Tarski_lower_2D IT_to_T
+         beeson_s_axioms.PA beeson_s_axioms.PB beeson_s_axioms.PC lower_dim).
+Defined.
 
 End Intuitionistic_Tarski_to_Tarski.

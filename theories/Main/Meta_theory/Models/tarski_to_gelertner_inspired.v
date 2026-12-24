@@ -1,18 +1,21 @@
 Require Import GeoCoq.Axioms.tarski_axioms.
 Require Import GeoCoq.Axioms.gelertner_inspired_axioms.
-Require Import GeoCoq.Main.Tarski_dev.Ch12_parallel_inter_dec.
+Require Import GeoCoq.Main.Annexes.parallel_inter_dec.
 Require Import GeoCoq.Main.Annexes.quadrilaterals_inter_dec.
 Require Import GeoCoq.Main.Annexes.midpoint_theorems.
 
 Section Tarski_neutral_to_Gelertner_neutral.
 
- Context `{TnEQD:Tarski_2D}.
+ Context {Tn : Tarski_neutral}
+         {TnEQD : Tarski_neutral_dec Tn}
+         {TL2D : Tarski_lower_2D Tn}
+         {T2D : Tarski_2D TnEQD TL2D}.
 
  Definition Between_strict := fun A B C =>
-  Bet A B C /\ A <> B /\ B <> C /\ A <> C.
+  betweenNonStrict A B C /\ A <> B /\ B <> C /\ A <> C.
 
  Definition Between4 := fun A B C D =>
-  Bet A B C /\ Bet A B D /\ Bet A C D /\ Bet B C D.
+  betweenNonStrict A B C /\ betweenNonStrict A B D /\ betweenNonStrict A C D /\ betweenNonStrict B C D.
 
  Definition BetweenStrict4 := 
   fun A B C D =>
@@ -23,32 +26,32 @@ Section Tarski_neutral_to_Gelertner_neutral.
 
 
  Definition Isosceles := fun A B C =>
-  Cong A B B C.
+  congruent A B B C.
 
 Definition Quadrilateral := fun A B C D =>
-  ~ Col A B C /\
-  ~ Col B C D /\
-  ~ Col C D A /\
-  ~ Col D A B.
+  ~ collinear A B C /\
+  ~ collinear B C D /\
+  ~ collinear C D A /\
+  ~ collinear D A B.
 
 Definition Triangle := fun A B C =>
-  ~ Col A B C.
+  ~ collinear A B C.
 
 Definition RectangleStrict := fun A B C D =>
-  Rectangle A B C D /\ ~ Col A B C /\
-  ~ Col B C D /\
-  ~ Col C D A /\
-  ~ Col D A B.
+  rectangle A B C D /\ ~ collinear A B C /\
+  ~ collinear B C D /\
+  ~ collinear C D A /\
+  ~ collinear D A B.
 
 Definition SquareStrict := fun A B C D =>
-  Square A B C D /\ ~ Col A B C /\
-  ~ Col B C D /\
-  ~ Col C D A /\
-  ~ Col D A B.
+  square A B C D /\ ~ collinear A B C /\
+  ~ collinear B C D /\
+  ~ collinear C D A /\
+  ~ collinear D A B.
 
 Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspired_neutral_2D.
   Proof.
-    eapply (Build_Gelertner_inspired_neutral_2D Tpoint Cong Col Bet Between_strict Between4 BetweenStrict4 CongA Per Perp Perp_at TS OS Par Triangle Quadrilateral RectangleStrict SquareStrict Parallelogram_strict  Midpoint Isosceles Cong_3).
+    eapply (Build_Gelertner_inspired_neutral_2D Tpoint congruent collinear betweenNonStrict Between_strict Between4 BetweenStrict4 congruentAngles rightAngle perpendicular perpendicularAt oppositeSides sameSide parallel Triangle Quadrilateral RectangleStrict SquareStrict parallelogramNdg  midpoint Isosceles congruentTriangles).
     - finish.
     - finish.
     - finish.
@@ -82,7 +85,7 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - unfold BetweenStrict4;intuition.
     - intros. 
       unfold Between_strict in *;spliter.
-      unfold TS.
+      unfold oppositeSides.
       repeat split.
       assumption.
       assumption.
@@ -90,11 +93,11 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
       split;finish.
     - intros.
       unfold Between_strict in *;spliter.
-      unfold TS in *.
+      unfold oppositeSides in *.
       repeat split;finish.
       exists X;finish.
     - intros.
-      unfold TS in *.
+      unfold oppositeSides in *.
       intro;spliter.
       destruct H4 as [T [HC HB]].
       assert_cols.
@@ -103,7 +106,7 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
        { intro;treat_equalities;finish. }
       apply H2;ColR.
     - intros.
-      unfold TS in *.
+      unfold oppositeSides in *.
       split. ColR.
       split. intro. apply H1. ColR.
       exists Z.
@@ -115,7 +118,7 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros.
       apply(out_one_side_1 U X Y Z X);finish.
       unfold Between_strict in *;spliter.
-      unfold Out;repeat split;finish.
+      unfold onRay;repeat split;finish.
     - finish.
     - finish.
     - finish.
@@ -127,7 +130,7 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - finish.
     - finish.
     - finish.
-    - eauto using perp_in_perp.
+    - eauto using l8_14_2_1a.
     - finish.
     - finish.
     - finish.
@@ -144,7 +147,7 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. eapply par_col_par_2 with B;finish.
     - finish.
     - finish.
-    - intros. assert (Par W X W X) by finish. apply par_col2_par with (C:=W) (D:=X);finish.
+    - intros. assert (parallel W X W X) by finish. apply par_col2_par with (C:=W) (D:=X);finish.
     - finish.
     - finish.
     - finish.
@@ -158,36 +161,36 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. finish.
     - intros. finish.
     - intros. finish.
-    - intros. apply out2__conga. unfold Out. unfold Between_strict in *. spliter.
-     intuition. unfold Out. repeat split; finish.    
-    - intros. apply out2__conga. unfold Out. 
-     repeat split;finish. unfold Out. unfold Between_strict in *. spliter. repeat split; finish.    
+    - intros. apply out2__conga. unfold onRay. unfold Between_strict in *. spliter.
+     intuition. unfold onRay. repeat split; finish.    
+    - intros. apply out2__conga. unfold onRay. 
+     repeat split;finish. unfold onRay. unfold Between_strict in *. spliter. repeat split; finish.    
     - intros. unfold Between_strict in *;spliter.
       eapply out2__conga;finish.
     - intros.
       unfold Between_strict in *;spliter.
       eapply out2__conga;
-      unfold Out;repeat split;finish.
+      unfold onRay;repeat split;finish.
     - intros.
       assert_diffs.
       unfold Between_strict in *;spliter.
       eapply l11_10.
       apply H0;
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
     - intros.
       assert_diffs.
       unfold Between_strict in *;spliter.
       eapply l11_10.
       apply H0;
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
-      unfold Out;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
+      unfold onRay;repeat split;finish.
     - intros. unfold Between_strict in *;spliter.
       eauto using l11_13;finish.
     - intros. 
@@ -220,33 +223,33 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. apply l7_20_bis;finish.
     - intro. eauto using cong_mid2__cong.
     - intros. eauto using cong_cong_half_1.
-    - intros. unfold Cong_3 in *.
+    - intros. unfold congruentTriangles in *.
       repeat split;finish.
-    - intros. eauto using cong3_symmetry. 
+    - intros. eauto using cong_3_sym. 
     - intros. eauto using cong3_transitivity.
     - intros. apply cong3_conga;finish.
     - intros. 
       assert (T:=cong2_conga_cong A B C D E F H1 H0 H2).
-      unfold Cong_3;repeat split;finish.
-    - intros. unfold Cong_3 in *.
+      unfold congruentTriangles;repeat split;finish.
+    - intros. unfold congruentTriangles in *.
       repeat split;finish.
     - intros. 
-      assert (Cong A C D F /\ Cong B C E F /\ CongA A C B D F E) by (
+      assert (congruent A C D F /\ congruent B C E F /\ congruentAngles A C B D F E) by (
       apply (l11_50_1 A B C D E F);finish);spliter. 
-      unfold Cong_3 in *;repeat split;finish.
+      unfold congruentTriangles in *;repeat split;finish.
     - intros.
-      assert (Cong A C D F /\ Cong B C E F /\ CongA C A B F D E) by 
+      assert (congruent A C D F /\ congruent B C E F /\ congruentAngles C A B F D E) by 
       (apply (l11_50_2 A B C D E F);finish);spliter. 
-      unfold Cong_3 in *;repeat split;finish.
+      unfold congruentTriangles in *;repeat split;finish.
     - intros. 
-      assert (Cong_3 C B A F E D) by (
+      assert (congruentTriangles C B A F E D) by (
       apply cong2_per2__cong_3;finish).
-      unfold Cong_3 in *;spliter;repeat split;finish.
-    - intros. unfold Cong_3 in *;spliter.
+      unfold congruentTriangles in *;spliter;repeat split;finish.
+    - intros. unfold congruentTriangles in *;spliter.
       repeat split;finish.
-    - intros. unfold Cong_3 in *;spliter.
+    - intros. unfold congruentTriangles in *;spliter.
       repeat split;finish.
-    - intros. unfold Cong_3 in *;spliter.
+    - intros. unfold congruentTriangles in *;spliter.
       repeat split;finish.
     - intros.
        apply cong_3_swap.
@@ -257,7 +260,7 @@ Instance Gelertner_neutral_2D_follows_from_Tarski_neutral_2D : Gelertner_inspire
     - intros. apply l11_44_1_a;finish.
     - intros. 
     unfold Isosceles. 
-    cut (Cong B A B C).
+    cut (congruent B A B C).
     intro;finish.
     apply l11_44_1_b;finish.  
     - intros. assumption.
@@ -271,147 +274,140 @@ End Tarski_neutral_to_Gelertner_neutral.
 
 Section Tarski_euclidean_to_Gelertner_euclidean.
  
- Context `{Tneunodim:Tarski_neutral_dimensionless}.
- Context `{Tneudeqdec: @Tarski_neutral_dimensionless_with_decidable_point_equality Tneunodim}.
- Context `{Teuc:@Tarski_euclidean Tneunodim Tneudeqdec}.
- Context `{T2D:@Tarski_2D Tneunodim Tneudeqdec}.
+ Context {Tn : Tarski_neutral}
+         {TnEQD : Tarski_neutral_dec Tn}
+         {TL2D : Tarski_lower_2D Tn}
+         {T2D : Tarski_2D TnEQD TL2D}
+         {Teuc : Tarski_euclidean TnEQD TL2D}.
 
 Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_euclidean Gelertner_neutral_2D_follows_from_Tarski_neutral_2D.
   Proof.
     constructor.
   - intros. apply parallel_2_plg;auto.
-  - intros.  unfold parallelogram in *; simpl in *.
-    assert (Par_strict W X Y Z).
+  - intros.  unfold Gparallelogram in *; simpl in *.
+    assert (parallelNonReflexive W X Y Z).
     apply plgs__pars;assumption.
-    assert (Par_strict W Z X Y).
+    assert (parallelNonReflexive W Z X Y).
     apply plgs_pars_2;finish.
     split;finish.
   - intros.
-    apply plgs_cong in H. unfold Cong in *;simpl in *.
+    apply plgs_cong in H. unfold congruent in *;simpl in *.
     spliter;repeat split;finish.
   - intros.
     apply parallelogram_strict_midpoint;finish.
   - intros.
-    unfold parallelogram in *; simpl in *.
-    assert (Parallelogram W X Y Z) by
-    (apply Parallelogram_strict_Parallelogram;assumption).
-    assert (Plg W X Y Z) by 
-    (apply parallelogram_to_plg;assumption).
+    unfold Gparallelogram in *; simpl in *.
+    assert (parallelogram W X Y Z) by
+    (apply plgs__plg;assumption).
     assert_diffs.
     apply plg_conga1;finish.
   - intros.
      apply (plgs_two_sides A B C D) in H.
-     unfold opposite_sides in *;spliter;finish.
+     unfold Gopposite_sides in *;spliter;finish.
   - intros.
      apply (plgs_two_sides A B C D) in H.
-     unfold opposite_sides in *;spliter;finish.
+     unfold Gopposite_sides in *;spliter;finish.
   - intros.
-    assert (T:Plg W X Y Z \/ Plg W X Z Y).
+    assert (T:parallelogram W X Y Z \/ parallelogram W X Z Y).
     apply (par_cong_plg W X Y Z);finish.
     destruct T.
-    unfold parallelogram. simpl in *.
+    unfold Gparallelogram. simpl in *.
     apply ncol123_plg__plgs.
     assumption.
-    apply plg_to_parallelogram.
     assumption.
-    apply plg_to_parallelogram in H3.
     apply ncol124_plg__plgs in H3.
     apply plgs_two_sides in H3.
-    unfold opposite_sides in *;simpl in *.
+    unfold Gopposite_sides in *;simpl in *.
     spliter.
-    assert (OS Z Y W X).
+    assert (sameSide Z Y W X).
     apply ts_ts_os;finish.
-    assert (OS W X Z Y).
+    assert (sameSide W X Z Y).
     apply ts_ts_os;finish.
-    assert (TS X Z W Y).
+    assert (oppositeSides X Z W Y).
     apply par_two_sides_two_sides;finish.
-    assert (OS Z Y X W).
+    assert (sameSide Z Y X W).
     apply ts_ts_os;finish.
-    assert (OS X Y W Z).
+    assert (sameSide X Y W Z).
     apply  (os_ts1324__os X W Z Y);finish.
-    assert (~ TS X Y W Z).
+    assert (~ oppositeSides X Y W Z).
     apply l9_9_bis;finish.
     contradiction.
     assumption.
   - intros. 
-      unfold parallel in *.
+      unfold Gparallel in *.
       apply par_trans with C D.
       assumption.
       assumption.
-  - intros. unfold parallel in *.
+  - intros. unfold Gparallel in *.
       apply par_trans with A B;finish.
-  - intros. unfold rectangle in *;simpl in *.
+  - intros. unfold Grectangle in *;simpl in *.
     unfold RectangleStrict in *;spliter.
-    unfold Rectangle in *;spliter.
-    apply plg_to_parallelogram in H.
+    unfold rectangle in *;spliter.
     apply ncol124_plg__plgs; finish.
   - intros. unfold RectangleStrict in *;spliter. 
-    unfold rectangle in *; simpl in *.
+    unfold Grectangle in *; simpl in *.
     unfold RectangleStrict in H;spliter. 
     apply rect_per2 with (D:=D). assumption.
   - intros.
     unfold RectangleStrict in *;spliter.
-    unfold rectangle in *; simpl in *.
+    unfold Grectangle in *; simpl in *.
     unfold RectangleStrict in H;spliter. 
     apply rect_per3 with (A:=A). assumption.
-  - intros. unfold rectangle in *; simpl in *.
+  - intros. unfold Grectangle in *; simpl in *.
     unfold RectangleStrict in H;spliter. 
     apply rect_per4 in H; finish.
-  - intros. unfold rectangle in *; simpl in *.
+  - intros. unfold Grectangle in *; simpl in *.
     unfold RectangleStrict in H;spliter. 
     apply rect_per1 in H;finish.
   - intros.
-    unfold square in *;simpl in *.
+    unfold Gsquare in *;simpl in *.
     unfold SquareStrict in *;spliter.
     unfold RectangleStrict.
     split.
     apply Square_Rectangle. 
     assumption.
     repeat split;finish.
-  - intros. unfold square in *; simpl in *.
+  - intros. unfold Gsquare in *; simpl in *.
     unfold SquareStrict in *;spliter.
-    unfold Square in *. spliter;finish.
-  - intros. unfold square in *; simpl in *.
+    unfold square in *. spliter;finish.
+  - intros. unfold Gsquare in *; simpl in *.
     unfold SquareStrict in *;spliter.
-    unfold Square in *. spliter.
-    unfold Rectangle in *;spliter.
-    apply plg_to_parallelogram in H.
-    assert (Cong A D B C) by (apply plg_cong_2;finish).
-    assert (Cong A B C D) by (apply plg_cong_1;finish).
+    unfold square in *. spliter.
+    unfold rectangle in *;spliter.
+    assert (congruent A D B C) by (apply plg_cong_2;finish).
+    assert (congruent A B C D) by (apply plg_cong_1;finish).
     eCong.
-  - intros. unfold square in *; simpl in *.
+  - intros. unfold Gsquare in *; simpl in *.
     unfold SquareStrict in *;spliter.
-    unfold Square in *. spliter.
-    unfold Rectangle in *;spliter.
-    apply plg_to_parallelogram in H.
-    assert (Cong A D B C) by (apply plg_cong_2;finish).
-    assert (Cong A B C D) by (apply plg_cong_1;finish).
-    assert (Cong A B A D) by eCong.
+    unfold square in *. spliter.
+    unfold rectangle in *;spliter.
+    assert (congruent A D B C) by (apply plg_cong_2;finish).
+    assert (congruent A B C D) by (apply plg_cong_1;finish).
+    assert (congruent A B A D) by eCong.
     eCong.
-  - intros. unfold square in *; simpl in *.
+  - intros. unfold Gsquare in *; simpl in *.
     unfold SquareStrict in *;spliter.
-    unfold Square in *. spliter.
-    unfold Rectangle in *;spliter.
-    apply plg_to_parallelogram in H.
-    assert (Cong A D B C) by (apply plg_cong_2;finish).
-    assert (Cong A B C D) by (apply plg_cong_1;finish).
+    unfold square in *. spliter.
+    unfold rectangle in *;spliter.
+    assert (congruent A D B C) by (apply plg_cong_2;finish).
+    assert (congruent A B C D) by (apply plg_cong_1;finish).
     eCong.
   
  (* - intros.
-    unfold right_angle in *; simpl in *.
+    unfold Gright_angle in *; simpl in *.
     apply Square_Rectangle in H.
     apply rect_per in H.
     repeat split;spliter;finish.
  *)
-  - unfold parallelogram in *; simpl in *.
+  - unfold Gparallelogram in *; simpl in *.
     apply parallelogram_strict_not_col.
-  - unfold parallelogram in *; simpl in *.
+  - unfold Gparallelogram in *; simpl in *.
     apply parallelogram_strict_not_col_2.
-  - unfold parallelogram in *; simpl in *.
+  - unfold Gparallelogram in *; simpl in *.
     apply parallelogram_strict_not_col_3.
-  - unfold parallelogram in *; simpl in *.
+  - unfold Gparallelogram in *; simpl in *.
     intros.
-    assert (~ Col A B D).
+    assert (~ collinear A B D).
     eapply parallelogram_strict_not_col_4;eassumption.
     finish.
   - intros. 
@@ -425,101 +421,101 @@ Instance Gelertner_euclidean_follows_from_Tarski_euclidean : Gelertner_inspired_
    - intros. 
     apply l12_21_b;finish.
   - intros.
-    assert (CongA U V X Y X V).
+    assert (congruentAngles U V X Y X V).
       {
-      assert (CongA X V U V X Y).
+      assert (congruentAngles X V U V X Y).
        {
-        unfold opposite_sides, between4 in *; simpl in *; unfold Between4 in *;spliter. 
+        unfold Gopposite_sides, Gbetween4 in *; simpl in *; unfold Between4 in *;spliter. 
         assert_diffs.
         apply (l11_13 Z V U W X Y X V);finish.
 
       }
       finish.
       }
-    assert (Par V U X Y).
+    assert (parallel V U X Y).
      apply (l12_21_b V U X Y);finish.
-    unfold parallel;simpl. finish.
+    unfold Gparallel;simpl. finish.
   - intros.
-    unfold congruent_angles in *; simpl in *.
+    unfold Gcongruent_angles in *; simpl in *.
     assert_diffs.
-    assert (CongA Y X W Y X V).
+    assert (congruentAngles Y X W Y X V).
     {
       eapply out2__conga.
-      unfold Out;split;finish.
+      unfold onRay;split;finish.
       unfold Between4 in *; simpl in *;spliter.
-      unfold Out; split;finish.
+      unfold onRay; split;finish.
     }  
-    assert (CongA U V Z U V X).
+    assert (congruentAngles U V Z U V X).
     {
       eapply out2__conga.
-      unfold Out;split;finish.
+      unfold onRay;split;finish.
       unfold Between4 in *; simpl in *;spliter.
-      unfold Out; split;finish.
+      unfold onRay; split;finish.
     }
-    assert (CongA U V X Y X V).
-      assert (CongA U V Z Y X V).
+    assert (congruentAngles U V X Y X V).
+      assert (congruentAngles U V Z Y X V).
         apply conga_trans with (A':=Y) (B':=X) (C':=W);finish.
       eapply conga_trans with (A':=U) (B':=V) (C':=Z);finish.
-    assert (Par V U X Y) by (apply (l12_21_b V U X Y);finish).
+    assert (parallel V U X Y) by (apply (l12_21_b V U X Y);finish).
     finish.
   - intros.
-    unfold congruent_angles in *; simpl in *.
+    unfold Gcongruent_angles in *; simpl in *.
     assert_diffs.
-    assert (CongA X V U V X Y).
+    assert (congruentAngles X V U V X Y).
     {
       unfold Between4 in *; simpl in *; spliter.
       apply (l11_13 Z V U W X Y X V);finish.
     }
-    assert (Par V U X Y).
+    assert (parallel V U X Y).
      apply (l12_21_b V U X Y);finish.
     finish.
     - intros.
-      unfold parallel, congruent_angles in *;simpl in *.
+      unfold Gparallel, Gcongruent_angles in *;simpl in *.
       unfold Between4 in *; simpl in *; spliter.
       assert_diffs.
-      assert (CongA Y X V U V X).
+      assert (congruentAngles Y X V U V X).
       {
         apply (l12_21_a X Y V U);finish.
       }
-      assert (CongA Z V U W X Y).
+      assert (congruentAngles Z V U W X Y).
       {
         apply (l11_13 X V U V X Y Z W);finish.
       }
       finish.
     - intros.
-      unfold parallel, congruent_angles in *;simpl in *.
+      unfold Gparallel, Gcongruent_angles in *;simpl in *.
       unfold Between4 in *; simpl in *; spliter.
       assert_diffs.
-      assert (CongA U V X Y X V).
+      assert (congruentAngles U V X Y X V).
       { 
         apply (l12_21_a V U X Y);finish.
       }
-      assert (CongA W X Y V X Y).
+      assert (congruentAngles W X Y V X Y).
       {
         apply out2__conga.
-        unfold Out;split;finish.
-        unfold Out;split;finish.
+        unfold onRay;split;finish.
+        unfold onRay;split;finish.
       }
-      assert (CongA U V Z U V X).
+      assert (congruentAngles U V Z U V X).
       {
         apply out2__conga.
-        unfold Out;split;finish.
-        unfold Out;split;finish.
+        unfold onRay;split;finish.
+        unfold onRay;split;finish.
       }
 
       apply conga_trans with (A':=V) (B':=X) (C':=Y);finish.
       apply conga_trans with (A':=U) (B':=V) (C':=X);finish.
       - intros.
-      unfold parallelogram in *;simpl in *.
-      assert (Parallelogram A B C D)
-        by (apply Parallelogram_strict_Parallelogram;assumption).
+      unfold Gparallelogram in *;simpl in *.
+      assert (parallelogram A B C D)
+        by (apply plgs__plg;assumption).
       assert_diffs.
-      assert (Cong A B C D /\ Cong A D B C)
+      assert (congruent A B C D /\ congruent A D B C)
         by (apply plg_cong;assumption).
       spliter.
-      unfold Cong_3.
+      unfold congruentTriangles.
       repeat split;finish.    
-    - intros.  unfold collinear;simpl in *.
+    - intros.  unfold Gcollinear;simpl in *.
     apply not_par_inter_exists in H.
     destruct H as [X HX].
     exists X;spliter;split;finish.
@@ -566,34 +562,34 @@ Ltac Gel := eauto with Gelertner_all.
 
 Example thm_appendix_a :
   forall A B C D,
-    ~ collinear B A D ->
-    ~ collinear B C D ->
-    congruent_angles A B D D B C ->
-    right_angle B A D ->
-    right_angle B C D ->
-    cong A D C D.
+    ~ Gcollinear B A D ->
+    ~ Gcollinear B C D ->
+    Gcongruent_angles A B D D B C ->
+    Gright_angle B A D ->
+    Gright_angle B C D ->
+    Gcong A D C D.
 Proof.
   intros.
-  assert (congruent_angles B A D B C D) 
+  assert (Gcongruent_angles B A D B C D) 
     by (apply ax_right_angles_congruent;Gel).
-  assert (congruent_triangles D B C D B A)
+  assert (Gcongruent_triangles D B C D B A)
     by (apply ax_congruent_triangles_saa;Gel). 
   Gel.
 Qed.
 
 Example thm_appendix_b :
   forall A B C D,
-    ~collinear A B D ->
-    ~collinear C D B ->
-    parallel B C A D ->
-    cong B C A D ->
-    opposite_sides D B A C ->
-    cong A B C D.
+    ~Gcollinear A B D ->
+    ~Gcollinear C D B ->
+    Gparallel B C A D ->
+    Gcong B C A D ->
+    Gopposite_sides D B A C ->
+    Gcong A B C D.
 Proof.
  intros.
- assert (congruent_angles A D B C B D)
+ assert (Gcongruent_angles A D B C B D)
   by (apply ax_alternate_angles_1;Gel).
- assert (congruent_triangles B D A D B C)
+ assert (Gcongruent_triangles B D A D B C)
   by (apply ax_congruent_triangles_sas;Gel).
  Gel.
 Qed.
@@ -601,24 +597,24 @@ Qed.
 
 Example thm_appendix_c_with_heuristics :
   forall A B C D M E,
-    ~ collinear C E M ->
-    ~ collinear B D M -> 
-    between_strict B M C ->
-    cong B M M C ->
-    between_strict A D M ->
-    between_strict D M E ->
-    perpendicular B D A M ->
-    perpendicular C E M E ->
-    cong B D E C.
+    ~ Gcollinear C E M ->
+    ~ Gcollinear B D M -> 
+    Gbetween_strict B M C ->
+    Gcong B M M C ->
+    Gbetween_strict A D M ->
+    Gbetween_strict D M E ->
+    Gperpendicular B D A M ->
+    Gperpendicular C E M E ->
+    Gcong B D E C.
 Proof.
   intros.
-  assert (congruent_angles D M B E M C ) by Gel.
-  assert (right_angle B D A) by Gel. 
-  assert (right_angle B D M) by Gel.
-  assert (right_angle M E C) by Gel. 
-  assert (congruent_angles B D M C E M)
+  assert (Gcongruent_angles D M B E M C ) by Gel.
+  assert (Gright_angle B D A) by Gel. 
+  assert (Gright_angle B D M) by Gel.
+  assert (Gright_angle M E C) by Gel. 
+  assert (Gcongruent_angles B D M C E M)
     by (apply ax_right_angles_congruent;Gel).
-  assert (congruent_triangles B M D C M E)
+  assert (Gcongruent_triangles B M D C M E)
     by (eapply ax_congruent_triangles_saa;Gel).
   Gel.
 Qed. 
@@ -628,30 +624,30 @@ Qed.
 
 Example empirical_appendix_1 :
   forall A B C D E F GG HH,
-    midpoint E A B ->
-    midpoint F A C ->
-    midpoint GG C D ->
-    midpoint HH B D ->
-    ~collinear E F GG ->
+    Gmidpoint E A B ->
+    Gmidpoint F A C ->
+    Gmidpoint GG C D ->
+    Gmidpoint HH B D ->
+    ~Gcollinear E F GG ->
     A<>D ->
     B<>C ->
-    parallelogram E F GG HH.
+    Gparallelogram E F GG HH.
 Proof.
   intros.
-  assert (parallel A D F GG) by Gel.
-  assert (parallel A D  E HH) by Gel.
-  assert (parallel F GG E HH) by Gel.
-  assert (parallel B C E F) by Gel.
-  assert (parallel B C GG HH) by Gel.
-  assert (parallel E F GG HH) by Gel.
+  assert (Gparallel A D F GG) by Gel.
+  assert (Gparallel A D  E HH) by Gel.
+  assert (Gparallel F GG E HH) by Gel.
+  assert (Gparallel B C E F) by Gel.
+  assert (Gparallel B C GG HH) by Gel.
+  assert (Gparallel E F GG HH) by Gel.
   apply ax_parallelogram1; Gel.
 Qed.
 
 Example empirical_appendix_2 :
   forall A B C D E F M K,
-    ~collinear F B C ->     
-    ~collinear A B D ->
-    ~collinear F D K ->
+    ~Gcollinear F B C ->     
+    ~Gcollinear A B D ->
+    ~Gcollinear F D K ->
     A <> K -> 
     A <> D ->  
     K <> D -> 
@@ -659,41 +655,41 @@ Example empirical_appendix_2 :
     C <> A ->
     D <> B -> 
     F <> M ->
-    parallel A D B C ->
-    midpoint E A C ->
-    midpoint F B D ->
-    between_strict M E F ->
-    between_strict A M B ->
-    between_strict C F K ->
-    collinear A K D ->
-    opposite_sides D B K C  ->
-    cong M B M A.
+    Gparallel A D B C ->
+    Gmidpoint E A C ->
+    Gmidpoint F B D ->
+    Gbetween_strict M E F ->
+    Gbetween_strict A M B ->
+    Gbetween_strict C F K ->
+    Gcollinear A K D ->
+    Gopposite_sides D B K C  ->
+    Gcong M B M A.
 Proof.
   intros.
-  assert (parallel K D B C) by Gel.
-  assert (congruent_angles K D B C B D) by Gel.
-  assert (between_strict D F B) by Gel.
-  assert (cong D F F B) by Gel.
-  assert (congruent_angles K F D C F B) by Gel.
-  assert (congruent_angles B D K F D K) by Gel.
-  assert (congruent_angles B D K K D F) by Gel.
-  assert (congruent_angles D B C F B C) by Gel.
-  assert (congruent_angles C B D C B F) by Gel.
-  assert (congruent_angles K D F C B F) by Gel.
-  assert (congruent_triangles F D K  F B C)
+  assert (Gparallel K D B C) by Gel.
+  assert (Gcongruent_angles K D B C B D) by Gel.
+  assert (Gbetween_strict D F B) by Gel.
+  assert (Gcong D F F B) by Gel.
+  assert (Gcongruent_angles K F D C F B) by Gel.
+  assert (Gcongruent_angles B D K F D K) by Gel.
+  assert (Gcongruent_angles B D K K D F) by Gel.
+  assert (Gcongruent_angles D B C F B C) by Gel.
+  assert (Gcongruent_angles C B D C B F) by Gel.
+  assert (Gcongruent_angles K D F C B F) by Gel.
+  assert (Gcongruent_triangles F D K  F B C)
     by (apply (ax_congruent_triangles_asa F D K  F B C);Gel).
-  assert (cong K F C F) by Gel.
-  assert (cong C E E A) by Gel.
-  assert (between_strict C E A) by Gel.
-  assert (midpoint F K C) by Gel.
-  assert (parallel A K E F) by (eapply ax_midpoint_th; Gel).
-  assert (parallel E F K D) by Gel.
-  assert (parallel F E B C) by Gel.
-  assert (collinear M E F) by Gel.
-  assert (parallel F M B C) by Gel. 
-  assert (parallel F M D A) by Gel.
-  assert (collinear A M B) by Gel.
-  assert (midpoint M B A) by (eapply ax_midpoint_th_converse; Gel).
+  assert (Gcong K F C F) by Gel.
+  assert (Gcong C E E A) by Gel.
+  assert (Gbetween_strict C E A) by Gel.
+  assert (Gmidpoint F K C) by Gel.
+  assert (Gparallel A K E F) by (eapply ax_midpoint_th; Gel).
+  assert (Gparallel E F K D) by Gel.
+  assert (Gparallel F E B C) by Gel.
+  assert (Gcollinear M E F) by Gel.
+  assert (Gparallel F M B C) by Gel. 
+  assert (Gparallel F M D A) by Gel.
+  assert (Gcollinear A M B) by Gel.
+  assert (Gmidpoint M B A) by (eapply ax_midpoint_th_converse; Gel).
   Gel.
 Qed.
 

@@ -3,16 +3,17 @@ Require Import GeoCoq.Main.Annexes.saccheri.
 
 Section rah_existential_saccheri.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
-Lemma rah__existential_saccheri : postulate_of_right_saccheri_quadrilaterals -> postulate_of_existence_of_a_right_saccheri_quadrilateral.
+Lemma rah__existential_saccheri :
+  postulate_of_right_saccheri_quadrilaterals ->
+  postulate_of_existence_of_a_right_saccheri_quadrilateral.
 Proof.
-  intro rah.
-  destruct ex_saccheri as [A [B [C [D HSac]]]].
-  exists A; exists B; exists C; exists D.
-  split.
-    assumption.
-    apply (rah A B C D HSac).
+intro rah.
+destruct ex_saccheri as [A [B [C [D HSac]]]].
+exists A, B, C, D; split; [assumption|apply (rah A B C D HSac)].
 Qed.
 
 End rah_existential_saccheri.

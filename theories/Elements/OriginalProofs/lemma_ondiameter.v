@@ -3,16 +3,15 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_inequalitysymmetric.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_ondiameter : 
    forall D F K M N P Q, 
    CI K F P Q -> Cong F D P Q -> Cong F M P Q -> BetS D F M -> BetS D N M ->
    InCirc N K.
 Proof.
-intros.
-assert (neq D F) by (forward_using lemma_betweennotequal).
-assert (neq F D) by (conclude lemma_inequalitysymmetric).
+intros D F K M N P Q H H0 H1 H2 H3.
 assert (~ ~ (BetS D N F \/ BetS F N M \/ eq F N)).
  {
  intro.
@@ -29,7 +28,6 @@ assert (Cong F N F N) by (conclude cn_congruencereflexive).
 assert (InCirc N K).
 by cases on (BetS D N F \/ BetS F N M \/ eq F N).
 {
- assert (BetS F N D) by (conclude axiom_betweennesssymmetry).
  assert (InCirc N K) by (conclude_def InCirc ).
  close.
  }
@@ -38,7 +36,6 @@ by cases on (BetS D N F \/ BetS F N M \/ eq F N).
  close.
  }
 {
- assert (eq N F) by (conclude lemma_equalitysymmetric).
  assert (InCirc N K) by (conclude_def InCirc ).
  close.
  }

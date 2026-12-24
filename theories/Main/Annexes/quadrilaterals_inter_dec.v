@@ -1,2091 +1,829 @@
-Require Export GeoCoq.Main.Tarski_dev.Ch12_parallel_inter_dec.
+Require Export GeoCoq.Main.Annexes.parallel_inter_dec.
 Require Export GeoCoq.Main.Annexes.Tagged_predicates.
-
-Ltac image_6 A B P' H P:=
- let T:= fresh in assert (T:= l10_6_existence A B P' H);
- ex_and T P.
-
-Ltac image A B P P':=
- let T:= fresh in assert (T:= l10_2_existence A B P);
- ex_and T P'.
-
-Ltac perp A B C X :=
- match goal with
-   | H : ~ Col A B C |- _ =>
-    let T:= fresh in assert (T:= l8_18_existence A B C H);
-    ex_and T X
- end.
-
-Ltac parallel A B C D P :=
- match goal with
-   | H: A <> B |- _ =>
-    let T := fresh in assert(T:= parallel_existence A B P H);
-    ex_and T C
- end.
-
-Ltac par_strict :=
-repeat
- match goal with
-      | H: Par_strict ?A ?B ?C ?D |- _ =>
-       let T := fresh in not_exist_hyp (Par_strict B A D C); assert (T := par_strict_comm A B C D H)
-      | H: Par_strict ?A ?B ?C ?D |- _ =>
-       let T := fresh in not_exist_hyp (Par_strict C D A B); assert (T := par_strict_symmetry A B C D H)
-      | H: Par_strict ?A ?B ?C ?D |- _ =>
-       let T := fresh in not_exist_hyp (Par_strict B A C D); assert (T := par_strict_left_comm A B C D H)
-      | H: Par_strict ?A ?B ?C ?D |- _ =>
-       let T := fresh in not_exist_hyp (Par_strict A B D C); assert (T := par_strict_right_comm A B C D H)
- end.
-
-Ltac clean_trivial_hyps :=
-  repeat
-  match goal with
-   | H : Cong ?X1 ?X1 ?X2 ?X2 |- _ => clear H
-   | H : Cong ?X1 ?X2 ?X2 ?X1 |- _ => clear H
-   | H : Cong ?X1 ?X2 ?X1 ?X2 |- _ => clear H
-   | H : Bet ?X1 ?X1 ?X2      |- _ => clear H
-   | H : Bet ?X2 ?X1 ?X1      |- _ => clear H
-   | H : Col ?X1 ?X1 ?X2      |- _ => clear H
-   | H : Col ?X2 ?X1 ?X1      |- _ => clear H
-   | H : Col ?X1 ?X2 ?X1      |- _ => clear H
-   | H : Par ?X1 ?X2 ?X1 ?X2  |- _ => clear H
-   | H : Par ?X1 ?X2 ?X2 ?X1  |- _ => clear H
-   | H : Per ?X1 ?X2 ?X2      |- _ => clear H
-   | H : Per ?X1 ?X1 ?X2      |- _ => clear H
-   | H : Midpoint ?X1 ?X1 ?X1 |- _ => clear H
-end.
-
-Ltac show_distinct2 := unfold not;intro;treat_equalities; try (solve [intuition]).
 
 Ltac symmetric A B A' :=
  let T := fresh in assert(T:= symmetric_point_construction A B);
  ex_and T A'.
 
-Tactic Notation "Name" ident(X) "the" "symmetric" "of" ident(A) "wrt" ident(C) :=
- symmetric A C X.
+Tactic Notation
+  "Name" ident(X) "the" "symmetric" "of" ident(A) "wrt" ident(C) :=
+  symmetric A C X.
 
-Ltac sfinish := spliter; repeat match goal with
- | |- Bet ?A ?B ?C => Between; eBetween
- | |- Col ?A ?B ?C => ColR
- | |- ~ Col ?A ?B ?C => Col
- | |- ~ Col ?A ?B ?C => intro;search_contradiction
- | |- Par ?A ?B ?C ?D => Par
- | |- Par_strict ?A ?B ?C ?D => Par
- | |- Perp ?A ?B ?C ?D => Perp
- | |- Perp_at ?A ?B ?C ?D ?E => Perp
- | |- Per ?A ?B ?C => Perp
- | |- Cong ?A ?B ?C ?D => CongR
- | |- Midpoint ?A ?B ?C => Midpoint
- | |- ?A<>?B => assumption
- | |- ?A<>?B => apply swap_diff;assumption
- | |- ?A<>?B => intro;treat_equalities; solve [search_contradiction]
- | |- ?G1 /\ ?G2 => split
- | |- _ => try assumption
+Ltac sfinish :=
+spliter;
+repeat
+  match goal with
+  | |- betweenNonStrict ?A ?B ?C        =>
+    Between; eBetween
+  | |- collinear ?A ?B ?C               =>
+    ColR
+  | |- ~ collinear ?A ?B ?C             =>
+    Col
+  | |- ~ collinear ?A ?B ?C             =>
+    intro; search_contradiction
+  | |- parallel ?A ?B ?C ?D             =>
+    Par
+  | |- parallelNonReflexive ?A ?B ?C ?D =>
+    Par
+  | |- perpendicular ?A ?B ?C ?D        =>
+    Perp
+  | |- perpendicularAt ?A ?B ?C ?D ?E   =>
+    Perp
+  | |- rightAngle ?A ?B ?C              =>
+    Perp
+  | |- congruent ?A ?B ?C ?D            =>
+    CongR
+  | |- midpoint ?A ?B ?C                =>
+    Midpoint
+  | |- ?A <> ?B                         =>
+    assumption
+  | |- ?A <> ?B                         =>
+    apply swap_diff; assumption
+  | |- ?A <> ?B                         =>
+    intro; treat_equalities; solve [search_contradiction]
+  | |- ?G1 /\ ?G2                       =>
+    split
+  | |- _                                =>
+    try assumption
 end.
 
 Ltac clean_reap_hyps_new_quad :=
   match goal with
-  | H : Parallelogram ?A ?B ?C ?D, H2 : Parallelogram ?B ?C ?D ?A |- _ => clear H2
-  | H : Parallelogram ?A ?B ?C ?D, H2 : Parallelogram ?C ?D ?A ?B |- _ => clear H2
-  | H : Parallelogram ?A ?B ?C ?D, H2 : Parallelogram ?D ?A ?B ?C |- _ => clear H2
-  | H : Parallelogram ?A ?B ?C ?D, H2 : Parallelogram ?D ?C ?B ?A |- _ => clear H2
-  | H : Parallelogram ?A ?B ?C ?D, H2 : Parallelogram ?C ?B ?A ?D |- _ => clear H2
-  | H : Parallelogram ?A ?B ?C ?D, H2 : Parallelogram ?B ?A ?D ?C |- _ => clear H2
-  | H : Parallelogram ?A ?B ?C ?D, H2 : Parallelogram ?A ?D ?C ?B |- _ => clear H2
-  | H : Par ?A ?B ?C ?D,           H2 : Par ?A ?B ?D ?C           |- _ => clear H2
-  | H : Par ?A ?B ?C ?D,           H2 : Par ?C ?D ?A ?B           |- _ => clear H2
-  | H : Par ?A ?B ?C ?D,           H2 : Par ?C ?D ?B ?A           |- _ => clear H2
-  | H : Par ?A ?B ?C ?D,           H2 : Par ?D ?C ?B ?A           |- _ => clear H2
-  | H : Par ?A ?B ?C ?D,           H2 : Par ?D ?C ?A ?B           |- _ => clear H2
-  | H : Par ?A ?B ?C ?D,           H2 : Par ?B ?A ?C ?D           |- _ => clear H2
-  | H : Par ?A ?B ?C ?D,           H2 : Par ?B ?A ?D ?C           |- _ => clear H2
-  | H : Par_strict ?A ?B ?C ?D,    H2 : Par_strict ?A ?B ?D ?C    |- _ => clear H2
-  | H : Par_strict ?A ?B ?C ?D,    H2 : Par_strict ?C ?D ?A ?B    |- _ => clear H2
-  | H : Par_strict ?A ?B ?C ?D,    H2 : Par_strict ?C ?D ?B ?A    |- _ => clear H2
-  | H : Par_strict ?A ?B ?C ?D,    H2 : Par_strict ?D ?C ?B ?A    |- _ => clear H2
-  | H : Par_strict ?A ?B ?C ?D,    H2 : Par_strict ?D ?C ?A ?B    |- _ => clear H2
-  | H : Par_strict ?A ?B ?C ?D,    H2 : Par_strict ?B ?A ?C ?D    |- _ => clear H2
-  | H : Par_strict ?A ?B ?C ?D,    H2 : Par_strict ?B ?A ?D ?C    |- _ => clear H2
-  | H : ~ Col ?A ?B ?C,            H2 : ~ Col ?B ?A ?C            |- _ => clear H2
-  | H : ~ Col ?A ?B ?C,            H2 : ~ Col ?B ?C ?A            |- _ => clear H2
-  | H : ~ Col ?A ?B ?C,            H2 : ~ Col ?C ?B ?A            |- _ => clear H2
-  | H : ~ Col ?A ?B ?C,            H2 : ~ Col ?C ?A ?B            |- _ => clear H2
-  | H : ~ Col ?A ?B ?C,            H2 : ~ Col ?A ?C ?B            |- _ => clear H2
+  | H1 : parallelogram ?A ?B ?C ?D,
+    H2 : parallelogram ?B ?C ?D ?A                       |- _ => clear H2
+  | H1 : parallelogram ?A ?B ?C ?D,
+    H2 : parallelogram ?C ?D ?A ?B                       |- _ => clear H2
+  | H1 : parallelogram ?A ?B ?C ?D,
+    H2 : parallelogram ?D ?A ?B ?C                       |- _ => clear H2
+  | H1 : parallelogram ?A ?B ?C ?D,
+    H2 : parallelogram ?D ?C ?B ?A                       |- _ => clear H2
+  | H1 : parallelogram ?A ?B ?C ?D,
+    H2 : parallelogram ?C ?B ?A ?D                       |- _ => clear H2
+  | H1 : parallelogram ?A ?B ?C ?D,
+    H2 : parallelogram ?B ?A ?D ?C                       |- _ => clear H2
+  | H1 : parallelogram ?A ?B ?C ?D,
+    H2 : parallelogram ?A ?D ?C ?B                       |- _ => clear H2
+  | H : parallel ?A ?B ?C ?D, H2 : parallel ?A ?B ?D ?C  |- _ => clear H2
+  | H : parallel ?A ?B ?C ?D, H2 : parallel ?C ?D ?A ?B  |- _ => clear H2
+  | H : parallel ?A ?B ?C ?D, H2 : parallel ?C ?D ?B ?A  |- _ => clear H2
+  | H : parallel ?A ?B ?C ?D, H2 : parallel ?D ?C ?B ?A  |- _ => clear H2
+  | H : parallel ?A ?B ?C ?D, H2 : parallel ?D ?C ?A ?B  |- _ => clear H2
+  | H : parallel ?A ?B ?C ?D, H2 : parallel ?B ?A ?C ?D  |- _ => clear H2
+  | H : parallel ?A ?B ?C ?D, H2 : parallel ?B ?A ?D ?C  |- _ => clear H2
+  | H1 : parallelNonReflexive ?A ?B ?C ?D,
+    H2 : parallelNonReflexive ?A ?B ?D ?C                |- _ => clear H2
+  | H1 : parallelNonReflexive ?A ?B ?C ?D,
+    H2 : parallelNonReflexive ?C ?D ?A ?B                |- _ => clear H2
+  | H1 : parallelNonReflexive ?A ?B ?C ?D,
+    H2 : parallelNonReflexive ?C ?D ?B ?A                |- _ => clear H2
+  | H1 : parallelNonReflexive ?A ?B ?C ?D,
+    H2 : parallelNonReflexive ?D ?C ?B ?A                |- _ => clear H2
+  | H1 : parallelNonReflexive ?A ?B ?C ?D,
+    H2 : parallelNonReflexive ?D ?C ?A ?B                |- _ => clear H2
+  | H1 : parallelNonReflexive ?A ?B ?C ?D,
+    H2 : parallelNonReflexive ?B ?A ?C ?D                |- _ => clear H2
+  | H1 : parallelNonReflexive ?A ?B ?C ?D,
+    H2 : parallelNonReflexive ?B ?A ?D ?C                |- _ => clear H2
+  | H1 : ~ collinear ?A ?B ?C, H2 : ~ collinear ?B ?A ?C |- _ => clear H2
+  | H1 : ~ collinear ?A ?B ?C, H2 : ~ collinear ?B ?C ?A |- _ => clear H2
+  | H1 : ~ collinear ?A ?B ?C, H2 : ~ collinear ?C ?B ?A |- _ => clear H2
+  | H1 : ~ collinear ?A ?B ?C, H2 : ~ collinear ?C ?A ?B |- _ => clear H2
+  | H1 : ~ collinear ?A ?B ?C, H2 : ~ collinear ?A ?C ?B |- _ => clear H2
   end.
 
-Ltac clean_reap_hyps_step_quad := first [clean_reap_hyps_step_ch09|clean_reap_hyps_new_quad].
+Ltac clean_reap_hyps_step_quad :=
+  first [clean_reap_hyps_step_orth|clean_reap_hyps_new_quad].
 
-Ltac clean_reap_hyps := clean_duplicated_hyps; repeat clean_reap_hyps_step_quad.
-
-Ltac smart_subst X := subst X;clean.
-
-Ltac treat_equalities_aux :=
-  repeat
-  match goal with
-   | H: ?X1 = ?X2 |- _ => smart_subst X2
-end.
+Ltac clean_reap_hyps ::=
+  clean_duplicated_hyps; repeat clean_reap_hyps_step_quad.
 
 Ltac tag_hyps :=
-  repeat
+repeat
   match goal with
-    | H : ?A <> ?B |- _ => apply Diff_Diff_tagged in H
-    | H : Cong ?A ?B ?C ?D |- _ => apply Cong_Cong_tagged in H
-    | H : Bet ?A ?B ?C |- _ => apply Bet_Bet_tagged in H
-    | H : Col ?A ?B ?C |- _ => apply Col_Col_tagged in H
-    | H : ~ Col ?A ?B ?C |- _ => apply NCol_NCol_tagged in H
-    | H : Midpoint ?A ?B ?C |- _ => apply Mid_Mid_tagged in H
-    | H : Per ?A ?B ?C |- _ => apply Per_Per_tagged in H
-    | H : Perp_at ?X ?A ?B ?C ?D |- _ => apply Perp_in_Perp_in_tagged in H
-    | H : Perp ?A ?B ?C ?D |- _ => apply Perp_Perp_tagged in H
-    | H : Par_strict ?A ?B ?C ?D |- _ => apply Par_strict_Par_strict_tagged in H
-    | H : Par ?A ?B ?C ?D |- _ => apply Par_Par_tagged in H
-    | H : Parallelogram ?A ?B ?C ?D |- _ => apply Plg_Plg_tagged in H
+    | H : ?A <> ?B                         |- _ =>
+        apply Diff_Diff_tagged in H
+    | H : congruent ?A ?B ?C ?D            |- _ =>
+        apply Cong_Cong_tagged in H
+    | H : betweenNonStrict ?A ?B ?C        |- _ =>
+        apply Bet_Bet_tagged in H
+    | H : collinear ?A ?B ?C               |- _ =>
+        apply Col_Col_tagged in H
+    | H : ~ collinear ?A ?B ?C             |- _ =>
+        apply NCol_NCol_tagged in H
+    | H : midpoint ?A ?B ?C                |- _ =>
+        apply Mid_Mid_tagged in H
+    | H : rightAngle ?A ?B ?C              |- _ =>
+        apply Per_Per_tagged in H
+    | H : perpendicularAt ?X ?A ?B ?C ?D   |- _ =>
+        apply Perp_in_Perp_in_tagged in H
+    | H : perpendicular ?A ?B ?C ?D        |- _ =>
+        apply Perp_Perp_tagged in H
+    | H : parallelNonReflexive ?A ?B ?C ?D |- _ =>
+        apply Par_strict_Par_strict_tagged in H
+    | H : parallel ?A ?B ?C ?D             |- _ =>
+        apply Par_Par_tagged in H
+    | H : parallelogram ?A ?B ?C ?D        |- _ =>
+        apply Plg_Plg_tagged in H
   end.
 
 Ltac assert_ncols :=
-repeat
+  repeat
   match goal with
-      | H:OS ?A ?B ?X ?Y |- _ =>
-     not_exist_hyp_perm_ncol A B X;assert (~ Col A B X) by (apply(one_side_not_col123 A B X Y H))
-
-      | H:OS ?A ?B ?X ?Y |- _ =>
-     not_exist_hyp_perm_ncol A B Y;assert (~ Col A B Y) by (apply(one_side_not_col124 A B X Y H))
-
-      | H:TS ?A ?B ?X ?Y |- _ =>
-     not_exist_hyp_perm_ncol A B X;assert (~ Col A B X) by (apply(two_sides_not_col A B X Y H))
-
-      | H:TS ?A ?B ?X ?Y |- _ =>
-     not_exist_hyp_perm_ncol A B Y;assert (~ Col A B Y) by (apply(two_sides_not_col A B Y X);Side)
-
-      | H:~ Coplanar ?A ?B ?C ?D |- _ =>
+  | H : sameSide ?A ?B ?X ?Y             |- _ =>
+      not_exist_hyp_perm_ncol A B X;
+      assert (~ collinear A B X) by (apply (one_side_not_col123 A B X Y H))
+  | H : sameSide ?A ?B ?X ?Y             |- _ =>
+      not_exist_hyp_perm_ncol A B Y;
+      assert (~ collinear A B Y) by (apply (one_side_not_col124 A B X Y H))
+  | H : oppositeSides ?A ?B ?X ?Y        |- _ =>
+      not_exist_hyp_perm_ncol A B X;
+      assert (~ collinear A B X) by (apply (two_sides_not_col A B X Y H))
+  | H : oppositeSides ?A ?B ?X ?Y        |- _ =>
+      not_exist_hyp_perm_ncol A B Y;
+      assert (~ collinear A B Y) by (apply (two_sides_not_col A B Y X); Side)
+  | H : ~ Coplanar ?A ?B ?C ?D           |- _ =>
       let h := fresh in
       not_exist_hyp_perm_ncol4 A B C D;
-      assert (h := ncop__ncols A B C D H);decompose [and] h;clear h;clean_reap_hyps
-
-      | H:Par_strict ?A ?B ?C ?D |- _ =>
+      assert (h := ncop__ncols A B C D H);
+      decompose [and] h; clear h; clean_reap_hyps
+  | H : parallelNonReflexive ?A ?B ?C ?D |- _ =>
       let h := fresh in
       not_exist_hyp_perm_ncol4 A B C D;
-      assert (h := par_strict_not_cols A B C D H);decompose [and] h;clear h;clean_reap_hyps
-
-      | H:Parallelogram_strict ?A ?B ?C ?D |- _ =>
+      assert (h := par_strict_not_cols A B C D H);
+      decompose [and] h; clear h; clean_reap_hyps
+  | H : parallelogramNdg ?A ?B ?C ?D     |- _ =>
       let h := fresh in
       not_exist_hyp_perm_ncol4 A B C D;
-      assert (h := plgs_not_col A B C D H);decompose [and] h;clear h;clean_reap_hyps
+      assert (h := plgs_not_col A B C D H);
+      decompose [and] h; clear h; clean_reap_hyps
+  end.
+
+Ltac treat_equalities_par :=
+  match goal with
+  | H : parallel ?X1 ?X2 ?X1 ?X3 |- _ =>
+     not_exist_hyp_perm_col X1 X2 X3; let N := fresh in
+     assert (N := par_id X1 X2 X3 H)
+  | H : parallel ?X1 ?X2 ?X3 ?X1 |- _ =>
+     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in
+     assert (N := par_id X1 X2 X3 (par_right_comm X1 X2 X3 X1 H))
+  | H : parallel ?X2 ?X1 ?X1 ?X3 |- _ =>
+     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in
+     assert (N := par_id X1 X2 X3 (par_left_comm X2 X1 X1 X3 H))
+  | H : parallel ?X2 ?X1 ?X3 ?X1 |- _ =>
+     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in
+     assert (N := par_id X1 X2 X3 (par_comm X2 X1 X3 X1 H))
   end.
 
 Ltac treat_equalities :=
-treat_equalities_aux;
-repeat
-  match goal with
-   | H : Cong ?X3 ?X3 ?X1 ?X2 |- _ =>
-      apply cong_symmetry in H; apply cong_identity in H; smart_subst X2
-   | H : Cong ?X1 ?X2 ?X3 ?X3 |- _ =>
-      apply cong_identity in H;smart_subst X2
-   | H : Bet ?X1 ?X2 ?X1 |- _ =>
-      apply between_identity in H;smart_subst X2
-   | H : Le ?X1 ?X2 ?X3 ?X3 |- _ =>
-      apply le_zero in H;smart_subst X2
-   | H : Midpoint ?X ?Y ?Y |- _ => apply l7_3 in H; smart_subst Y
-   | H : Midpoint ?A ?B ?A |- _ => apply is_midpoint_id_2 in H; smart_subst A
-   | H : Midpoint ?A ?A ?B |- _ => apply is_midpoint_id in H; smart_subst A
-   | H : Bet ?A ?B ?C, H2 : Bet ?B ?A ?C |- _ =>
-     let T := fresh in assert (T : A=B) by (apply (between_equality A B C); Between);
-                       smart_subst A
-   | H : Bet ?A ?B ?C, H2 : Bet ?A ?C ?B |- _ =>
-     let T := fresh in assert (T : B=C) by (apply (between_equality_2 A B C); Between);
-                       smart_subst B
-   | H : Bet ?A ?B ?C, H2 : Bet ?C ?A ?B |- _ =>
-     let T := fresh in assert (T : A=B) by (apply (between_equality A B C); Between);
-                       smart_subst A
-   | H : Bet ?A ?B ?C, H2 : Bet ?B ?C ?A |- _ =>
-     let T := fresh in assert (T : B=C) by (apply (between_equality_2 A B C); Between);
-                       smart_subst A
-   | H : Midpoint ?P ?A ?P1, H2 : Midpoint ?P ?A ?P2 |- _ =>
-     let T := fresh in assert (T := symmetric_point_uniqueness A P P1 P2 H H2); smart_subst P1
-   | H : Midpoint ?A ?P ?X, H2 : Midpoint ?A ?Q ?X |- _ =>
-     let T := fresh in assert (T := l7_9 P Q A X H H2); smart_subst P
-   | H : Midpoint ?A ?P ?X, H2 : Midpoint ?A ?X ?Q |- _ =>
-     let T := fresh in assert (T := l7_9_bis P Q A X H H2); smart_subst P
-   | H : Midpoint ?A ?P ?P', H2 : Midpoint ?B ?P ?P' |- _ =>
-     let T := fresh in assert (T := l7_17 P P' A B H H2); smart_subst A
-   | H : Midpoint ?A ?P ?P', H2 : Midpoint ?B ?P' ?P |- _ =>
-     let T := fresh in assert (T := l7_17_bis P P' A B H H2); smart_subst A
-end;
-repeat
-  match goal with
-   | H:Par ?X1 ?X2 ?X1 ?X3 |- _ =>
-     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in assert (N := par_id X1 X2 X3 H)
-   | H:Par ?X1 ?X2 ?X3 ?X1 |- _ =>
-     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in
-     assert (N := par_id X1 X2 X3 (par_right_comm X1 X2 X3 X1 H))
-   | H:Par ?X2 ?X1 ?X1 ?X3 |- _ =>
-     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in
-     assert (N := par_id X1 X2 X3 (par_left_comm X2 X1 X1 X3 H))
-   | H:Par ?X2 ?X1 ?X3 ?X1 |- _ =>
-     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in
-     assert (N := par_id X1 X2 X3 (par_comm X2 X1 X3 X1 H))
-end.
+  repeat (first [treat_equalities_eq|treat_equalities_step_mid]; clean);
+  repeat treat_equalities_par.
 
 Ltac CopR :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
- let cop := constr:(Coplanar) in
-   treat_equalities; assert_cols; clean; assert_ncols; assert_cops; auto 2 with cop_perm;
-   solve[apply col__coplanar; Col|apply coplanar_perm_1, col__coplanar; Col
-        |apply coplanar_perm_4, col__coplanar; Col|apply coplanar_perm_18, col__coplanar; Col
+  let tpoint := constr:(Tpoint) in
+  let col := constr:(collinear) in
+  let cop := constr:(Coplanar) in
+  treat_equalities; assert_cols; clean; assert_ncols; assert_cops;
+  auto 2 with cop_perm;
+  solve [apply col__coplanar; Col
+        |apply coplanar_perm_1, col__coplanar; Col
+        |apply coplanar_perm_4, col__coplanar; Col
+        |apply coplanar_perm_18, col__coplanar; Col
         |copr_aux; Cop_refl tpoint col cop] || fail "Can not be deduced".
 
 Section Quadrilateral_inter_dec_1.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Lemma par_cong_mid_ts :
- forall A B A' B',
-  Par_strict A B A' B' ->
-  Cong A B A' B' ->
-  TS A A' B B' ->
-  exists M,  Midpoint M A A' /\ Midpoint M B B'.
+Lemma par_cong_mid_ts : forall A B A' B',
+  parallelNonReflexive A B A' B' -> congruent A B A' B' ->
+  oppositeSides A A' B B' ->
+  exists M, midpoint M A A' /\ midpoint M B B'.
 Proof.
-intros.
-
-assert(HH:= H1).
-unfold TS in HH.
-assert(~ Col B A A').
-spliter; assumption.
-spliter.
-ex_and H5 M.
-exists M.
-
-assert(HH:= H).
-unfold Par_strict in HH.
-spliter.
-
-assert(HH:=(midpoint_existence A A')).
-ex_and HH X.
-
-prolong B X B'' B X.
-assert(Midpoint X B B'').
-unfold Midpoint.
-split.
-assumption.
-Cong.
-
-assert(Par_strict B A B'' A').
-apply (midpoint_par_strict B A B'' A' X); auto.
-
-assert(Col B'' B' A' /\ Col A' B' A').
-apply(parallel_uniqueness B A B' A' B'' A' A').
-apply par_comm.
-unfold Par.
-left.
-assumption.
-Col.
-unfold Par.
-left.
-assumption.
-Col.
-spliter.
-
-assert(Cong A B A' B'').
-eapply l7_13.
-apply l7_2.
-apply H9.
-apply l7_2.
-assumption.
-assert(Cong A' B' A' B'').
-eapply cong_transitivity.
-apply cong_symmetry.
-apply H0.
-assumption.
-
-assert(B' = B'' \/ Midpoint A' B' B'').
-apply l7_20.
-Col.
-Cong.
-induction H18.
-
-subst B''.
-
-assert(X = M).
-apply (l6_21 A A' B B'); Col.
-
-intro.
-subst B'.
-apply H8.
-exists B.
-split; Col.
-subst X.
-split; auto.
-
-assert(TS A A' B B'').
-unfold TS.
-repeat split; auto.
-intro.
-apply H4.
-apply col_permutation_1.
-apply (col_transitivity_1 _ B'').
-assert_diffs.
-auto.
-Col.
-Col.
-exists X.
-split.
-Col.
-assumption.
-
-assert(OS A A' B' B'').
-eapply l9_8_1.
-apply l9_2.
-apply H1.
-apply l9_2.
-assumption.
-
-assert(TS A A' B' B'').
-unfold TS.
-repeat split.
-intro.
-apply H4.
-Col.
-intro.
-apply H4.
-
-apply col_permutation_1.
-apply (col_transitivity_1 _ B'').
-assert_diffs.
-auto.
-Col.
-Col.
-
-exists A'.
-split.
-Col.
-Between.
-apply l9_9 in H21.
-contradiction.
+intros A B A' B' HPars HCong HTS.
+assert (Hdup := HTS); destruct Hdup as [HNCol1 [HNCol2 _]].
+assert (HAA' : A <> A') by (intro; subst; apply HNCol1; Col).
+destruct (midpoint_existence A A') as [X HX].
+destruct (symmetric_point_construction B X) as [B'' HB''].
+exists X; split; [assumption|].
+assert (HPars' : parallelNonReflexive B A B'' A')
+  by (apply (midpoint_par_strict B A B'' A' X); assumption).
+destruct (parallel_uniqueness B A B' A' B'' A' A') as [HCol _];
+[Par|Col|Par|Col|].
+assert (HCong' : congruent A' B' A' B'')
+  by (apply cong_transitivity with A B; [Cong|apply (l7_13 X); Midpoint]).
+destruct (l7_20 A' B' B'') as [|HMid]; [Col|assumption|subst; assumption|].
+exfalso; apply (l9_9 A A' B B' HTS).
+apply l9_8_1 with B'';
+[apply col_mid__ts with X|apply col_mid__ts with A']; Col.
 Qed.
 
-Lemma par_cong_mid_os :
-  forall A B A' B',
-   Par_strict A B A' B' ->
-   Cong A B A' B' ->
-   OS A A' B B' ->
-   exists M, Midpoint M A B' /\ Midpoint M B A'.
+Lemma par_cong_mid_os : forall A B A' B',
+  parallelNonReflexive A B A' B' -> congruent A B A' B' ->
+  sameSide A A' B B' ->
+  exists M, midpoint M A B' /\ midpoint M B A'.
 Proof.
-intros.
-assert(HH:= H).
-unfold Par_strict in HH.
-spliter.
-
-assert(HH:=(midpoint_existence A' B)).
-ex_and HH X.
-exists X.
-
-prolong A X B'' A X.
-assert(Midpoint X A B'').
-unfold Midpoint.
-split.
-assumption.
-Cong.
-
-assert(~Col A B A').
-intro.
-apply H3.
-exists A'.
-split; Col.
-
-assert(Par_strict  A B B'' A').
-apply (midpoint_par_strict A B  B'' A' X).
-assumption.
-assumption.
-apply l7_2.
-assumption.
-
-assert(Col B'' B' A' /\ Col A' B' A').
-apply (parallel_uniqueness B A B' A' B'' A' A').
-
-apply par_comm.
-unfold Par.
-left.
-assumption.
-Col.
-apply par_left_comm.
-unfold Par.
-left.
-assumption.
-Col.
-spliter.
-
-assert(Cong A B  B'' A').
-eapply l7_13.
-apply l7_2.
-apply H7.
-assumption.
-assert(Cong A' B' A' B'').
-eapply cong_transitivity.
-apply cong_symmetry.
-apply H0.
-Cong.
-assert(B' = B'' \/ Midpoint A' B' B'').
-apply l7_20.
-Col.
-Cong.
-
-induction H14.
-subst B''.
-split.
-assumption.
-apply l7_2.
-assumption.
-
-assert(OS A A' X B'').
-
-eapply (out_one_side_1 _ _ _ _ A).
-
-intro.
-apply H8.
-apply col_permutation_1.
-apply (col_transitivity_1 _ X).
-intro.
-subst X.
-apply is_midpoint_id in H4.
-subst A'.
-apply H8.
-Col.
-Col.
-Col.
-Col.
-assert_diffs.
-repeat split; auto.
-
-assert(TS A A' B' B'').
-repeat split.
-intro.
-apply H3.
-exists A.
-split; Col.
-
-unfold OS in H15.
-ex_and H15 T.
-unfold TS in H16.
-spliter.
-assumption.
-exists A'.
-split.
-Col.
-unfold Midpoint in H14.
-spliter.
-assumption.
-
-assert(TS A A' X B').
-eapply l9_8_2.
-apply l9_2.
-apply H16.
-apply one_side_symmetry.
-assumption.
-
-assert(OS A A' X B).
-
-eapply (out_one_side_1).
-intro.
-apply H8.
-apply col_permutation_1.
-eapply (col_transitivity_1 _ X).
-intro.
-subst X.
-apply is_midpoint_id in H4.
-subst A'.
-apply H3.
-exists B.
-split; Col.
-Col.
-Col.
-apply col_trivial_2;Col.
-assert_diffs.
-repeat split; Between.
-
-assert(OS A A' X B').
-eapply one_side_transitivity.
-apply H18.
-assumption.
-apply l9_9 in H17.
-contradiction.
-Qed.
-
-Lemma par_strict_cong_mid :
- forall A B A' B',
-  Par_strict A B A' B' ->
-  Cong A B A' B' ->
-  exists M,  Midpoint M A A' /\ Midpoint M B B' \/
-             Midpoint M A B' /\ Midpoint M B A'.
-Proof.
-intros A B A' B' HParS HCong.
-assert (HP:=parallel_uniqueness).
-destruct (midpoint_existence A A') as [M1 HM1].
-destruct (symmetric_point_construction B M1) as [B'' HB''].
-assert (HCol1 : Col B'' A' B').
+intros A B A' B' HPars HCong HOS.
+assert (HNCol : ~ collinear A B A')
+  by (intro; apply HPars; exists A'; split; Col).
+assert (HNCol1 : ~ collinear A A' B)
+  by (apply one_side_not_col123 with B', HOS).
+assert (HNCol2 : ~ collinear A A' B')
+  by (apply one_side_not_col124 with B, HOS).
+assert (HAA' : A <> A') by (intro; subst; apply HNCol1; Col).
+destruct (midpoint_existence A' B) as [X HX].
+destruct (symmetric_point_construction A X) as [B'' HB''].
+exists X; split; [|Midpoint].
+assert (HPars' : parallelNonReflexive A B B'' A')
+  by (apply (midpoint_par_strict A B B'' A' X); [assumption..|Midpoint]).
+destruct (parallel_uniqueness B A B' A' B'' A' A') as [HCol _];
+[Par|Col|Par|Col|].
+assert (HCong' : congruent A' B' A' B'')
+  by (apply cong_transitivity with A B; [Cong|];
+      apply cong_right_commutativity, (l7_13 X); Midpoint).
+destruct (l7_20 A' B' B'') as [|HMid]; [Col|assumption|subst; assumption|].
+exfalso.
+assert (HOS1 : sameSide A A' B X).
   {
-  assert (Col A' A' B' /\ Col B'' A' B'); [|spliter; Col].
-  assert (HPar := par_strict_par A B A' B' HParS).
-  apply HP with A B A'; Col.
-  assert_diffs; apply l12_17 with M1; Col.
+  apply out_one_side_1 with A'; [assumption|Col|].
+  assert_diffs; repeat split; auto; right; Between.
   }
-assert (HCong1 : Cong A' B' A' B'')
-  by (assert (H := l7_13 M1 A' B'' A B HM1 HB''); eCong).
-destruct (midpoint_existence A B') as [M2 HM2].
-destruct (symmetric_point_construction B M2) as [A'' HA''].
-assert (HCol2 : Col A'' A' B').
+assert (HOS2 : sameSide A A' X B'').
   {
-  assert (Col B' A' B' /\ Col A'' A' B'); [|spliter; Col].
-  assert (HPar := par_strict_par A B A' B' HParS).
-  apply HP with A B B'; Col.
-  assert_diffs; apply l12_17 with M2; Col.
+  assert (HNCol' := one_side_not_col124 A A' B X HOS1).
+  apply out_one_side_1 with A; [assumption|Col|].
+  assert_diffs; repeat split; auto; left; Between.
   }
-assert (HCong2 : Cong A' B' B' A'')
-  by (assert (H := l7_13 M2 B' A'' A B HM2 HA''); eCong).
-elim (l7_20 A' B' B''); Col; intro HElim1; treat_equalities.
-
-  {
-  exists M1; left; Col.
-  }
-
-
-  {
-  elim (l7_20 B' A' A''); Cong; Col; intro HElim2; treat_equalities.
-
-    {
-    exists M2; right; Col.
-    }
-
-    {
-    exfalso; destruct (outer_pasch B' A A' B'' M1) as [I [HAIB' HA''IM1]];
-    unfold Midpoint in*; spliter; Between.
-    assert (HM1I : M1 <> I).
-      {
-      intro; treat_equalities.
-      assert_cols; show_distinct A M1; apply HParS; exists A; split; ColR.
-      }
-    assert (HB''M1 : B'' <> M1).
-      {
-      intro; treat_equalities; apply HParS; exists B; Col.
-      }
-    elim (l5_2 B'' M1 I B); Between; intro HBM1I.
-
-      {
-      show_distinct B' A''; [apply HParS; exists A; split; Col|].
-      show_distinct A' B'; [apply HParS; exists A; split; Col|].
-      assert (HFalse : TS A B' B A'').
-        {
-        split; [intro; apply HParS; exists B'; split; Col|].
-        split; [assert_cols; intro; apply HParS; exists A; split; ColR|].
-        exists M2; split; Col.
-        }
-      apply (l9_9 A B' B A''); trivial.
-      exists A'; split.
-
-        {
-        show_distinct B' B''; [apply HParS; exists A; split; Col|].
-        assert (~ Col B'' A B') by (intro; apply HParS; exists A; split; ColR).
-        apply l9_2; apply l9_8_2 with B''.
-
-          {
-          destruct HFalse.
-          repeat split; Col.
-          exists I; split; [Col|eBetween].
-          }
-
-          {
-          apply l9_19 with B'; Col.
-          repeat split; Col.
-          }
-        }
-
-        {
-        split; [destruct HFalse as [_ []]; Col|].
-        split; [intro; apply HParS; exists A; split; Col|].
-        exists B'; split; Col; Between.
-        }
-      }
-
-      {
-      show_distinct A' B'; [apply HParS; exists A; split; Col|].
-      show_distinct A' B''; [apply HParS; exists A; split; Col|].
-      assert (HFalse : OS A A' B B').
-        {
-        exists B''; split.
-
-          {
-          split; [intro; apply HParS; exists A'; split; Col|].
-          split; [intro; apply HParS; exists A; split; ColR|].
-          exists M1; split; Col.
-          }
-
-          {
-          apply invert_two_sides, bet__ts; auto.
-          intro; apply HParS; exists A; split; Col.
-          }
-        }
-      apply l9_9_bis in HFalse; apply HFalse; clear HFalse; apply l9_31.
-
-        {
-        apply l12_6, HParS.
-        }
-
-        {
-        apply one_side_transitivity with B''.
-
-          {
-          apply l9_19 with B'; Col.
-          split; [|intro; apply HParS; exists A; split; Col].
-          repeat split; [intro; treat_equalities; apply HParS; exists A; split; Col..|Between].
-          }
-
-          {
-          apply out_one_side_1 with I; Col; [intro; apply HParS; exists A; split; ColR|].
-          split; [intro; treat_equalities; auto|].
-          split; [intro; treat_equalities; apply HParS; exists B'; split; Col|].
-          right; eBetween.
-          }
-        }
-      }
-    }
-  }
+apply (l9_9 A A' B' B''); [apply col_mid__ts with A'; Col|].
+apply one_side_transitivity with B; [Side|].
+apply one_side_transitivity with X; assumption.
 Qed.
 
-Lemma par_strict_cong_mid1 :
- forall A B A' B',
-  Par_strict A B A' B' ->
-  Cong A B A' B' ->
-  (TS A A' B B'  /\ exists M,  Midpoint M A A' /\ Midpoint M B B') \/
-  (OS A A' B B' /\ exists M, Midpoint M A B' /\ Midpoint M B A').
+Lemma par_strict_cong_mid1 : forall A B A' B',
+  parallelNonReflexive A B A' B' -> congruent A B A' B' ->
+  (oppositeSides A A' B B' /\ exists M, midpoint M A A' /\ midpoint M B B') \/
+  (sameSide A A' B B' /\ exists M, midpoint M A B' /\ midpoint M B A').
 Proof.
-intros.
-assert(HH:= H).
-unfold Par_strict in HH.
-spliter.
-destruct (cop__one_or_two_sides A A' B B').
-Cop.
-intro.
-apply H2.
-exists A'.
-split; Col.
-intro.
-apply H2.
-exists A.
-split; Col.
-left.
-split.
-assumption.
-apply (par_cong_mid_ts A B A' B' H H0 H3).
-right.
-split.
-assumption.
-apply (par_cong_mid_os A B A' B' H H0 H3).
+intros A B A' B' HPars HCong.
+destruct (cop__one_or_two_sides A A' B B') as [HTS|HOS];
+[Cop|intro; apply HPars; exists A'; split; Col
+|intro; apply HPars; exists A; split; Col| |].
+- left; split; [assumption|apply par_cong_mid_ts; assumption].
+- right; split; [assumption|apply par_cong_mid_os; assumption].
 Qed.
 
-Lemma par_cong_mid :
- forall A B A' B',
-  Par A B A' B' ->
-  Cong A B A' B' ->
-  exists M,  Midpoint M A A' /\ Midpoint M B B' \/
-             Midpoint M A B' /\ Midpoint M B A'.
+Lemma par_strict_cong_mid : forall A B A' B',
+  parallelNonReflexive A B A' B' -> congruent A B A' B' ->
+  exists M, midpoint M A A' /\ midpoint M B B' \/
+            midpoint M A B' /\ midpoint M B A'.
 Proof.
-intros.
-induction H.
-apply par_strict_cong_mid; try assumption.
-apply col_cong_mid.
-unfold Par.
-right.
-assumption.
-intro.
-unfold Par_strict in H1.
-spliter.
-apply H2.
-exists A.
-split; Col.
-assumption.
+intros A B A' B' HPars HCong.
+destruct (par_strict_cong_mid1 A B A' B' HPars HCong)
+  as [[_ [M HM]]|[_ [M HM]]]; exists M; [left|right]; assumption.
 Qed.
 
-Lemma ts_cong_par_cong_par :
- forall A B A' B',
- TS A A' B B' ->
- Cong A B A' B' ->
- Par A B A' B' ->
- Cong A B' A' B /\ Par A B' A' B.
+Lemma par_cong_mid : forall A B A' B',
+  parallel A B A' B' -> congruent A B A' B' ->
+  exists M, midpoint M A A' /\ midpoint M B B' \/
+            midpoint M A B' /\ midpoint M B A'.
+Proof.
+intros A B A' B' HPar HCong.
+destruct HPar as [HPars|HPar]; [apply par_strict_cong_mid; assumption|].
+apply col_cong_mid; [right; assumption| |assumption].
+intros [_ HNInter]; apply HNInter; exists A; split; [Col|].
+destruct HPar as [_ [_ [HCol _]]]; Col.
+Qed.
+
+Lemma plgs_char : forall A B C D,
+  parallelogramNdg A B C D <->
+  oppositeSides A C B D /\ parallel A B C D /\ congruent A B C D.
+Proof.
+intros A B C D; split; [apply plgs__ts_par_cong|].
+intros [HTS [HPar HCong]].
+assert (Hdup := HTS); destruct Hdup as [HNCol1 [HNCol2 _]].
+destruct (par_cong_mid A B C D HPar HCong) as [M [[HM1 HM2]|[HM1 HM2]]];
+[apply mid_plgs with M; Col|exfalso].
+apply (l9_9 A C B D HTS), one_side_symmetry, l12_6.
+apply par_not_col_strict with B; [|Col|Col].
+apply (l12_17 A C D B M); [intro; subst; apply HNCol1; Col|assumption|Midpoint].
+Qed.
+
+Lemma plg_char_sides : forall A B C D,
+  parallelogram A B C D <->
+  (oppositeSides A C B D /\ parallel A B C D /\ congruent A B C D) \/
+  (collinear A B C /\ collinear A B D /\ congruent A B C D /\
+   congruent A D C B /\ (A <> C \/ B <> D)).
+Proof.
+intros A B C D; rewrite plg_char, plgs_char, plgf_char; tauto.
+Qed.
+
+Lemma ts_cong_par_cong_par : forall A B A' B',
+  oppositeSides A A' B B' -> congruent A B A' B' -> parallel A B A' B' ->
+  congruent A B' A' B /\ parallel A B' A' B.
 Proof.
 intros A B A' B' HTS HCong HPar.
-assert(HAB : A <> B) by (intro; treat_equalities; unfold TS in *; spliter; Col).
-destruct (par_cong_mid A B A' B') as [M HM]; Col.
-elim HM; clear HM; intro HM; destruct HM as [HMid1 HMid2].
-
-  {
-  assert(HAB' : A <> B') by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-  split; try apply l7_13 with M; try apply l12_17 with M; Midpoint.
-  }
-
-  {
-  assert(HAA' : A <> A') by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-  assert (HFalse := HTS); apply l9_9 in HFalse; exfalso; apply HFalse; clear HFalse.
-  unfold TS in HTS; spliter; apply l12_6; apply par_not_col_strict with B; Col.
-  assert (Par  A A' B' B); Par; apply l12_17 with M; Midpoint.
-  }
+assert (Hdup := HTS); destruct Hdup as [HNCol1 [HNCol2 _]].
+destruct (par_cong_mid A B A' B' HPar HCong) as [M [[HM1 HM2]|[HM1 HM2]]].
+- apply (mid_par_cong2 A B A' B' M);
+  [intro; subst; apply HNCol2; Col|assumption..].
+- exfalso; apply (l9_9 A A' B B' HTS), one_side_symmetry, l12_6.
+  apply par_not_col_strict with B; [|Col|Col].
+  apply (l12_17 A A' B' B M);
+  [intro; subst; apply HNCol1; Col|assumption|Midpoint].
 Qed.
 
-Lemma plgs_cong :
- forall A B C D,
- Parallelogram_strict A B C D ->
- Cong A B C D /\ Cong A D B C.
+Lemma plgs_cong : forall A B C D,
+  parallelogramNdg A B C D -> congruent A B C D /\ congruent A D B C.
 Proof.
-intros A B C D HPara.
-destruct HPara as [HTS [HCong HPar]]; split; Col.
-destruct (ts_cong_par_cong_par A B C D) as [HCong' HPar']; Cong.
-Qed.
-
-Lemma plg_cong :
- forall A B C D,
-  Parallelogram A B C D ->
- Cong A B C D /\ Cong A D B C.
-Proof.
-intros.
-induction H.
-apply plgs_cong.
-assumption.
-apply plgf_cong.
-assumption.
-Qed.
-
-Lemma rmb_cong :
- forall A B C D,
-  Rhombus A B C D ->
-  Cong A B B C /\ Cong A B C D /\ Cong A B D A.
-Proof.
-intros.
-unfold Rhombus in H.
-spliter.
-assert(HH:= plg_to_parallelogram A B C D H).
-assert(HH1:= plg_cong A B C D HH).
-spliter.
-repeat split; trivial.
-apply cong_transitivity with B C; Cong.
-Qed.
-
-Lemma rmb_per:
- forall A B C D M,
-  Midpoint M A C ->
-  Rhombus A B C D ->
-  Per A M D.
-Proof.
-intros.
-assert(HH:=H0).
-unfold Rhombus in HH.
-spliter.
-assert(HH:=H1).
-unfold Plg in HH.
-spliter.
-ex_and H4 M'.
-assert(M = M').
-eapply l7_17.
-apply H.
-assumption.
-subst M'.
-unfold Per.
-exists B.
-split.
-apply l7_2.
-assumption.
-apply rmb_cong in H0.
-spliter.
-Cong.
-Qed.
-
-Lemma per_rmb :
- forall A B C D M,
-  Plg A B C D ->
-  Midpoint M A C ->
-  Per A M B ->
-  Rhombus A B C D.
-Proof.
-intros.
-unfold Per in H1.
-ex_and H1 D'.
-assert(HH:=H).
-unfold Plg in HH.
-spliter.
-ex_and H4 M'.
-assert(M = M').
-eapply l7_17.
-apply H0.
-apply H4.
-subst M'.
-assert(D = D').
-eapply symmetric_point_uniqueness.
-apply H5.
-assumption.
-subst D'.
-unfold Rhombus.
-split.
-assumption.
-assert(Cong A D B C).
-apply plg_to_parallelogram in H.
-assert(HH:=plg_cong A B C D H).
-spliter.
-assumption.
-eapply cong_transitivity.
-apply H2.
-assumption.
-Qed.
-
-Lemma perp_rmb :
- forall A B C D,
-  Plg A B C D ->
-  Perp A C B D ->
-  Rhombus A B C D.
-Proof.
-intros.
-assert(HH:=midpoint_existence A C).
-ex_and HH M.
-apply (per_rmb A B C D M).
-assumption.
-assumption.
-apply perp_in_per.
-unfold Plg in H.
-spliter.
-ex_and H2 M'.
-assert(M = M').
-eapply l7_17.
-apply H1.
-assumption.
-subst M'.
-assert(Perp A M B M).
-eapply perp_col.
-intro.
-subst M.
-apply is_midpoint_id in H1.
-subst C.
-apply perp_not_eq_1 in H0.
-tauto.
-apply perp_sym.
-eapply perp_col.
-intro.
-subst M.
-apply is_midpoint_id in H3.
-subst D.
-apply perp_not_eq_2 in H0.
-tauto.
-apply perp_sym.
-apply H0.
-unfold Midpoint in H3.
-spliter.
-apply bet_col in H3.
-Col.
-unfold Midpoint in H2.
-spliter.
-apply bet_col in H2.
-Col.
-apply perp_left_comm in H4.
-apply perp_perp_in in H4.
-apply perp_in_comm.
-assumption.
-Qed.
-
-Lemma plg_conga1 : forall A B C D, A <> B -> A <> C -> Plg A B C D -> CongA B A C D C A.
-Proof.
-intros.
-apply cong3_conga; auto.
-assert(HH := plg_to_parallelogram A B C D H1).
-apply plg_cong in HH.
-spliter.
-repeat split; Cong.
-Qed.
-
-Lemma os_cong_par_cong_par :
- forall A B A' B',
-  OS A A' B B' ->
-  Cong A B A' B' ->
-  Par A B A' B' ->
- Cong A A' B B' /\ Par A A' B B'.
-Proof.
-intros.
-
-induction H1.
-
-assert(A <> B /\ A <> A').
-unfold OS in H.
-ex_and H C.
-unfold TS in H.
-spliter.
-split.
-intro.
-subst B.
-apply H.
-Col.
-intro.
-subst A'.
-Col.
-spliter.
-
-assert(HH:= (par_strict_cong_mid1 A B A' B' H1 H0 )).
-induction HH.
-spliter.
-apply l9_9 in H4.
-contradiction.
-spliter.
-ex_and H5 M.
-assert(HH:= mid_par_cong A B B' A' M H2 H3).
-assert(Cong A B B' A' /\ Cong A A' B' B /\ Par A B B' A' /\ Par A A' B' B).
-apply HH.
-assumption.
-assumption.
-spliter.
-split.
-Cong.
-Par.
-spliter.
-unfold OS in H.
-ex_and H C.
-unfold TS in H5.
-spliter.
-apply False_ind.
-apply H5.
-Col.
-Qed.
-
-Lemma plgs_permut :
- forall A B C D,
-  Parallelogram_strict A B C D ->
-  Parallelogram_strict B C D A.
-Proof.
-intros A B C D HPara.
-destruct HPara as [HTS [HCong HPar]].
-destruct (ts_cong_par_cong_par A B C D) as [HCong' HPar']; Col.
-destruct (par_cong_mid A B C D) as [M HM]; Col.
-elim HM; clear HM; intro HM; destruct HM as [HMid1 HMid2].
-
-  {
-  assert (HAM : A <> M) by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-  assert (HCM : C <> M) by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-  assert (HBD : B <> D) by (intro; subst D; apply (not_two_sides_id B A C HTS)).
-  destruct HTS as [HAC [HABC HTS]].
-  repeat split; [intro; apply HABC; ColR..| |Par|Cong].
-  exists M; split; [Col|Between].
-  }
-
-  {
-  exfalso; apply (l9_9 A C B D HTS).
-  unfold TS in HTS; spliter.
-  apply l12_6; apply par_not_col_strict with B; Col.
-  apply par_right_comm; apply l12_17 with M; Midpoint.
-  intro; subst; Col.
-  }
-Qed.
-
-Lemma plg_permut :
- forall A B C D,
-  Parallelogram A B C D ->
-  Parallelogram B C D A.
-Proof.
-intros A B C D HPara.
-elim HPara; clear HPara; intro HPara.
-
-  {
-  left; apply plgs_permut; Col.
-  }
-
-  {right; apply plgf_permut; Col.
-  }
-Qed.
-
-Lemma plgs_mid :
- forall A B C D,
-  Parallelogram_strict A B C D ->
-  exists M, Midpoint M A C /\ Midpoint M B D.
-Proof.
-intros A B C D HPara.
-destruct HPara as [HTS [HCong HPar]].
-destruct (par_cong_mid A B C D) as [M HM]; Col.
-elim HM; clear HM; intro HM; destruct HM as [HMid1 HMid2]; try (exists M; Col).
-assert(HAB : A <> B) by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-assert(HAC : A <> C) by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-assert (HFalse := HTS); apply l9_9 in HFalse; exfalso; apply HFalse; clear HFalse.
-unfold TS in HTS; spliter; apply l12_6; apply par_not_col_strict with B; Col.
-assert (Par A C D B); Par; apply l12_17 with M; Midpoint.
-Qed.
-
-Lemma plg_mid :
- forall A B C D,
-  Parallelogram A B C D ->
-  exists M, Midpoint M A C /\ Midpoint M B D.
-Proof.
-intros A B C D HPara.
-elim HPara; clear HPara; intro HPara.
-
-  {
-  apply plgs_mid; Col.
-  }
-
-  {
-  apply plgf_mid; Col.
-  }
-
-Qed.
-
-Lemma plg_mid_2 :
- forall A B C D I,
-  Parallelogram A B C D ->
-  Midpoint I A C ->
-  Midpoint I B D.
-Proof.
-intros.
-elim (plg_mid A B C D).
-intros I' HI'.
-spliter.
-treat_equalities.
-assumption.
-assumption.
-Qed.
-
-
-Lemma plgs_not_comm :
-  forall A B C D,
-   Parallelogram_strict A B C D ->
- ~ Parallelogram_strict A B D C /\ ~ Parallelogram_strict B A C D.
-Proof.
-intros.
-unfold Parallelogram_strict in *.
-split.
-intro.
-spliter.
-assert(HH:=
-ts_cong_par_cong_par A B C D H H4 H3).
-spliter.
-
-assert(Par_strict A D C B).
-induction H6.
-assumption.
-spliter.
-
-unfold Par_strict.
-repeat split; Cop.
-intro.
-unfold TS in *.
-spliter.
-apply H.
-Col.
-apply l12_6 in H7.
-apply l9_9 in H0.
-apply one_side_symmetry in H7.
-contradiction.
-
-intro.
-spliter.
-assert(HH:=ts_cong_par_cong_par A B C D H H4 H3).
-spliter.
-apply par_symmetry in H6.
-
-assert(Par_strict C B A D).
-induction H6.
-assumption.
-spliter.
-unfold Par_strict.
-repeat split; Cop.
-intro.
-unfold TS in *.
-spliter.
-apply H13.
-Col.
-apply l12_6 in H7.
-apply l9_9 in H0.
-apply invert_one_side in H7.
-contradiction.
-Qed.
-
-Lemma plg_not_comm :
- forall A B C D,
- A <> B ->
- Parallelogram A B C D ->
- ~ Parallelogram A B D C /\ ~ Parallelogram B A C D.
-Proof.
-intros.
-unfold Parallelogram.
-induction H0.
-split.
-intro.
-induction H1.
-apply plgs_not_comm in H0.
-spliter.
-contradiction.
-unfold Parallelogram_strict in H0.
-spliter.
-unfold Parallelogram_flat in H1.
-spliter.
-apply par_symmetry in H2.
-induction H2.
-unfold Par_strict in H2.
-spliter.
-apply H8.
-exists D; Col.
-spliter.
-unfold TS in H0.
-spliter.
-apply H0.
-Col.
-intro.
-assert(~ Parallelogram_strict A B D C /\ ~ Parallelogram_strict B A C D).
-apply plgs_not_comm.
-assumption.
-spliter.
-induction H1.
-contradiction.
-unfold Parallelogram_strict in H0.
-unfold Parallelogram_flat in H1.
-spliter.
-unfold TS in H0.
-spliter.
-contradiction.
-assert(~ Parallelogram_flat A B D C /\ ~ Parallelogram_flat B A C D).
-apply plgf_not_comm.
-assumption.
-assumption.
-spliter.
-split.
-intro.
-induction H3.
-unfold Parallelogram_strict in H3.
-unfold Parallelogram_flat in H0.
-spliter.
-unfold TS in H3.
-spliter.
-apply H3.
-Col.
-apply plgf_not_comm in H0.
-spliter.
-contradiction.
-assumption.
-intro.
-induction H3.
-unfold Parallelogram_strict in H3.
-unfold Parallelogram_flat in H0.
-spliter.
-unfold TS in H3.
-spliter.
-contradiction.
-contradiction.
-Qed.
-
-Lemma parallelogram_to_plg : forall A B C D, Parallelogram A B C D -> Plg A B C D.
-Proof.
-intros A B C D HPara.
-destruct (plg_mid A B C D) as [M HM]; Col.
-split; try (exists M; Col).
-elim HPara; clear HPara; intro HPara; try (apply plgs_diff in HPara; spliter; Col);
-unfold Parallelogram_flat in HPara; spliter; Col.
-Qed.
-
-Lemma parallelogram_equiv_plg : forall A B C D, Parallelogram A B C D <-> Plg A B C D.
-Proof.
-intros.
-split.
-apply parallelogram_to_plg.
-apply plg_to_parallelogram.
-Qed.
-
-Lemma plg_conga : forall A B C D, A <> B /\ A <> C /\ B <> C -> Parallelogram A B C D -> CongA A B C C D A /\ CongA B C D D A B.
-Proof.
-intros.
-assert(Cong A B C D /\ Cong A D B C).
-apply plg_cong.
-assumption.
-spliter.
-assert(HH:= plg_mid A B C D H0).
-ex_and HH M.
-split.
-apply cong3_conga; auto.
-repeat split; Cong.
-apply cong3_conga; auto.
-intro.
-subst D.
-apply H.
-eapply symmetric_point_uniqueness;
-apply l7_2.
-apply H5.
-assumption.
-repeat split; Cong.
-Qed.
-
-Lemma half_plgs :
- forall A B C D P Q M,
-  Parallelogram_strict A B C D ->
-  Midpoint P A B ->
-  Midpoint Q C D ->
-  Midpoint M A C ->
-  Par P Q A D /\ Midpoint M P Q /\ Cong A D P Q.
-Proof.
-intros.
-assert(HH:=H).
-apply plgs_mid in HH.
-ex_and HH M'.
-assert(M=M').
-eapply l7_17.
-apply H2.
-assumption.
-subst M'.
-clear H3.
-
-prolong P M Q' P M.
-assert(Midpoint M P Q').
-split.
-assumption.
-Cong.
-assert(Midpoint Q' C D).
-eapply symmetry_preserves_midpoint.
-apply H2.
-apply H6.
-apply H4.
-apply H0.
-assert(Q=Q').
-eapply l7_17.
-apply H1.
-assumption.
-subst Q'.
-assert(HH:=H).
-unfold Parallelogram_strict in HH.
-spliter.
-
-assert(Cong A P D Q).
-eapply cong_cong_half_1.
-apply H0.
-apply l7_2.
-apply H1.
-Cong.
-
-assert(Par A P Q D).
-eapply par_col_par_2.
-intro.
-subst P.
-apply is_midpoint_id in H0.
-subst B.
-apply par_neq1 in H9.
-auto.
-unfold Midpoint in H0.
-spliter.
-apply bet_col in H0.
-apply col_permutation_5.
-apply H0.
-apply par_symmetry.
-apply par_left_comm.
-eapply par_col_par_2.
-intro.
-subst Q.
-apply cong_identity in H11.
-subst P.
-apply is_midpoint_id in H0.
-subst B.
-apply par_neq1 in H9.
-auto.
-unfold Midpoint in H1.
-spliter.
-apply bet_col in H1.
-apply col_permutation_2.
-apply H1.
-apply par_left_comm.
-Par.
-
-
-assert(Cong A D P Q /\ Par A D P Q).
-apply(os_cong_par_cong_par A P D Q).
-
-unfold TS in H8.
-assert(~ Col B A C).
-spliter.
-assumption.
-spliter.
-
-assert(OS A D P B).
-eapply out_one_side_1.
-intro.
-assert(Col P B D).
-eapply (col_transitivity_1 _ A).
-intro.
-subst P.
-apply is_midpoint_id in H0.
-subst B.
-apply cong_symmetry in H10.
-apply cong_identity in H10.
-subst D.
-apply H14.
-Col.
-unfold Midpoint in H0.
-spliter.
-apply bet_col in H0.
-Col.
-Col.
-
-assert(HH:=H).
-apply plgs_permut in HH.
-unfold Parallelogram_strict in HH.
-spliter.
-unfold TS in H18.
-assert(~ Col C B D).
-spliter.
-assumption.
-spliter.
-apply H22.
-apply col_permutation_1.
-eapply (col_transitivity_1 _ P).
-intro.
-subst P.
-apply H22.
-unfold Midpoint in H0.
-spliter.
-apply bet_col in H0.
-Col.
-Col.
-Col.
-Col.
-unfold Midpoint in H0.
-spliter.
-
-repeat split.
-intro.
-subst P.
-apply cong_symmetry in H11.
-apply cong_identity in H11;
-
-unfold TS in H8.
-subst Q.
-apply l7_2 in H1.
-apply is_midpoint_id in H1.
-subst D.
-apply H14.
-Col.
-intro.
-subst B.
-apply cong_symmetry in H10.
-apply cong_identity in H10;
-unfold Par_strict in H12.
-subst D.
-apply H13.
-Col.
-left.
-assumption.
-
-assert(OS A D Q C).
-eapply out_one_side_1.
-intro.
-apply H14.
-eapply (col_transitivity_1 _ Q).
-intro.
-subst Q.
-apply l7_2 in H1.
-apply is_midpoint_id in H1.
-subst D.
-apply H14.
-Col.
-Col.
-unfold Midpoint in H1.
-spliter.
-apply bet_col in H1.
-Col.
-apply col_trivial_2;Col.
-
-repeat split.
-intro.
-subst Q.
-apply cong_identity in H11.
-subst P.
-unfold OS in H16.
-ex_and H16 K.
-unfold TS in H11.
-spliter.
-apply H11.
-Col.
-intro.
-subst D.
-apply cong_identity in H10.
-subst B.
-apply H14.
-Col.
-
-unfold Midpoint in H1.
-spliter.
-left.
-Between.
-
-assert(OS A D B C).
-
-apply ts_cong_par_cong_par in H9.
-spliter.
-
-induction H18.
-apply l12_6.
-unfold Par_strict in *.
-spliter.
-split; Cop.
-intro.
-apply H19.
-ex_and H20 X.
-exists X.
-split; Col.
-spliter.
-apply False_ind.
-apply H13.
-Col.
-repeat split; auto.
-Cong.
-eapply one_side_transitivity.
-apply H16.
-eapply one_side_transitivity.
-apply H18.
-apply one_side_symmetry.
-assumption.
-assumption.
-Par.
-spliter.
-apply par_symmetry in H14.
-split; auto.
-Qed.
-
-Lemma plgs_two_sides :
- forall A B C D,
- Parallelogram_strict A B C D ->
- TS A C B D /\ TS B D A C.
-Proof.
-intros.
-assert(HH:= plgs_mid A B C D H).
-ex_and HH M.
-unfold Parallelogram_strict in H.
-spliter.
-split.
-assumption.
-
-unfold TS.
-assert(~Col B A C).
-unfold TS in H.
-spliter.
-Col.
-assert(B <> D).
-intro.
-assert(HH:=one_side_reflexivity A C B H4).
-apply l9_9 in H.
-subst D.
-contradiction.
-unfold TS in H.
-assert(~ Col B A C).
-spliter.
-assumption.
-spliter.
-repeat split.
-intro.
-assert(Col M A B).
-unfold Midpoint in H1.
-spliter.
-apply bet_col in H1.
-ColR.
-
-apply H4.
-apply col_permutation_2.
-eapply (col_transitivity_1 _ M).
-intro.
-subst M.
-apply is_midpoint_id in H0.
-subst C.
-Col.
-unfold Midpoint in H0.
-spliter.
-apply bet_col.
-assumption.
-Col.
-intro.
-assert(Col M B C).
-unfold Midpoint in H1.
-spliter.
-apply bet_col in H1.
-ColR.
-apply H6.
-apply col_permutation_1.
-eapply (col_transitivity_1 _ M).
-intro.
-subst M.
-apply l7_2 in H0.
-apply is_midpoint_id in H0.
-subst C.
-Col.
-Col.
-unfold Midpoint in H0.
-spliter.
-apply bet_col in H0.
-Col.
-exists M.
-unfold Midpoint in *.
-spliter.
-apply bet_col in H1.
-split; Col.
-Qed.
-
-Lemma plgs_par_strict :
- forall A B C D,
-  Parallelogram_strict A B C D ->
-  Par_strict A B C D /\ Par_strict A D B C.
-Proof.
-intros A B C D HPara.
-destruct (plgs_mid A B C D) as [M [HMid1 HMid2]]; Col.
-destruct HPara as [HTS [HCong HPar]].
-assert(HAB : A <> B) by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-assert(HAC : A <> D) by (intro; treat_equalities; unfold TS in HTS; spliter; Col).
-unfold TS in HTS; spliter; split; try apply par_not_col_strict with C; Col.
-assert (Par A D C B); Par; apply l12_17 with M; Midpoint.
-Qed.
-
-Lemma plgs_half_plgs_aux :
- forall A B C D P Q,
-  Parallelogram_strict A B C D ->
-  Midpoint P A B ->
-  Midpoint Q C D ->
-  Parallelogram_strict A P Q D.
-Proof.
-intros.
-assert(HH:= H).
-apply plgs_mid in HH.
-ex_and HH M.
-assert(HH:=half_plgs A B C D P Q M H H0 H1 H2).
-spliter.
-
-assert(HH:=H).
-apply plgs_par_strict in HH.
-spliter.
-
-assert(HH:=par_cong_mid P Q A D H4 (cong_symmetry A D P Q H6)).
-ex_and HH N.
-induction H9.
-spliter.
-apply False_ind.
-unfold Par_strict in H7.
-spliter.
-apply H11.
-exists N.
-assert_diffs; split; ColR.
-
-spliter.
-
-assert(A <> P).
-intro.
-subst P.
-apply is_midpoint_id in H0.
-subst B.
-apply par_strict_distinct in H7.
-spliter.
-auto.
-
-assert(D <> Q).
-intro.
-subst Q.
-apply l7_2 in H1.
-apply is_midpoint_id in H1.
-subst D.
-apply par_strict_distinct in H7.
-spliter.
-auto.
-
-eapply mid_plgs.
-intro.
-unfold Par_strict in H7.
-spliter.
-apply H14.
-exists Q.
-split.
-ColR.
-Col.
-apply l7_2.
-apply H10.
-assumption.
-Qed.
-
-Lemma plgs_comm2 :
- forall A B C D,
-  Parallelogram_strict A B C D ->
-  Parallelogram_strict B A D C.
-Proof.
-intros.
-assert(HH:= H).
-apply plgs_two_sides in HH.
-spliter.
-unfold Parallelogram_strict in *.
-split.
-assumption.
-spliter.
-split.
-apply par_comm.
-assumption.
-Cong.
-Qed.
-
-Lemma plgf_comm2 :
- forall A B C D,
-  Parallelogram_flat A B C D ->
-  Parallelogram_flat B A D C.
-Proof.
-intros.
-unfold Parallelogram_flat in *.
-spliter.
-repeat split; Col.
-Cong.
-Cong.
-induction H3.
-right; assumption.
-left; assumption.
-Qed.
-
-Lemma plg_comm2 :
- forall A B C D,
-  Parallelogram A B C D ->
-  Parallelogram B A D C.
-Proof.
-intros.
-induction H.
-left.
-apply plgs_comm2.
-assumption.
-right.
-apply plgf_comm2.
-assumption.
-Qed.
-
-Lemma par_preserves_conga_os :
- forall A B C D P , Par A B C D -> Bet A D P -> D <> P -> OS A D B C -> CongA B A P C D P.
-Proof.
-intros.
-assert(HH:= H2).
-unfold OS in HH.
-ex_and HH T.
-unfold TS in *.
-spliter.
-
-prolong C D C' C D.
-
-assert(C' <> D).
-intro.
-subst C'.
-apply cong_symmetry in H10.
-apply cong_identity in H10.
-subst D.
-apply H4.
-Col.
-
-assert(CongA B A D C' D A).
-eapply l12_21_a.
-apply (l9_8_2 _ _ C).
-unfold TS.
-repeat split; auto.
-intro.
-apply H4.
-apply bet_col in H9.
-ColR.
-
-exists D.
-split.
-Col.
-assumption.
-apply one_side_symmetry.
-assumption.
-
-apply par_symmetry.
-eapply (par_col_par_2 _ C).
-auto.
-
-apply bet_col in H9.
-Col.
-apply par_symmetry.
-Par.
-
-assert(A <> B).
-intro.
-subst B.
-apply H3.
-Col.
-
-assert(CongA B A D B A P).
-assert(A <> D).
-intro.
-subst D.
-Col.
-apply out2__conga.
-apply out_trivial.
-auto.
-repeat split; auto.
-intro.
-subst P.
-apply between_identity in H0.
-contradiction.
-apply conga_right_comm.
-
-assert(CongA C D P C' D A).
-eapply l11_14; auto.
-intro.
-subst D.
-apply H4.
-Col.
-Between.
-intro.
-subst D.
-Col.
-eapply conga_trans.
-apply conga_sym.
-apply H14.
-eapply conga_trans.
-apply H12.
-apply conga_sym.
-apply conga_left_comm.
-assumption.
-Qed.
-
-Lemma cong3_par2_par :
- forall A B C A' B' C', A <> C -> Cong_3 B A C B' A' C' -> Par B A B' A' -> Par B C B' C' ->
- Par A C A' C' \/ ~ Par_strict B B' A A' \/ ~Par_strict B B' C C'.
-Proof.
-intros.
-
-assert(HH0:=par_distinct B A B' A' H1).
-assert(HH1:=par_distinct B C B' C' H2).
-spliter.
-
-assert(HH:=midpoint_existence B B').
-ex_and HH M.
-
-prolong A M A'' A M.
-prolong C M C'' C M.
-
-assert(Midpoint M A A'').
+intros A B C D HPlgs.
+apply plgs_char in HPlgs; [destruct HPlgs as [HTS [HPar HCong]]|..].
+destruct (ts_cong_par_cong_par A B C D HTS HCong HPar) as [HCong' _].
 split; Cong.
-assert(Midpoint M C C'').
-split; Cong.
-
-assert(Par B A B' A'').
-apply (l12_17 _ _ _ _ M); assumption.
-
-assert(Par B C B' C'').
-apply (l12_17 _ _ _ _ M); assumption.
-
-assert(Par  A C A'' C'').
-apply (l12_17 _ _ _ _ M);assumption.
-
-assert(Par B' A' B' A'').
-eapply par_trans.
-apply par_symmetry.
-apply H1.
-assumption.
-
-assert(Par B' C' B' C'').
-eapply par_trans.
-apply par_symmetry.
-apply H2.
-assumption.
-
-
-assert(Col B' A' A'').
-unfold Par in H17.
-induction H17.
-apply False_ind.
-apply H17.
-exists B'.
-split; Col.
-spliter.
-Col.
-
-assert(Col B' C' C'').
-unfold Par in H18.
-induction H18.
-apply False_ind.
-apply H18.
-exists B'.
-split; Col.
-spliter.
-Col.
-
-assert(Cong B A B' A'').
-eapply l7_13.
-apply l7_2.
-apply H7.
-apply l7_2.
-assumption.
-
-assert(Cong B C B' C'').
-eapply l7_13.
-apply l7_2.
-apply H7.
-apply l7_2.
-assumption.
-
-unfold Cong_3 in H0.
-spliter.
-
-assert(A' = A'' \/ Midpoint B' A' A'').
-eapply l7_20.
-Col.
-apply cong_transitivity with B A; Cong.
-
-assert(C' = C'' \/ Midpoint B' C' C'').
-eapply l7_20.
-Col.
-apply cong_transitivity with B C; Cong.
-
-induction H25.
-
-induction H26.
-subst A''.
-subst C''.
-left.
-assumption.
-
-right; left.
-intro.
-apply H27.
-exists M.
-unfold Midpoint in *.
-spliter.
-split.
-apply bet_col in H7.
-Col.
-subst.
-apply bet_col in H8.
-Col.
-
-induction H26.
-
-subst C''.
-clean_duplicated_hyps.
-clean_trivial_hyps.
-
-right; right.
-intro.
-apply H15.
-exists M.
-split.
-unfold Midpoint in H7.
-spliter.
-apply bet_col in  H7.
-Col.
-unfold Midpoint in H13.
-spliter.
-apply bet_col in  H13.
-Col.
-
-assert(Par A' C' A'' C'').
-
-apply(l12_17 A' C' A'' C'' B').
-
-intro.
-subst C'.
-assert(A'' = C'').
-eapply l7_9.
-apply l7_2.
-apply H25.
-apply l7_2.
-assumption.
-subst C''.
-apply H.
-eapply l7_9.
-apply H12.
-assumption.
-apply H25.
-apply H26.
-left.
-eapply par_trans.
-apply H16.
-Par.
 Qed.
 
+Lemma plg_cong : forall A B C D,
+  parallelogram A B C D -> congruent A B C D /\ congruent A D B C.
+Proof.
+intros A B C D HPlg.
+destruct (plg_cases A B C D HPlg);
+[apply plgs_cong|apply plgf_cong]; assumption.
+Qed.
 
+Lemma rmb_cong : forall A B C D,
+  rhombus A B C D ->
+  congruent A B B C /\ congruent A B C D /\ congruent A B D A.
+Proof.
+intros A B C D [HPlg HCong].
+destruct (plg_cong A B C D HPlg) as [HCong1 HCong2].
+repeat split; [assumption..|apply cong_transitivity with B C; Cong].
+Qed.
 
+Lemma rmb_per : forall A B C D M,
+  midpoint M A C -> rhombus A B C D -> rightAngle A M D.
+Proof.
+intros A B C D M HM HRmb.
+assert (Hdup := HRmb); destruct Hdup as [[_ [M' [HM1 HM2]]] _].
+assert (HMM' : M = M') by (apply (l7_17 A C); assumption).
+subst M'; destruct (rmb_cong A B C D HRmb) as [_ [_ HCong]].
+exists B; split; [Midpoint|Cong].
+Qed.
+
+Lemma per_rmb : forall A B C D M,
+  parallelogram A B C D -> midpoint M A C -> rightAngle A M B ->
+  rhombus A B C D.
+Proof.
+intros A B C D M HPlg HM [D' [HD' HCong]].
+assert (Hdup := HPlg); destruct Hdup as [_ [M' [HM1 HM2]]].
+assert (HMM' : M = M') by (apply (l7_17 A C); assumption).
+subst M'.
+assert (HDD' : D = D')
+  by (apply (symmetric_point_uniqueness B M); assumption).
+subst D'; split; [assumption|].
+destruct (plg_cong A B C D HPlg) as [_ HCong'].
+apply cong_transitivity with A D; assumption.
+Qed.
+
+Lemma perp_rmb : forall A B C D,
+  parallelogram A B C D -> perpendicular A C B D -> rhombus A B C D.
+Proof.
+intros A B C D HPlg HPerp.
+assert (Hdup := HPlg); destruct Hdup as [_ [M [HM1 HM2]]].
+apply (per_rmb A B C D M); [assumption..|].
+assert_diffs; apply perp_per_2, (perp_col4 A C B D); Col.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma plg_conga1 : forall A B C D,
+  A <> B -> A <> C -> parallelogram A B C D -> congruentAngles B A C D C A.
+Proof.
+intros A B C D HAB HAC HPlg.
+destruct (plg_cong A B C D HPlg) as [HCong1 HCong2].
+apply cong3_conga; [auto..|repeat split; Cong].
+Qed.
+
+Lemma os_cong_par_cong_par : forall A B A' B',
+  sameSide A A' B B' -> congruent A B A' B' -> parallel A B A' B' ->
+  congruent A A' B B' /\ parallel A A' B B'.
+Proof.
+intros A B A' B' HOS HCong [HPars|[_ [_ [HCol _]]]].
+- assert (HNCol : ~ collinear A A' B)
+    by (apply one_side_not_col123 with B', HOS).
+  assert (HNCol' := par_strict_not_col_1 A B A' B' HPars).
+  destruct (par_strict_cong_mid1 A B A' B' HPars HCong)
+    as [[HTS _]|[_ [M [HM1 HM2]]]];
+  [exfalso; apply (l9_9 A A' B B'); assumption|].
+  destruct (mid_par_cong A B B' A' M) as [_ [HCong' [_ HPar]]];
+  [intro; subst; Col|intro; subst; Col|assumption..|].
+  split; [Cong|Par].
+- exfalso; apply (one_side_not_col124 A A' B B' HOS); Col.
+Qed.
+
+Lemma plgs_permut : forall A B C D,
+  parallelogramNdg A B C D -> parallelogramNdg B C D A.
+Proof.
+intros A B C D HPlgs.
+assert (HNCol := parallelogram_strict_not_col_2 A B C D HPlgs).
+destruct HPlgs as [[_ [M [HM1 HM2]]] _].
+apply mid_plgs with M; Midpoint.
+Qed.
+
+Lemma plg_permut : forall A B C D,
+  parallelogram A B C D -> parallelogram B C D A.
+Proof.
+intros A B C D [HNEq [M [HM1 HM2]]].
+apply mid_plg with M; [destruct HNEq; [right|left]; auto|Midpoint..].
+Qed.
+
+Lemma plgs_mid : forall A B C D,
+  parallelogramNdg A B C D -> exists M, midpoint M A C /\ midpoint M B D.
+Proof.
+intros A B C D [[_ HM] _]; exact HM.
+Qed.
+
+Lemma plg_mid : forall A B C D,
+  parallelogram A B C D -> exists M, midpoint M A C /\ midpoint M B D.
+Proof.
+intros A B C D [_ HM]; exact HM.
+Qed.
+
+Lemma plg_mid_2 : forall A B C D I,
+  parallelogram A B C D -> midpoint I A C -> midpoint I B D.
+Proof.
+intros A B C D I HPlg HI.
+destruct (plg_mid A B C D HPlg) as [I' [HI1 HI2]].
+assert (HII' : I = I') by (apply (l7_17 A C); assumption).
+subst; assumption.
+Qed.
+
+Lemma plgs_not_comm : forall A B C D,
+  parallelogramNdg A B C D ->
+  ~ parallelogramNdg A B D C /\ ~ parallelogramNdg B A C D.
+Proof.
+intros A B C D HPlgs.
+destruct (plgs_one_side B C D A (plgs_permut A B C D HPlgs)) as [HOS1 HOS2].
+split; intro HPlgs'; apply plgs_char in HPlgs'; destruct HPlgs' as [HTS _];
+apply (l9_9 _ _ _ _ HTS); Side.
+Qed.
+
+Lemma plg_not_comm : forall A B C D,
+  A <> B -> parallelogram A B C D ->
+  ~ parallelogram A B D C /\ ~ parallelogram B A C D.
+Proof.
+intros A B C D HAB HPlg.
+destruct (plg_cases A B C D HPlg) as [HPlgs|HPlgf].
+- destruct (plgs_not_comm A B C D HPlgs) as [HN1 HN2].
+  split; intro HPlg'; destruct (plg_cases _ _ _ _ HPlg') as [|[_ HCol]];
+  [contradiction| |contradiction|].
+  + apply (parallelogram_strict_not_col_4 A B C D HPlgs), HCol.
+  + apply (parallelogram_strict_not_col A B C D HPlgs); Col.
+- destruct (plgf_not_comm A B C D HAB HPlgf) as [HN1 HN2].
+  apply plgf_char in HPlgf; [destruct HPlgf as [HCol1 [HCol2 _]]|..].
+  split; intro HPlg'; destruct (plg_cases _ _ _ _ HPlg') as [[_ HNCol]|];
+  [|contradiction| |contradiction].
+  + apply HNCol, HCol2.
+  + apply HNCol; Col.
+Qed.
+
+Lemma plg_conga : forall A B C D,
+  A <> B /\ A <> C /\ B <> C -> parallelogram A B C D ->
+  congruentAngles A B C C D A /\ congruentAngles B C D D A B.
+Proof.
+intros A B C D [HAB [HAC HBC]] HPlg.
+destruct (plg_cong A B C D HPlg) as [HCong1 HCong2].
+assert (HCD : C <> D) by (intro; treat_equalities; auto).
+split; apply cong3_conga; auto; repeat split; Cong.
+Qed.
+
+Lemma half_plgs : forall A B C D P Q M,
+  parallelogramNdg A B C D ->
+  midpoint P A B -> midpoint Q C D -> midpoint M A C ->
+  parallel P Q A D /\ midpoint M P Q /\ congruent A D P Q.
+Proof.
+intros A B C D P Q M HPlgs HP HQ HM.
+destruct (plgs_mid A B C D HPlgs) as [M' [HM1 HM2]].
+assert (HMM' : M = M') by (apply (l7_17 A C); assumption).
+subst M'.
+assert (HMid : midpoint M P Q).
+  {
+  destruct (symmetric_point_construction P M) as [Q' HQ'].
+  assert (HQQ' : Q' = Q)
+    by (apply (l7_17 C D); [|assumption];
+        apply (symmetry_preserves_midpoint A P B C Q' D M); assumption).
+  subst; assumption.
+  }
+destruct (plgs_not_col A B C D HPlgs) as [HNCol1 [HNCol2 [HNCol3 HNCol4]]].
+destruct (plgs__ts_par_cong A B C D HPlgs) as [_ [HPar HCong]].
+assert (HCong' : congruent A P D Q)
+  by (apply (cong_cong_half_1 A P B D Q C); [assumption|Midpoint|Cong]).
+assert (HPar' : parallel A P D Q)
+  by (assert_diffs; apply (par_col4__par A B C D); Col;
+      apply midpoint_col in HP; apply midpoint_col in HQ; Col).
+assert (HOS : sameSide A D P Q).
+  {
+  destruct (plgs_one_side B C D A (plgs_permut A B C D HPlgs)) as [_ HOS].
+  apply one_side_transitivity with B; [|apply one_side_transitivity with C].
+  - apply out_one_side; [right; Col|].
+    assert_diffs; repeat split; auto; left; Between.
+  - Side.
+  - apply invert_one_side, out_one_side; [left; Col|].
+    assert_diffs; repeat split; auto; right; Between.
+  }
+destruct (os_cong_par_cong_par A P D Q HOS HCong' HPar') as [HCong'' HPar''].
+split; [Par|split; [assumption|Cong]].
+Qed.
+
+Lemma plgs_two_sides : forall A B C D,
+  parallelogramNdg A B C D ->
+  oppositeSides A C B D /\ oppositeSides B D A C.
+Proof.
+intros A B C D HPlgs.
+destruct (plgs__ts_par_cong A B C D HPlgs) as [HTS1 _].
+destruct (plgs__ts_par_cong B C D A (plgs_permut A B C D HPlgs)) as [HTS2 _].
+split; Side.
+Qed.
+
+Lemma plgs_par_strict : forall A B C D,
+  parallelogramNdg A B C D ->
+  parallelNonReflexive A B C D /\ parallelNonReflexive A D B C.
+Proof.
+intros A B C D HPlgs.
+assert (HPars := plgs__pars B C D A (plgs_permut A B C D HPlgs)).
+split; [apply plgs__pars, HPlgs|Par].
+Qed.
+
+Lemma plgs_half_plgs_aux : forall A B C D P Q,
+  parallelogramNdg A B C D -> midpoint P A B -> midpoint Q C D ->
+  parallelogramNdg A P Q D.
+Proof.
+intros A B C D P Q HPlgs HP HQ.
+destruct (plgs_mid A B C D HPlgs) as [M [HM1 HM2]].
+destruct (half_plgs A B C D P Q M HPlgs HP HQ HM1) as [HPar [_ HCong]].
+destruct (plgs_par_strict A B C D HPlgs) as [HPars _].
+destruct (par_strict_distinct A B C D HPars) as [HAB [_ [_ [_ [_ HCD]]]]].
+assert (HCol1 : collinear A B P) by (apply midpoint_col in HP; Col).
+assert (HCol2 : collinear C D Q) by (apply midpoint_col in HQ; Col).
+assert (HAP : A <> P) by (intro; treat_equalities; auto).
+assert (HDQ : D <> Q) by (intro; treat_equalities; auto).
+destruct (par_cong_mid P Q A D HPar) as [N [[HN1 HN2]|[HN1 HN2]]]; [Cong| |].
+- exfalso; apply HPars; exists N.
+  apply midpoint_col in HN1; apply midpoint_col in HN2; split; ColR.
+- apply mid_plgs with N; [|Midpoint|Midpoint].
+  intro HCol; apply HPars; exists Q; split; ColR.
+Qed.
+
+Lemma plgs_comm2 : forall A B C D,
+  parallelogramNdg A B C D -> parallelogramNdg B A D C.
+Proof.
+intros A B C D HPlgs.
+assert (HNCol := parallelogram_strict_not_col_4 A B C D HPlgs).
+destruct HPlgs as [[_ [M [HM1 HM2]]] _].
+apply mid_plgs with M; [Col|assumption..].
+Qed.
+
+Lemma plgf_comm2 : forall A B C D,
+  parallelogramFlat A B C D -> parallelogramFlat B A D C.
+Proof.
+intros A B C D HPlgf.
+assert (Hdup := HPlgf); destruct Hdup as [[HNEq [M [HM1 HM2]]] _].
+apply plgf_char in HPlgf; [destruct HPlgf as [_ [HCol _]]|..].
+apply mid_plgf with M; [destruct HNEq; [right|left]; auto|Col|assumption..].
+Qed.
+
+Lemma plg_comm2 : forall A B C D,
+  parallelogram A B C D -> parallelogram B A D C.
+Proof.
+intros A B C D HPlg.
+destruct (plg_cases A B C D HPlg);
+[apply plgs__plg, plgs_comm2|apply plgf__plg, plgf_comm2]; assumption.
+Qed.
+
+Lemma par_preserves_conga_os : forall A B C D P,
+  parallel A B C D -> betweenNonStrict A D P -> D <> P ->
+  sameSide A D B C ->
+  congruentAngles B A P C D P.
+Proof.
+intros A B C D P HPar HBet HDP HOS.
+assert (HNCol := one_side_not_col123 A D B C HOS).
+assert (HAP : A <> P) by (intro; treat_equalities; apply HNCol; Col).
+apply (l12_22_a A B D C P); [|apply invert_one_side|Par].
+- assert_diffs; repeat split; auto; right; Between.
+- apply col_one_side with D; Col.
+Qed.
+
+Lemma cong3_par2_par : forall A B C A' B' C',
+  A <> C -> congruentTriangles B A C B' A' C' ->
+  parallel B A B' A' -> parallel B C B' C' ->
+  parallel A C A' C' \/ ~ parallelNonReflexive B B' A A' \/
+  ~ parallelNonReflexive B B' C C'.
+Proof.
+intros A B C A' B' C' HAC [HCong1 [HCong2 HCong3]] HPar1 HPar2.
+destruct (par_distinct B A B' A' HPar1) as [HBA HB'A'].
+destruct (par_distinct B C B' C' HPar2) as [HBC HB'C'].
+destruct (midpoint_existence B B') as [M HM].
+destruct (symmetric_point_construction A M) as [A'' HA''].
+destruct (symmetric_point_construction C M) as [C'' HC''].
+assert (HCol1 : collinear B' A' A'')
+  by (apply par2__col with B A; [Par|];
+      apply par_symmetry, (l12_17 B A B' A'' M); assumption).
+assert (HCol2 : collinear B' C' C'')
+  by (apply par2__col with B C; [Par|];
+      apply par_symmetry, (l12_17 B C B' C'' M); assumption).
+destruct (l7_20 B' A' A'') as [HA'|HMA];
+[Col|apply cong_transitivity with B A; [Cong|apply (l7_13 M); Midpoint]| |];
+destruct (l7_20 B' C' C'') as [HC'|HMC];
+[Col|apply cong_transitivity with B C; [Cong|apply (l7_13 M); Midpoint]| |
+ |Col|apply cong_transitivity with B C; [Cong|apply (l7_13 M); Midpoint]| |].
+- subst A'' C''; left; apply (l12_17 A C A' C' M); assumption.
+- subst A''; right; left; intros [_ HNInter]; apply HNInter; exists M.
+  split; [apply midpoint_col in HM|apply midpoint_col in HA'']; Col.
+- subst C''; right; right; intros [_ HNInter]; apply HNInter; exists M.
+  split; [apply midpoint_col in HM|apply midpoint_col in HC'']; Col.
+- left; apply par_trans with A'' C'';
+  [apply (l12_17 A C A'' C'' M); assumption|].
+  apply par_symmetry, (l12_17 A' C' A'' C'' B'); [|assumption..].
+  intro; subst A'.
+  assert (HA''C'' : A'' = C'')
+    by (apply (symmetric_point_uniqueness C' B'); assumption).
+  subst C''; apply HAC, (symmetric_point_uniqueness A'' M); Midpoint.
+Qed.
+
+(* Unused in GeoCoq. *)
 Lemma square_perp_rectangle : forall A B C D,
- Rectangle A B C D ->
- Perp A C B D ->
- Square A B C D.
+  rectangle A B C D -> perpendicular A C B D -> square A B C D.
 Proof.
-intros.
-assert (Rhombus A B C D).
-apply perp_rmb.
-apply H. assumption.
-apply Rhombus_Rectangle_Square;auto.
+intros A B C D HRect HPerp.
+apply Rhombus_Rectangle_Square; [|assumption].
+apply perp_rmb; [apply Rectangle_Parallelogram, HRect|assumption].
 Qed.
 
-Lemma plgs_half_plgs :
- forall A B C D P Q,
-  Parallelogram_strict A B C D ->
-  Midpoint P A B -> Midpoint Q C D ->
-  Parallelogram_strict A P Q D /\ Parallelogram_strict B P Q C.
+(* Unused in GeoCoq. *)
+Lemma plgs_half_plgs : forall A B C D P Q,
+  parallelogramNdg A B C D -> midpoint P A B -> midpoint Q C D ->
+  parallelogramNdg A P Q D /\ parallelogramNdg B P Q C.
 Proof.
-intros.
-split.
-eapply plgs_half_plgs_aux.
-apply H.
-assumption.
-assumption.
-apply plgs_comm2 in H.
-eapply plgs_half_plgs_aux.
-apply H.
-Midpoint.
-Midpoint.
+intros A B C D P Q HPlgs HP HQ.
+split; [apply plgs_half_plgs_aux with B C; assumption|].
+apply (plgs_half_plgs_aux B A D C P Q); [apply plgs_comm2, HPlgs|Midpoint..].
 Qed.
 
-Lemma parallel_2_plg :
-  forall A B C D,
-  ~ Col A B C ->
-  Par A B C D ->
-  Par A D B C ->
-  Parallelogram_strict A B C D.
+Lemma parallel_2_plg : forall A B C D,
+  ~ collinear A B C -> parallel A B C D -> parallel A D B C ->
+  parallelogramNdg A B C D.
 Proof.
-intros.
-assert (Cong A B C D /\ Cong B C D A /\
-        TS B D A C /\ TS A C B D)
-  by (apply l12_19;Par).
-unfold Parallelogram_strict; intuition.
+intros A B C D HNCol HPar1 HPar2.
+destruct (l12_19 A B C D) as [HCong [_ [_ HTS]]]; [assumption|Par|Par|].
+apply plgs_char; split; [assumption|split; assumption].
 Qed.
 
-Lemma par_2_plg :
-  forall A B C D,
-  ~ Col A B C ->
-  Par A B C D ->
-  Par A D B C ->
-  Parallelogram A B C D.
+Lemma par_2_plg : forall A B C D,
+  ~ collinear A B C -> parallel A B C D -> parallel A D B C ->
+  parallelogram A B C D.
 Proof.
-intros.
-assert (H2 := parallel_2_plg A B C D H H0 H1).
-apply Parallelogram_strict_Parallelogram; assumption.
+intros A B C D HNCol HPar1 HPar2.
+apply plgs__plg, parallel_2_plg; assumption.
 Qed.
 
-Lemma plg_cong_1 : forall A B C D, Parallelogram A B C D -> Cong A B C D.
+Lemma plg_cong_1 : forall A B C D,
+  parallelogram A B C D -> congruent A B C D.
 Proof.
-intros.
-apply plg_cong in H.
-spliter.
-assumption.
+intros A B C D HPlg; destruct (plg_cong A B C D HPlg) as [HCong _]; exact HCong.
 Qed.
 
-Lemma plg_cong_2 : forall A B C D, Parallelogram A B C D -> Cong A D B C.
+Lemma plg_cong_2 : forall A B C D,
+  parallelogram A B C D -> congruent A D B C.
 Proof.
-intros.
-apply plg_cong in H.
-spliter.
-assumption.
+intros A B C D HPlg; destruct (plg_cong A B C D HPlg) as [_ HCong]; exact HCong.
 Qed.
 
-Lemma plgs_cong_1 : forall A B C D, Parallelogram_strict A B C D -> Cong A B C D.
+Lemma plgs_cong_1 : forall A B C D,
+  parallelogramNdg A B C D -> congruent A B C D.
 Proof.
-intros.
-apply plgs_cong in H.
-spliter.
-assumption.
+intros A B C D HPlgs; destruct (plgs_cong A B C D HPlgs) as [HCong _].
+exact HCong.
 Qed.
 
-Lemma plgs_cong_2 : forall A B C D, Parallelogram_strict A B C D -> Cong A D B C.
+Lemma plgs_cong_2 : forall A B C D,
+  parallelogramNdg A B C D -> congruent A D B C.
 Proof.
-intros.
-apply plgs_cong in H.
-spliter.
-assumption.
+intros A B C D HPlgs; destruct (plgs_cong A B C D HPlgs) as [_ HCong].
+exact HCong.
 Qed.
 
-Lemma Plg_perm :
-  forall A B C D,
-  Parallelogram A B C D ->
-  Parallelogram A B C D /\ Parallelogram B C D A /\ Parallelogram C D A B /\Parallelogram D A B C /\ 
-  Parallelogram A D C B /\ Parallelogram D C B A /\ Parallelogram C B A D /\ Parallelogram B A D C.
+Lemma Plg_perm : forall A B C D,
+  parallelogram A B C D ->
+  parallelogram A B C D /\ parallelogram B C D A /\
+  parallelogram C D A B /\ parallelogram D A B C /\
+  parallelogram A D C B /\ parallelogram D C B A /\
+  parallelogram C B A D /\ parallelogram B A D C.
 Proof.
-intros.
-split; try assumption.
-split; try (apply plg_permut; assumption).
-split; try (do 2 apply plg_permut; assumption).
-split; try (do 3 apply plg_permut; assumption).
-split; try (apply plg_comm2; do 3 apply plg_permut; assumption).
-split; try (apply plg_comm2; do 2 apply plg_permut; assumption).
-split; try (apply plg_comm2; apply plg_permut; assumption).
+intros A B C D HPlg.
+assert (HPlg1 := plg_permut A B C D HPlg).
+assert (HPlg2 := plg_permut B C D A HPlg1).
+assert (HPlg3 := plg_permut C D A B HPlg2).
+do 7 (split; [first [assumption|apply plg_comm2; assumption]|]).
 apply plg_comm2; assumption.
 Qed.
 
-Lemma plg_not_comm_1 :
-  forall A B C D : Tpoint,
-  A <> B ->
-  Parallelogram A B C D -> ~ Parallelogram A B D C.
+Lemma plg_not_comm_1 : forall A B C D,
+  A <> B -> parallelogram A B C D -> ~ parallelogram A B D C.
 Proof.
-intros.
-assert (HNC := plg_not_comm A B C D H H0); spliter; assumption.
+intros A B C D HAB HPlg.
+destruct (plg_not_comm A B C D HAB HPlg) as [HN _]; exact HN.
 Qed.
 
-Lemma plg_not_comm_2 :
-  forall A B C D : Tpoint,
-  A <> B ->
-  Parallelogram A B C D -> ~ Parallelogram B A C D.
+Lemma plg_not_comm_2 : forall A B C D,
+  A <> B -> parallelogram A B C D -> ~ parallelogram B A C D.
 Proof.
-intros.
-assert (HNC := plg_not_comm A B C D H H0); spliter; assumption.
+intros A B C D HAB HPlg.
+destruct (plg_not_comm A B C D HAB HPlg) as [_ HN]; exact HN.
 Qed.
 
 End Quadrilateral_inter_dec_1.
 
 Ltac permutation_intro_in_hyps_aux :=
- repeat
- match goal with
- | H : Plg_tagged ?A ?B ?C ?D |- _ => apply Plg_tagged_Plg in H; apply Plg_perm in H; spliter
- | H : Par_tagged ?A ?B ?C ?D |- _ => apply Par_tagged_Par in H; apply Par_perm in H; spliter
- | H : Par_strict_tagged ?A ?B ?C ?D |- _ => apply Par_strict_tagged_Par_strict in H; apply Par_strict_perm in H; spliter
- | H : Perp_tagged ?A ?B ?C ?D |- _ => apply Perp_tagged_Perp in H; apply Perp_perm in H; spliter
- | H : Perp_in_tagged ?X ?A ?B ?C ?D |- _ => apply Perp_in_tagged_Perp_in in H; apply Perp_in_perm in H; spliter
- | H : Per_tagged ?A ?B ?C |- _ => apply Per_tagged_Per in H; apply Per_perm in H; spliter
- | H : Mid_tagged ?A ?B ?C |- _ => apply Mid_tagged_Mid in H; apply Mid_perm in H; spliter
- | H : NCol_tagged ?A ?B ?C |- _ => apply NCol_tagged_NCol in H; apply NCol_perm in H; spliter
- | H : Col_tagged ?A ?B ?C |- _ => apply Col_tagged_Col in H; apply Col_perm in H; spliter
- | H : Bet_tagged ?A ?B ?C |- _ => apply Bet_tagged_Bet in H; apply Bet_perm in H; spliter
- | H : Cong_tagged ?A ?B ?C ?D |- _ => apply Cong_tagged_Cong in H; apply Cong_perm in H; spliter
- | H : Diff_tagged ?A ?B |- _ => apply Diff_tagged_Diff in H; apply Diff_perm in H; spliter
- end.
+repeat
+  match goal with
+  | H : Plg_tagged ?A ?B ?C ?D        |- _ =>
+      apply Plg_tagged_Plg in H; apply Plg_perm in H; spliter
+  | H : Par_tagged ?A ?B ?C ?D        |- _ =>
+      apply Par_tagged_Par in H; apply Par_perm in H; spliter
+  | H : Par_strict_tagged ?A ?B ?C ?D |- _ =>
+      apply Par_strict_tagged_Par_strict in H;
+      apply Par_strict_perm in H; spliter
+  | H : Perp_tagged ?A ?B ?C ?D       |- _ =>
+      apply Perp_tagged_Perp in H; apply Perp_perm in H; spliter
+  | H : Perp_in_tagged ?X ?A ?B ?C ?D |- _ =>
+      apply Perp_in_tagged_Perp_in in H; apply Perp_in_perm in H; spliter
+  | H : Per_tagged ?A ?B ?C           |- _ =>
+      apply Per_tagged_Per in H; apply Per_perm in H; spliter
+  | H : Mid_tagged ?A ?B ?C           |- _ =>
+      apply Mid_tagged_Mid in H; apply Mid_perm in H; spliter
+  | H : NCol_tagged ?A ?B ?C          |- _ =>
+      apply NCol_tagged_NCol in H; apply NCol_perm in H; spliter
+  | H : Col_tagged ?A ?B ?C           |- _ =>
+      apply Col_tagged_Col in H; apply Col_perm in H; spliter
+  | H : Bet_tagged ?A ?B ?C           |- _ =>
+      apply Bet_tagged_Bet in H; apply Bet_perm in H; spliter
+  | H : Cong_tagged ?A ?B ?C ?D       |- _ =>
+      apply Cong_tagged_Cong in H; apply Cong_perm in H; spliter
+  | H : Diff_tagged ?A ?B             |- _ =>
+      apply Diff_tagged_Diff in H; apply Diff_perm in H; spliter
+  end.
 
-Ltac permutation_intro_in_hyps := clean_reap_hyps; clean_trivial_hyps; tag_hyps; permutation_intro_in_hyps_aux.
+Ltac permutation_intro_in_hyps :=
+  clean_reap_hyps; clean_trivial_hyps; tag_hyps; permutation_intro_in_hyps_aux.
 
-Ltac exist_hyp_perm_col4 A B C D := first [exist_hyp_perm_col A B C|exist_hyp_perm_col A B D
-                                      |exist_hyp_perm_col A C D|exist_hyp_perm_col B C D].
+Ltac exist_hyp_perm_col4 A B C D :=
+  first [exist_hyp_perm_col A B C|exist_hyp_perm_col A B D
+        |exist_hyp_perm_col A C D|exist_hyp_perm_col B C D].
 
-Ltac not_exist_hyp_perm_col4 A B C D := first [not_exist_hyp_perm_col A B C|not_exist_hyp_perm_col A B D
-                                           |not_exist_hyp_perm_col A C D|not_exist_hyp_perm_col B C D].
+Ltac not_exist_hyp_perm_col4 A B C D :=
+  first [not_exist_hyp_perm_col A B C|not_exist_hyp_perm_col A B D
+        |not_exist_hyp_perm_col A C D|not_exist_hyp_perm_col B C D].
 
 Ltac assert_cols_aux :=
 repeat
- match goal with
-      | H:Par ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_col4 X1 X2 X3 X4;exist_hyp_perm_col4 X1 X2 X3 X4;
-     assert (Col X1 X2 X3 /\ Col X1 X2 X4 /\ Col X1 X3 X4 /\ Col X2 X3 X4)
-     by (solve [apply col2_par__col4 with X1; Col|apply col2_par__col4 with X2; Col|
-                apply col2_par__col4 with X1; Col|apply col2_par__col4 with X1; Col]); spliter
- end.
+  match goal with
+  | H : parallel ?X1 ?X2 ?X3 ?X4 |- _ =>
+      not_exist_hyp_perm_col4 X1 X2 X3 X4; exist_hyp_perm_col4 X1 X2 X3 X4;
+      assert (collinear X1 X2 X3 /\ collinear X1 X2 X4 /\
+              collinear X1 X3 X4 /\ collinear X2 X3 X4)
+        by (solve [apply col2_par__col4 with X1; Col
+                  |apply col2_par__col4 with X2; Col
+                  |apply col2_par__col4 with X1; Col
+                  |apply col2_par__col4 with X1; Col]); spliter
+  end.
 
 Ltac assert_cols_perm := assert_cols; assert_cols_aux; clean_reap_hyps.
 
-Ltac not_exist_hyp_perm_cong A B C D := not_exist_hyp (Cong A B C D); not_exist_hyp (Cong A B D C);
-                                        not_exist_hyp (Cong B A C D); not_exist_hyp (Cong B A D C);
-                                        not_exist_hyp (Cong C D A B); not_exist_hyp (Cong C D B A);
-                                        not_exist_hyp (Cong D C A B); not_exist_hyp (Cong D C B A).
+Ltac not_exist_hyp_perm_cong A B C D :=
+  not_exist_hyp (congruent A B C D); not_exist_hyp (congruent A B D C);
+  not_exist_hyp (congruent B A C D); not_exist_hyp (congruent B A D C);
+  not_exist_hyp (congruent C D A B); not_exist_hyp (congruent C D B A);
+  not_exist_hyp (congruent D C A B); not_exist_hyp (congruent D C B A).
 
 Ltac assert_congs_1 :=
 repeat
- match goal with
-      | H:Midpoint ?X1 ?X2 ?X3 |- _ =>
+  match goal with
+  | H : midpoint ?X1 ?X2 ?X3             |- _ =>
       let h := fresh in
       not_exist_hyp_perm_cong X1 X2 X1 X3;
       assert (h := midpoint_cong X2 X1 X3 H)
-
-      | H:Parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
+  | H : parallelogram ?X1 ?X2 ?X3 ?X4    |- _ =>
       let h := fresh in
       not_exist_hyp_perm_cong X1 X2 X3 X4;
       assert (h := plg_cong_1 X1 X2 X3 X4 H)
-
-      | H:Parallelogram_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
+  | H : parallelogramNdg ?X1 ?X2 ?X3 ?X4 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_cong X1 X2 X3 X4;
       assert (h := plgs_cong_1 X1 X2 X3 X4 H)
-
-      | H:Parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
+  | H : parallelogram ?X1 ?X2 ?X3 ?X4    |- _ =>
       let h := fresh in
       not_exist_hyp_perm_cong X1 X4 X2 X3;
       assert (h := plg_cong_2 X1 X2 X3 X4 H)
-
-      | H:Parallelogram_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
+  | H : parallelogramNdg ?X1 ?X2 ?X3 ?X4 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_cong X1 X4 X2 X3;
       assert (h := plgs_cong_2 X1 X2 X3 X4 H)
@@ -2093,87 +831,112 @@ repeat
 
 Ltac assert_congs_2 :=
 repeat
- match goal with
-      | H1:Midpoint ?M1 ?A1 ?B1, H2:Midpoint ?M2 ?A2 ?B2, H3:Cong ?A1 ?B1 ?A2 ?B2 |- _ =>
-      first [ not_exist_hyp_perm_cong A1 M1 A2 M2 | not_exist_hyp_perm_cong B1 M1 B2 M2 ];
-      let h1 := fresh in assert (h1 := cong_cong_half_1 A1 M1 B1 A2 M2 B2 H1 H2 H3);
-      let h2 := fresh in assert (h2 := cong_cong_half_2 A1 M1 B1 A2 M2 B2 H1 H2 H3)
+  match goal with
+  | H1 : midpoint ?M1 ?A1 ?B1,
+    H2 : midpoint ?M2 ?A2 ?B2,
+    H3 : congruent ?A1 ?B1 ?A2 ?B2 |- _ =>
+      first [not_exist_hyp_perm_cong A1 M1 A2 M2
+            |not_exist_hyp_perm_cong B1 M1 B2 M2];
+      let h1 := fresh in
+      assert (h1 := cong_cong_half_1 A1 M1 B1 A2 M2 B2 H1 H2 H3);
+      let h2 := fresh in
+      assert (h2 := cong_cong_half_2 A1 M1 B1 A2 M2 B2 H1 H2 H3)
   end.
 
-Ltac assert_congs_perm := assert_congs_1; permutation_intro_in_hyps; assert_congs_2; clean_reap_hyps.
+Ltac assert_congs_perm :=
+  assert_congs_1; permutation_intro_in_hyps; assert_congs_2; clean_reap_hyps.
 
-Ltac not_exist_hyp_perm_para A B C D := not_exist_hyp (Parallelogram A B C D); not_exist_hyp (Parallelogram B C D A);
-                                        not_exist_hyp (Parallelogram C D A B); not_exist_hyp (Parallelogram D A B C);
-                                        not_exist_hyp (Parallelogram A D C B); not_exist_hyp (Parallelogram D C B A);
-                                        not_exist_hyp (Parallelogram C B A D); not_exist_hyp (Parallelogram B A D C).
+Ltac not_exist_hyp_perm_para A B C D :=
+  not_exist_hyp (parallelogram A B C D); not_exist_hyp (parallelogram B C D A);
+  not_exist_hyp (parallelogram C D A B); not_exist_hyp (parallelogram D A B C);
+  not_exist_hyp (parallelogram A D C B); not_exist_hyp (parallelogram D C B A);
+  not_exist_hyp (parallelogram C B A D); not_exist_hyp (parallelogram B A D C).
 
-Ltac not_exist_hyp_perm_para_s A B C D := not_exist_hyp (Parallelogram_strict A B C D);
-                                          not_exist_hyp (Parallelogram_strict B C D A);
-                                          not_exist_hyp (Parallelogram_strict C D A B);
-                                          not_exist_hyp (Parallelogram_strict D A B C);
-                                          not_exist_hyp (Parallelogram_strict A D C B);
-                                          not_exist_hyp (Parallelogram_strict D C B A);
-                                          not_exist_hyp (Parallelogram_strict C B A D);
-                                          not_exist_hyp (Parallelogram_strict B A D C).
+Ltac not_exist_hyp_perm_para_s A B C D :=
+  not_exist_hyp (parallelogramNdg A B C D);
+  not_exist_hyp (parallelogramNdg B C D A);
+  not_exist_hyp (parallelogramNdg C D A B);
+  not_exist_hyp (parallelogramNdg D A B C);
+  not_exist_hyp (parallelogramNdg A D C B);
+  not_exist_hyp (parallelogramNdg D C B A);
+  not_exist_hyp (parallelogramNdg C B A D);
+  not_exist_hyp (parallelogramNdg B A D C).
 
 Ltac assert_paras_aux :=
 repeat
  match goal with
-      | H:Parallelogram_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
-      let h := fresh in
-      not_exist_hyp_perm_para X1 X2 X3 X4;
-      assert (h := Parallelogram_strict_Parallelogram X1 X2 X3 X4 H)
-
-      | H:Plg ?X1 ?X2 ?X3 ?X4 |- _ =>
-      let h := fresh in
-      not_exist_hyp_perm_para X1 X2 X3 X4;
-      assert (h := plg_to_parallelogram X1 X2 X3 X4 H)
-
-      | H:(~ Col ?X1 ?X2 ?X3), H2:Par ?X1 ?X2 ?X3 ?X4, H3:Par ?X1 ?X4 ?X2 ?X3 |- _ =>
-      let h := fresh in
-      not_exist_hyp_perm_para_s X1 X2 X3 X4;
-      assert (h := parallel_2_plg X1 X2 X3 X4 H H2 H3)
+      | H : parallelogramNdg ?X1 ?X2 ?X3 ?X4 |- _ =>
+          let h := fresh in
+          not_exist_hyp_perm_para X1 X2 X3 X4;
+          assert (h := plgs__plg X1 X2 X3 X4 H)
+      | H1 : ~ collinear ?X1 ?X2 ?X3, H2 : parallel ?X1 ?X2 ?X3 ?X4,
+        H3 : parallel ?X1 ?X4 ?X2 ?X3        |- _ =>
+           let h := fresh in
+           not_exist_hyp_perm_para_s X1 X2 X3 X4;
+           assert (h := parallel_2_plg X1 X2 X3 X4 H1 H2 H3)
   end.
 
-Ltac assert_paras_perm := permutation_intro_in_hyps; assert_paras_aux; clean_reap_hyps.
+Ltac assert_paras_perm :=
+  permutation_intro_in_hyps; assert_paras_aux; clean_reap_hyps.
 
-Ltac not_exist_hyp_perm_npara A B C D := not_exist_hyp (~Parallelogram A B C D); not_exist_hyp (~Parallelogram B C D A);
-                                         not_exist_hyp (~Parallelogram C D A B); not_exist_hyp (~Parallelogram D A B C);
-                                         not_exist_hyp (~Parallelogram A D C B); not_exist_hyp (~Parallelogram D C B A);
-                                         not_exist_hyp (~Parallelogram C B A D); not_exist_hyp (~Parallelogram B A D C).
+Ltac not_exist_hyp_perm_npara A B C D :=
+  not_exist_hyp (~ parallelogram A B C D);
+  not_exist_hyp (~ parallelogram B C D A);
+  not_exist_hyp (~ parallelogram C D A B);
+  not_exist_hyp (~ parallelogram D A B C);
+  not_exist_hyp (~ parallelogram A D C B);
+  not_exist_hyp (~ parallelogram D C B A);
+  not_exist_hyp (~ parallelogram C B A D);
+  not_exist_hyp (~ parallelogram B A D C).
 
 Ltac assert_nparas :=
  repeat
  match goal with
-      | H:(?X1<>?X2), H2:Parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
-      first [ not_exist_hyp_perm_npara X1 X2 X4 X3 | not_exist_hyp_perm_npara X2 X1 X3 X4 ];
+      | H : (?X1 <> ?X2), H2 : parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
+      first [not_exist_hyp_perm_npara X1 X2 X4 X3
+            |not_exist_hyp_perm_npara X2 X1 X3 X4];
       let h1 := fresh in assert (h1 := plg_not_comm_1 X1 X2 X3 X4 H H2);
-      let h2 := fresh in assert (h := plg_not_comm_2 X1 X2 X3 X4 H H2)
+      let h2 := fresh in assert (h2 := plg_not_comm_2 X1 X2 X3 X4 H H2)
   end.
 
-Ltac assert_nparas_perm := permutation_intro_in_hyps; assert_nparas; clean_reap_hyps.
+Ltac assert_nparas_perm :=
+  permutation_intro_in_hyps; assert_nparas; clean_reap_hyps.
 
 Ltac diag_plg_intersection M A B C D H :=
- let T := fresh in assert(T:= plg_mid A B C D H);
- ex_and T M.
-
-Tactic Notation "Name" ident(M) "the" "intersection" "of" "the" "diagonals" "(" ident(A) ident(C) ")" "and" "(" ident(B) ident(D) ")" "of" "the" "parallelogram" ident(H) :=
- diag_plg_intersection M A B C D H.
+  let T := fresh in assert(T:= plg_mid A B C D H);
+  ex_and T M.
 
 Ltac assert_diffs_new_quad :=
   match goal with
-  | H : Inter ?A ?B ?C ?D ?X             |- _ => let T := fresh in
-                                                 not_exist_hyp2 A B C D;
-                                                 assert (T := inter_distincts A B C D X H);
-                                                 decompose [and] T; clear T
-  | H : Parallelogram_strict ?A ?B ?C ?D |- _ => let T := fresh in
-                                                 not_exist_hyp6 A B B C C D D A A C B D;
-                                                 assert (T := plgs_diff A B C D H);
-                                                 decompose [and] T; clear T
+  | H : Inter ?A ?B ?C ?D ?X         |- _ =>
+      let T := fresh in
+      not_exist_hyp2 A B C D;
+      assert (T := inter_distincts A B C D X H);
+      decompose [and] T; clear T
+  | H : parallelogramNdg ?A ?B ?C ?D |- _ =>
+      let T := fresh in
+      not_exist_hyp6 A B B C C D D A A C B D;
+      assert (T := plgs_diff A B C D H);
+      decompose [and] T; clear T
+  | H : rectangle ?A ?B ?C ?D        |- _ =>
+      let T := fresh in
+      not_exist_hyp6 A B A C A D B C B D C D;
+      assert (T := rectangle_diffs A B C D H);
+      decompose [and] T; clear T
+  | H : square ?A ?B ?C ?D           |- _ =>
+      let T := fresh in
+      not_exist_hyp6 A B A C A D B C B D C D;
+      assert (T := rectangle_diffs A B C D (proj1 H));
+      decompose [and] T; clear T
+  | H : rhombus ?A ?B ?C ?D          |- _ =>
+      let T := fresh in
+      not_exist_hyp2 A B B C;
+      assert (T := rhombus_neq A B C D H);
+      decompose [and] T; clear T
   end.
 
 Ltac assert_diffs_step_quad :=
-  first [assert_diffs_step_ch12|assert_diffs_new_suma|assert_diffs_new_quad].
+  first [assert_diffs_step_ch12|assert_diffs_new_quad].
 
 Ltac assert_diffs :=
   try (assert_diffs_step_quad; clean_reap_hyps;
@@ -2181,19 +944,18 @@ Ltac assert_diffs :=
 
 Ltac ColR :=
  let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
+ let col := constr:(collinear) in
    treat_equalities; assert_cols; Col; assert_diffs; Col_refl tpoint col.
 
 Ltac CongR :=
  let tpoint := constr:(Tpoint) in
- let cong := constr:(Cong) in
+ let cong := constr:(congruent) in
    treat_equalities; assert_congs_1; Cong; Cong_refl tpoint cong.
 
-Ltac show_distinct X Y := assert (X<>Y);[intro;treat_equalities|idtac].
+Ltac show_distinct X Y := assert (X <> Y);[intro;treat_equalities|idtac].
 
 Ltac show_distinct'' X Y :=
- assert (X<>Y);
- [intro;treat_equalities; solve [finish]|idtac].
+  assert (X <> Y); [intro;treat_equalities; solve [finish]|idtac].
 
 Ltac assert_all_diffs_by_contradiction :=
 assert_diffs;repeat match goal with
@@ -2211,2292 +973,1106 @@ Hint Resolve plg_cong_1 plg_cong_2 plgs_cong_1 plgs_cong_2 : cong.
 
 Section Quadrilateral_inter_dec_2.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
+(* Unused in GeoCoq. *)
 Lemma parallelogram_strict_midpoint : forall A B C D I,
-  Parallelogram_strict A B C D ->
-  Col I A C ->
-  Col I B D ->
-  Midpoint I A C /\ Midpoint I B D.
+  parallelogramNdg A B C D -> collinear I A C -> collinear I B D ->
+  midpoint I A C /\ midpoint I B D.
 Proof.
-intros.
-assert (T:=Parallelogram_strict_Parallelogram A B C D H).
-assert (HpF := plg_mid A B C D T).
-elim HpF; intros I' HI;spliter;clear HpF.
-assert (H01 : Col A C I).
- Col.
-assert (H02 : Col D B I).
- Col.
-assert (H03 : ~Col A D C).
- apply parallelogram_strict_not_col_3 in H.
- Col.
-unfold Parallelogram_strict in H.
-decompose [and] H.
-(* trouver unicité intersection *)
-assert (H8 := two_sides_not_col A C B D H4).
-assert (MDB:D<>B).
- assert (Col A I' C).
-  assert (H9 := midpoint_bet A I' C H2).
-  assert (H10 := bet_col A I' C H9).
-  assumption.
- assert (H11 : ~ Col A C D).
-  Col.
- assert (H12 := l7_2 I' B D H3).
- assert (H13 : Col A C I').
-  Col.
- apply (midpoint_distinct A C I' D B H11 H13 H12).
-assert (H11 : Col D B I').
- assert (H14 := midpoint_bet B I' D H3).
- assert (H15 := bet_col B I' D H14).
- Col.
-assert (H12 : Col A C I').
- assert (H14 := midpoint_bet A I' C H2).
- assert (H15 := bet_col A I' C H14).
- Col.
-apply not_col_permutation_5 in H03.
-assert (H13 := l6_21 A C D B I I' H03 MDB H01 H12 H02 H11).
-split.
- rewrite H13;assumption.
- subst;assumption.
+intros A B C D I HPlgs HCol1 HCol2.
+destruct (plgs_mid A B C D HPlgs) as [I' [HI1 HI2]].
+assert (HNCol := parallelogram_strict_not_col_3 A B C D HPlgs).
+destruct (plgs_diff A B C D HPlgs) as [_ [_ [_ [_ [_ [_ HBD]]]]]].
+assert (HCol3 : collinear A C I') by (apply midpoint_col in HI1; Col).
+assert (HCol4 : collinear D B I') by (apply midpoint_col in HI2; Col).
+assert (HII' : I = I') by (apply (l6_21 A C D B); Col).
+subst; split; assumption.
 Qed.
 
-Lemma rmb_perp :
- forall A B C D,
-  A <> C -> B <> D ->
-  Rhombus A B C D ->
-  Perp A C B D.
+Lemma rmb_perp : forall A B C D,
+  A <> C -> B <> D -> rhombus A B C D -> perpendicular A C B D.
 Proof.
-intros.
-assert(HH:= H1).
-unfold Rhombus in HH.
-spliter.
-apply plg_to_parallelogram in H2.
-apply plg_mid in H2.
-ex_and H2 M.
-assert(HH:= H1).
-eapply (rmb_per _ _ _ _ M) in HH.
-apply per_perp_in in HH.
-
-apply perp_in_perp_bis in HH.
-induction HH.
-apply perp_not_eq_1 in H5.
-tauto.
-unfold Midpoint in *.
-spliter.
-eapply perp_col.
-assumption.
-apply perp_sym.
-apply perp_left_comm.
-eapply perp_col.
-auto.
-apply perp_left_comm.
-apply perp_sym.
-apply H5.
-apply bet_col in H4.
-Col.
-apply bet_col in H2.
-Col.
-intro.
-subst M.
-apply is_midpoint_id in H2.
-contradiction.
-intro.
-subst M.
-apply l7_2 in H4.
-apply is_midpoint_id in H4.
-subst D.
-tauto.
-assumption.
+intros A B C D HAC HBD HRmb.
+assert (Hdup := HRmb); destruct Hdup as [[_ [M [HM1 HM2]]] _].
+assert (HPer := rmb_per A B C D M HM1 HRmb).
+assert (HAM : A <> M) by (intro; treat_equalities; auto).
+assert (HDM : D <> M) by (intro; treat_equalities; auto).
+apply (perp_col4 A M M D); [auto|auto|Col| | |Col|apply per_perp; auto];
+[apply midpoint_col in HM1|apply midpoint_col in HM2]; Col.
 Qed.
 
-Lemma rect_permut : forall A B C D, Rectangle A B C D -> Rectangle B C D A.
+Lemma rect_permut : forall A B C D, rectangle A B C D -> rectangle B C D A.
 Proof.
-intros.
-unfold Rectangle in *.
-spliter.
-split.
-apply plg_to_parallelogram in H.
-apply plg_permut in H.
-apply parallelogram_to_plg in H.
-assumption.
-Cong.
+intros A B C D HRect.
+destruct (rectangle_diffs A B C D HRect) as [HAB [HAC [HAD [HBC [HBD HCD]]]]].
+destruct HRect as [HPlg [HCong _]].
+split; [apply plg_permut; assumption|split; [Cong|split; assumption]].
 Qed.
 
-Lemma rect_comm2 : forall A B C D, Rectangle A B C D -> Rectangle B A D C.
+Lemma rect_comm2 : forall A B C D, rectangle A B C D -> rectangle B A D C.
 Proof.
-intros.
-unfold Rectangle in *.
-spliter.
-apply plg_to_parallelogram in H.
-
-apply plg_comm2 in H.
-split.
-apply parallelogram_to_plg.
-assumption.
-Cong.
+intros A B C D HRect.
+destruct (rectangle_diffs A B C D HRect) as [HAB [HAC [HAD [HBC [HBD HCD]]]]].
+destruct HRect as [HPlg [HCong _]].
+split; [apply plg_comm2; assumption|split; [Cong|split; auto]].
 Qed.
 
-Lemma rect_per1 : forall A B C D, Rectangle A B C D -> Per B A D.
+Lemma rect_per1 : forall A B C D, rectangle A B C D -> rightAngle B A D.
 Proof.
-intros.
-unfold Rectangle in H.
-spliter.
-
-assert(HH:= midpoint_existence A B).
-ex_and HH P.
-assert(HH:= midpoint_existence C D).
-ex_and HH Q.
-assert(HH:=H).
-unfold Plg in HH.
-spliter.
-ex_and H4 M.
-apply plg_to_parallelogram in H.
-induction H.
-
-assert(HH:=half_plgs A B C D P Q M H H1 H2 H4).
-spliter.
-assert(Per A P Q).
-eapply (per_col _  _ M).
-intro.
-subst M.
-apply is_midpoint_id in H7.
-subst Q.
-apply cong_identity in H8.
-subst D.
-assert(B = C).
-eapply symmetric_point_uniqueness.
-apply l7_2.
-apply H5.
-Midpoint.
-subst C.
-unfold Parallelogram_strict in H.
-spliter.
-unfold TS in H.
-spliter.
-apply H9.
-Col.
-apply l8_2.
-unfold Per.
-exists B.
-split.
-assumption.
-eapply (cong_cong_half_1 _ M _ _ M) in H0.
-Cong.
-assumption.
-assumption.
-unfold Midpoint in H7.
-spliter.
-apply bet_col.
-assumption.
-
-assert(A <> B).
-intro.
-subst B.
-apply l7_3 in H1.
-subst P.
-unfold Parallelogram_strict in H.
-spliter.
-unfold TS in H.
-spliter.
-apply H.
-Col.
-
-assert(A <> P).
-intro.
-subst P.
-apply is_midpoint_id in H1.
-contradiction.
-
-apply perp_in_per.
-apply perp_in_comm.
-apply perp_perp_in.
-
-apply perp_sym.
-apply perp_left_comm.
-eapply cop_par_perp__perp.
-apply H6.
-apply per_perp_in in H9.
-apply perp_in_perp_bis in H9.
-induction H9.
-apply perp_not_eq_1 in H9.
-tauto.
-apply perp_sym.
-eapply perp_col.
-assumption.
-apply H9.
-unfold Midpoint in H1.
-spliter.
-apply bet_col.
-assumption.
-assumption.
-
-apply par_neq1 in H6.
-assumption.
-Cop.
-unfold Parallelogram_flat in H.
-spliter.
-
-assert(A = B /\ C = D \/ A = D /\ C = B).
-apply(midpoint_cong_uniqueness A C B D M).
-Col.
-split; assumption.
-assumption.
-induction H10.
-spliter.
-subst B.
-apply l8_2.
-apply l8_5.
-spliter.
-subst D.
-apply l8_5.
+intros A B C D HRect.
+apply rectangle_plg_cong in HRect; [destruct HRect as [HPlg HCong]|..].
+assert (Hdup := HPlg); destruct Hdup as [_ [M [HM1 HM2]]].
+destruct (plg_cases A B C D HPlg) as [HPlgs|HPlgf].
+- destruct (midpoint_existence A B) as [P HP].
+  destruct (midpoint_existence C D) as [Q HQ].
+  destruct (half_plgs A B C D P Q M HPlgs HP HQ HM1) as [HPar [HMid _]].
+  destruct (plgs_not_col A B C D HPlgs) as [HNCol1 [_ [_ HNCol4]]].
+  assert (HCong' : congruent M A M B)
+    by (apply cong_commutativity, (cong_cong_half_1 A M C B M D); assumption).
+  assert (HPM : P <> M).
+    {
+    intro; subst P.
+    assert (HBC : B = C)
+      by (apply (symmetric_point_uniqueness A M); assumption).
+    subst; apply HNCol1; Col.
+    }
+  assert (HAP : A <> P) by (intro; treat_equalities; Col).
+  assert (HPerp : perpendicular P Q A B).
+    {
+    apply (perp_col4 P M A P);
+    [intro; treat_equalities; auto|intro; subst; Col|Col| |Col|Col|].
+    - apply midpoint_col in HMid; Col.
+    - apply perp_comm, per_perp; [auto|auto|exists B; split; assumption].
+    }
+  apply perp_per_2, perp_sym, (cop_par_perp__perp P Q A D A B);
+  [Par|assumption|Cop].
+- apply plgf_char in HPlgf; [destruct HPlgf as [HCol1 [HCol2 _]]|..].
+  destruct (midpoint_cong_uniqueness A C B D M) as [[HAB _]|[HAD _]];
+  [Col|split; assumption|assumption|subst B|subst D]; Perp.
 Qed.
 
-Lemma rect_per2 : forall A B C D, Rectangle A B C D -> Per A B C.
+Lemma rect_per2 : forall A B C D, rectangle A B C D -> rightAngle A B C.
 Proof.
-intros.
-apply rect_comm2 in H.
-eapply rect_per1.
-apply H.
+intros A B C D HRect; apply (rect_per1 B A D C), rect_comm2, HRect.
 Qed.
 
-Lemma rect_per3 : forall A B C D, Rectangle A B C D -> Per B C D.
+Lemma rect_per3 : forall A B C D, rectangle A B C D -> rightAngle B C D.
 Proof.
-intros.
-apply rect_permut in H.
-apply rect_comm2 in H.
-eapply rect_per1.
-apply H.
+intros A B C D HRect; apply (rect_per1 C B A D), rect_comm2, rect_permut, HRect.
 Qed.
 
-Lemma rect_per4 : forall A B C D, Rectangle A B C D -> Per A D C.
+Lemma rect_per4 : forall A B C D, rectangle A B C D -> rightAngle A D C.
 Proof.
-intros.
-apply rect_comm2 in H.
-eapply rect_per2.
-apply rect_permut.
-apply H.
+intros A B C D HRect.
+apply (rect_per1 D A B C), rect_permut, rect_permut, rect_permut, HRect.
 Qed.
 
-Lemma plg_per_rect1 : forall A B C D, Plg A B C D -> Per D A B -> Rectangle A B C D.
+Lemma rect_distincts : forall A B C D,
+  rectangle A B C D ->
+  A <> B /\ B <> C /\ C <> D /\ D <> A /\ A <> C /\ B <> D.
 Proof.
-intros.
-
-assert(HH:= midpoint_existence A B).
-ex_and HH P.
-assert(HH:= midpoint_existence C D).
-ex_and HH Q.
-assert(HH:=H).
-unfold Plg in HH.
-spliter.
-ex_and H4 M.
-apply plg_to_parallelogram in H.
-induction H.
-
-assert(HH:=half_plgs A B C D P Q M H H1 H2 H4).
-spliter.
-
-assert(A <> D /\ P <> Q).
-apply par_distincts in H6.
-spliter.
-split; assumption.
-spliter.
-
-assert(A <> B).
-intro.
-subst B.
-unfold Parallelogram_strict in H.
-spliter.
-unfold TS in H.
-spliter.
-apply H.
-Col.
-assert(A <> P).
-intro.
-subst P.
-apply is_midpoint_id in H1.
-contradiction.
-
-assert(Perp P Q A B).
-apply (cop_par_perp__perp A D P Q A B).
-Par.
-apply per_perp_in in H0.
-apply perp_in_comm in H0.
-apply perp_in_perp_bis in H0.
-induction H0.
-apply perp_right_comm.
-assumption.
-apply perp_not_eq_1 in H0.
-tauto.
-auto.
-assumption.
-Cop.
-
-assert(Perp P M A B).
-eapply perp_col.
-intro.
-subst M.
-apply is_midpoint_id in H7.
-contradiction.
-apply H13.
-unfold Midpoint in H7.
-spliter.
-apply bet_col in H7.
-Col.
-
-assert(Perp A P P M).
-eapply perp_col.
-assumption.
-apply perp_sym.
-apply H14.
-unfold Midpoint in H1.
-spliter.
-apply bet_col in H1.
-Col.
-
-assert(Per A P M).
-apply perp_comm in H15.
-apply perp_perp_in in H15.
-apply perp_in_comm in H15.
-apply perp_in_per in H15.
-assumption.
-
-unfold Rectangle.
-split.
-apply parallelogram_to_plg .
-left.
-assumption.
-
-apply l8_2 in H16.
-unfold Per in H16.
-ex_and H16 B'.
-assert(B = B').
-eapply symmetric_point_uniqueness.
-apply H1.
-assumption.
-subst B'.
-
-unfold Midpoint in H4.
-spliter.
-unfold Midpoint in H5.
-spliter.
-eapply l2_11.
-apply H4.
-apply H5.
-Cong.
-apply cong_transitivity with A M; Cong.
-apply cong_transitivity with B M; Cong.
-
-unfold Rectangle.
-split.
-apply parallelogram_to_plg.
-right.
-assumption.
-
-unfold Parallelogram_flat in H.
-spliter.
-
-assert(D = A \/ B = A).
-apply (l8_9 D A B).
-assumption.
-Col.
-induction H10.
-subst D.
-apply cong_symmetry in H8.
-apply cong_identity in H8.
-subst C.
-Cong.
-subst B.
-apply cong_symmetry in H7.
-apply cong_identity in H7.
-subst D.
-Cong.
+intros A B C D HR.
+destruct (rectangle_diffs A B C D HR) as [HAB [HAC [HAD [HBC [HBD HCD]]]]].
+repeat split; auto.
 Qed.
 
-Lemma plg_per_rect2 : forall A B C D, Plg A B C D -> Per C B A -> Rectangle A B C D.
+Lemma rect_perm : forall A B C D,
+  rectangle A B C D ->
+  rectangle A B C D /\ rectangle B C D A /\
+  rectangle C D A B /\ rectangle D A B C /\
+  rectangle A D C B /\ rectangle D C B A /\
+  rectangle C B A D /\ rectangle B A D C.
 Proof.
-intros.
-apply rect_comm2.
-apply plg_per_rect1.
-apply parallelogram_to_plg.
-apply plg_to_parallelogram in H.
-apply plg_comm2.
-assumption.
-assumption.
+intros A B C D HR.
+split; [assumption|].
+split; [apply rect_permut; assumption|].
+split; [apply rect_permut, rect_permut; assumption|].
+split; [apply rect_permut, rect_permut, rect_permut; assumption|].
+split; [apply rect_comm2, rect_permut, rect_permut, rect_permut; assumption|].
+split; [apply rect_comm2, rect_permut, rect_permut; assumption|].
+split; [apply rect_comm2, rect_permut; assumption|].
+apply rect_comm2; assumption.
 Qed.
 
-Lemma plg_per_rect3 : forall A B C D, Plg A B C D -> Per A D C -> Rectangle A B C D.
+Lemma plg_per_rect1_aux : forall A B C D,
+  parallelogram A B C D -> rightAngle D A B ->
+  parallelogram A B C D /\ congruent A C B D.
 Proof.
-intros.
-apply rect_permut.
-apply plg_per_rect1.
-apply parallelogram_to_plg.
-apply plg_to_parallelogram in H.
-apply plg_permut.
-apply plg_sym.
-assumption.
-apply l8_2.
-assumption.
+intros A B C D HPlg HPer.
+split; [assumption|].
+assert (Hdup := HPlg); destruct Hdup as [_ [M [HM1 HM2]]].
+destruct (plg_cases A B C D HPlg) as [HPlgs|HPlgf].
+- destruct (midpoint_existence A B) as [P HP].
+  destruct (midpoint_existence C D) as [Q HQ].
+  destruct (half_plgs A B C D P Q M HPlgs HP HQ HM1) as [HPar [HMid _]].
+  destruct (plgs_not_col A B C D HPlgs) as [HNCol1 [_ [HNCol3 HNCol4]]].
+  assert (HPM : P <> M).
+    {
+    intro; subst P.
+    assert (HBC : B = C)
+      by (apply (symmetric_point_uniqueness A M); assumption).
+    subst; apply HNCol1; Col.
+    }
+  assert (HAP : A <> P) by (intro; treat_equalities; Col).
+  assert (HPerp : perpendicular P Q A B)
+    by (assert_diffs; apply (cop_par_perp__perp A D P Q A B); [Par|Perp|Cop]).
+  assert (HPer' : rightAngle M P A).
+    {
+    apply perp_per_2, (perp_col4 P Q A B);
+    [auto|auto|Col| |Col|Col|assumption].
+    apply midpoint_col in HMid; Col.
+    }
+  destruct HPer' as [B' [HB' HCong]].
+  assert (HBB' : B = B')
+    by (apply (symmetric_point_uniqueness A P); assumption).
+  subst B'.
+  apply (l2_11 A M C B M D); [apply HM1|apply HM2|Cong|].
+  apply cong_transitivity with M A; [Cong|].
+  apply cong_transitivity with M B; Cong.
+- apply plgf_char in HPlgf;
+  [destruct HPlgf as [HCol1 [HCol2 [HCong1 [HCong2 _]]]]|..].
+  destruct (l8_9 D A B) as [|]; [assumption|Col|..]; treat_equalities; Cong.
 Qed.
 
-Lemma plg_per_rect4 : forall A B C D, Plg A B C D -> Per B C D -> Rectangle A B C D.
+Lemma plg_per_rect1 : forall A B C D,
+  parallelogramNdg A B C D -> rightAngle D A B -> rectangle A B C D.
 Proof.
-intros.
-apply rect_comm2.
-apply plg_per_rect3.
-apply parallelogram_to_plg.
-apply plg_to_parallelogram in H.
-apply plg_comm2.
-assumption.
-assumption.
+intros A B C D HPlgs HPer.
+destruct (plgs_diff A B C D HPlgs) as [_ [HAB [HBC _]]].
+destruct (plg_per_rect1_aux A B C D) as [HPlg HCong];
+[apply plgs__plg; assumption|assumption|].
+apply plg_cong_rectangle; assumption.
 Qed.
 
-Lemma plg_per_rect : forall A B C D, Plg A B C D -> (Per D A B \/ Per C B A \/ Per A D C \/ Per B C D) -> Rectangle A B C D.
+Lemma plg_per_rect2 : forall A B C D,
+  parallelogramNdg A B C D -> rightAngle C B A -> rectangle A B C D.
 Proof.
-intros.
-induction H0.
-apply plg_per_rect1; assumption.
-induction H0.
-apply plg_per_rect2; assumption.
-induction H0.
-apply plg_per_rect3; assumption.
-apply plg_per_rect4; assumption.
+intros A B C D HPlgs HPer.
+apply rect_comm2, plg_per_rect1; [apply plgs_comm2|]; assumption.
 Qed.
 
-Lemma rect_per : forall A B C D, Rectangle A B C D -> Per B A D /\ Per A B C /\ Per B C D /\ Per A D C.
+Lemma plg_per_rect3 : forall A B C D,
+  parallelogramNdg A B C D -> rightAngle A D C -> rectangle A B C D.
 Proof.
-intros.
-repeat split.
-apply (rect_per1 A B C D); assumption.
-apply (rect_per2 A B C D); assumption.
-apply (rect_per3 A B C D); assumption.
-apply (rect_per4 A B C D); assumption.
+intros A B C D HPlgs HPer.
+apply rect_permut, plg_per_rect1;
+[apply plgs_permut, plgs_sym; assumption|apply l8_2; assumption].
 Qed.
 
-Lemma plgf_rect_id : forall A B C D, Parallelogram_flat A B C D -> Rectangle A B C D -> A = D /\ B = C \/ A = B /\ D = C.
+Lemma plg_per_rect4 : forall A B C D,
+  parallelogramNdg A B C D -> rightAngle B C D -> rectangle A B C D.
 Proof.
-intros.
-unfold Parallelogram_flat in H.
-spliter.
-assert(Per B A D /\ Per A B C /\ Per B C D /\ Per A D C).
-
-apply rect_per.
-assumption.
-spliter.
-
-assert(HH:=l8_9 A B C H6 H).
-induction HH.
-right.
-subst B.
-apply cong_symmetry in H2.
-apply cong_identity in H2.
-subst D.
-split; reflexivity.
-left.
-subst B.
-apply cong_identity in H3.
-subst D.
-split; reflexivity.
+intros A B C D HPlgs HPer.
+apply rect_comm2, plg_per_rect3; [apply plgs_comm2|]; assumption.
 Qed.
 
-Lemma cop_perp3__perp :
- forall A B C D,
-  Coplanar A B C D ->
-  Perp A B B C ->
-  Perp B C C D ->
-  Perp C D D A ->
-  Perp D A A B.
+Lemma plg_per_rect : forall A B C D,
+  parallelogramNdg A B C D ->
+  (rightAngle D A B \/ rightAngle C B A \/
+   rightAngle A D C \/ rightAngle B C D) ->
+  rectangle A B C D.
 Proof.
-intros.
-assert (Par A B C D)
- by (apply (l12_9 A B C D B C); Perp; Cop).
-assert (Perp A B D A)
- by (apply (cop_par_perp__perp C D A B D A); Perp; Par; Cop).
-auto using perp_sym, perp_left_comm.
+intros A B C D HPlgs [HPer|[HPer|[HPer|HPer]]];
+[apply plg_per_rect1|apply plg_per_rect2|apply plg_per_rect3
+|apply plg_per_rect4]; assumption.
 Qed.
 
-Lemma cop_perp3__rect :
- forall A B C D,
-  Coplanar A B C D ->
-  Perp A B B C ->
-  Perp B C C D ->
-  Perp C D D A ->
-  Rectangle A B C D.
+Lemma rect_per : forall A B C D,
+  rectangle A B C D ->
+  rightAngle B A D /\ rightAngle A B C /\
+  rightAngle B C D /\ rightAngle A D C.
 Proof.
-intros.
-assert (~ Col A B C)
- by (assert_diffs; apply per_not_col; Perp).
-assert (Par A B C D)
- by (apply (l12_9 A B C D B C); Perp; Cop).
-assert (Perp D A A B)
- by (eapply cop_perp3__perp;eauto).
-assert (Par A D B C)
- by (apply (l12_9 A D B C A B); Perp; Cop).
-assert (Parallelogram_strict A B C D)
- by (apply (parallel_2_plg); auto).
-apply plg_per_rect1.
-apply parallelogram_to_plg.
-apply Parallelogram_strict_Parallelogram.
-assumption.
-Perp.
+intros A B C D HRect; repeat split;
+[apply (rect_per1 A B C D)|apply (rect_per2 A B C D)
+|apply (rect_per3 A B C D)|apply (rect_per4 A B C D)]; assumption.
 Qed.
 
-Lemma conga_to_par_os : forall A B C D P , Bet A D P -> OS A D B C -> CongA B A P C D P
-                                           -> Par A B C D.
+(* Unused in GeoCoq. *)
+Lemma plgf_rect_id : forall A B C D,
+  parallelogramFlat A B C D -> rectangle A B C D ->
+  A = D /\ B = C \/ A = B /\ D = C.
+Proof.
+intros A B C D HPlgf HRect.
+apply plgf_char in HPlgf;
+[destruct HPlgf as [HCol1 [HCol2 [HCong1 [HCong2 _]]]]|..].
+destruct (l8_9 A B C) as [|]; [apply (rect_per2 A B C D HRect)|Col|..];
+treat_equalities; auto.
+Qed.
+
+Lemma cop_perp3__perp : forall A B C D,
+  Coplanar A B C D -> perpendicular A B B C -> perpendicular B C C D ->
+  perpendicular C D D A ->
+  perpendicular D A A B.
+Proof.
+intros A B C D HCop HPerp1 HPerp2 HPerp3.
+assert (HPar : parallel A B C D) by (apply (l12_9 A B C D B C); Perp; Cop).
+apply perp_sym, (cop_par_perp__perp C D A B D A); [Par|Perp|Cop].
+Qed.
+
+Lemma cop_perp3__rect : forall A B C D,
+  Coplanar A B C D -> perpendicular A B B C -> perpendicular B C C D ->
+  perpendicular C D D A ->
+  rectangle A B C D.
+Proof.
+intros A B C D HCop HPerp1 HPerp2 HPerp3.
+assert (HNCol : ~ collinear A B C) by (assert_diffs; apply per_not_col; Perp).
+assert (HPar1 : parallel A B C D) by (apply (l12_9 A B C D B C); Perp; Cop).
+assert (HPerp4 : perpendicular D A A B)
+  by (apply cop_perp3__perp with C; assumption).
+assert (HPar2 : parallel A D B C) by (apply (l12_9 A D B C A B); Perp; Cop).
+apply plg_per_rect1; [apply parallel_2_plg; assumption|Perp].
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma conga_to_par_os : forall A B C D P,
+  betweenNonStrict A D P -> sameSide A D B C -> congruentAngles B A P C D P ->
+  parallel A B C D.
 Proof.
 intros A B C D P HBet HOS HCongA.
-assert_diffs.
-apply par_right_comm, l12_22_b with P; trivial.
-  apply l6_6, bet_out; Between.
-apply invert_one_side, col_one_side with D; Col.
+apply par_right_comm, l12_22_b with P;
+[assert_diffs; apply l6_6, bet_out; Between| |assumption].
+apply invert_one_side, col_one_side with D;
+[Col|assert_diffs; auto|assumption].
 Qed.
 
-Lemma plg_par : forall A B C D, A <> B -> B <> C -> Parallelogram A B C D -> Par A B C D /\ Par A D B C.
+Lemma plg_par : forall A B C D,
+  A <> B -> B <> C -> parallelogram A B C D ->
+  parallel A B C D /\ parallel A D B C.
 Proof.
-intros.
-assert(HH:= H1).
-apply plg_mid in HH.
-ex_and HH M.
-
-assert(HH:=l12_17 A B C D M H H2 H3).
-apply l7_2 in H2.
-assert(HH1:=l12_17 B C D A M H0 H3 H2).
-split.
-assumption.
-apply par_symmetry.
-Par.
+intros A B C D HAB HBC [_ [M [HM1 HM2]]].
+split; [apply (l12_17 A B C D M); assumption|].
+assert (HPar := l12_17 B C D A M HBC HM2 (l7_2 M A C HM1)); Par.
 Qed.
 
-Lemma plg_par_1 : forall A B C D, A <> B -> B <> C -> Parallelogram A B C D -> Par A B C D.
+Lemma plg_par_1 : forall A B C D,
+  A <> B -> B <> C -> parallelogram A B C D -> parallel A B C D.
 Proof.
-intros.
-assert (HPar := plg_par A B C D H H0 H1); spliter; assumption.
+intros A B C D HAB HBC HPlg.
+destruct (plg_par A B C D HAB HBC HPlg) as [HPar _]; exact HPar.
 Qed.
 
-Lemma plg_par_2 : forall A B C D, A <> B -> B <> C -> Parallelogram A B C D -> Par A D B C.
+Lemma plg_par_2 : forall A B C D,
+  A <> B -> B <> C -> parallelogram A B C D -> parallel A D B C.
 Proof.
-intros.
-assert (HPar := plg_par A B C D H H0 H1); spliter; assumption.
+intros A B C D HAB HBC HPlg.
+destruct (plg_par A B C D HAB HBC HPlg) as [_ HPar]; exact HPar.
 Qed.
 
-Lemma plgs_pars_1: forall A B C D : Tpoint, Parallelogram_strict A B C D -> Par_strict A B C D.
+Lemma plgs_pars_2 : forall A B C D,
+  parallelogramNdg A B C D -> parallelNonReflexive A D B C.
 Proof.
-intros.
-assert (HPar := plgs_par_strict A B C D H); spliter; assumption.
-Qed.
-
-Lemma plgs_pars_2: forall A B C D : Tpoint, Parallelogram_strict A B C D -> Par_strict A D B C.
-Proof.
-intros.
-assert (HPar := plgs_par_strict A B C D H); spliter; assumption.
+intros A B C D HPlgs.
+destruct (plgs_par_strict A B C D HPlgs) as [_ HPars]; exact HPars.
 Qed.
 
 End Quadrilateral_inter_dec_2.
 
-Ltac not_exist_hyp_perm_par A B C D := not_exist_hyp (Par A B C D); not_exist_hyp (Par A B D C);
-                                       not_exist_hyp (Par B A C D); not_exist_hyp (Par B A D C);
-                                       not_exist_hyp (Par C D A B); not_exist_hyp (Par C D B A);
-                                       not_exist_hyp (Par D C A B); not_exist_hyp (Par D C B A).
+Ltac not_exist_hyp_perm_par A B C D :=
+  not_exist_hyp (parallel A B C D);
+  not_exist_hyp (parallel A B D C);
+  not_exist_hyp (parallel B A C D);
+  not_exist_hyp (parallel B A D C);
+  not_exist_hyp (parallel C D A B);
+  not_exist_hyp (parallel C D B A);
+  not_exist_hyp (parallel D C A B);
+  not_exist_hyp (parallel D C B A).
 
-Ltac not_exist_hyp_perm_pars A B C D := not_exist_hyp (Par_strict A B C D); not_exist_hyp (Par_strict A B D C);
-                                        not_exist_hyp (Par_strict B A C D); not_exist_hyp (Par_strict B A D C);
-                                        not_exist_hyp (Par_strict C D A B); not_exist_hyp (Par_strict C D B A);
-                                        not_exist_hyp (Par_strict D C A B); not_exist_hyp (Par_strict D C B A).
+Ltac not_exist_hyp_perm_pars A B C D :=
+  not_exist_hyp (parallelNonReflexive A B C D);
+  not_exist_hyp (parallelNonReflexive A B D C);
+  not_exist_hyp (parallelNonReflexive B A C D);
+  not_exist_hyp (parallelNonReflexive B A D C);
+  not_exist_hyp (parallelNonReflexive C D A B);
+  not_exist_hyp (parallelNonReflexive C D B A);
+  not_exist_hyp (parallelNonReflexive D C A B);
+  not_exist_hyp (parallelNonReflexive D C B A).
 
 Ltac assert_pars_1 :=
  repeat
  match goal with
-      | H:Par_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
+      | H:parallelNonReflexive ?X1 ?X2 ?X3 ?X4 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_par X1 X2 X3 X4;
       assert (h := par_strict_par X1 X2 X3 X4 H)
 
-      | H:Par ?X1 ?X2 ?X3 ?X4, H2:Col ?X1 ?X2 ?X5, H3:(~Col ?X3 ?X4 ?X5) |- _ =>
+      | H : parallel ?X1 ?X2 ?X3 ?X4, H2 : collinear ?X1 ?X2 ?X5,
+        H3 : ~ collinear ?X3 ?X4 ?X5 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_pars X1 X2 X3 X4;
       assert (h := par_not_col_strict X1 X2 X3 X4 X5 H H2 H3)
 
-      | H: ?X1 <> ?X2, H2:?X2 <> ?X3, H3:Parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
+      | H: ?X1 <> ?X2, H2:?X2 <> ?X3, H3:parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_par X1 X2 X3 X4;
       assert (h := plg_par_1 X1 X2 X3 X4 H H2 H3)
 
-      | H:Parallelogram_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
+      | H:parallelogramNdg ?X1 ?X2 ?X3 ?X4 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_pars X1 X2 X3 X4;
-      assert (h := plgs_pars_1 X1 X2 X3 X4 H)
+      assert (h := plgs__pars X1 X2 X3 X4 H)
 
-      | H: ?X1 <> ?X2, H2:?X2 <> ?X3, H3:Parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
+      | H: ?X1 <> ?X2, H2:?X2 <> ?X3, H3:parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_par X1 X4 X2 X3;
       assert (h := plg_par_2 X1 X2 X3 X4 H H2 H3)
 
-      | H:Parallelogram_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
+      | H:parallelogramNdg ?X1 ?X2 ?X3 ?X4 |- _ =>
       let h := fresh in
       not_exist_hyp_perm_pars X1 X4 X2 X3;
       assert (h := plgs_pars_2 X1 X2 X3 X4 H)
   end.
 
-Ltac assert_pars_perm := permutation_intro_in_hyps; assert_pars_1; clean_reap_hyps.
+Ltac assert_pars_perm :=
+  permutation_intro_in_hyps; assert_pars_1; clean_reap_hyps.
 
 #[global]
-Hint Resolve plg_par_1 plg_par_2 plgs_pars_1 plgs_pars_2 : par.
+Hint Resolve plg_par_1 plg_par_2 plgs__pars plgs_pars_2 : par.
 
 Section Quadrilateral_inter_dec_3.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Lemma par_cong_cong : forall A B C D, Par A B C D -> Cong A B C D -> Cong A C B D \/ Cong A D B C.
-Proof.
-intros A B C D HP1 HC1.
-elim (eq_dec_points A B); intro HAB; [treat_equalities; Cong|].
-elim (eq_dec_points A D); intro HAD; [left|].
-- treat_equalities.
-  assert (HE1 : B = C \/ Midpoint A B C) by (apply l7_20; Cong; Col).
-  destruct HP1 as [HF|HE2]; [exfalso; apply HF; exists B; Col|].
-  destruct HE2 as [_ [HCA _]].
-  destruct HE1 as [|HMid]; [treat_equalities; Cong|].
-  unfold Midpoint in *; spliter; Cong.
-- destruct (par_cong_mid A B C D HP1 HC1) as [M HM].
-  destruct HM as [[HMid1 HMid2]|[HMid1 HMid2]]; [right|].
-  + destruct (mid_par_cong A B C D M HAB HAD HMid1 HMid2) as [_ [HC2 _]]; Cong.
-  + elim (eq_dec_points A C); intro HAC; [treat_equalities; Cong|].
-    destruct (mid_par_cong A B D C M HAB HAC HMid1 HMid2) as [_ [HC2 _]]; Cong.
-Qed.
-
-Lemma col_cong_cong : forall A B C D, Col A B C -> Col A B D -> Cong A B C D -> Cong A C B D \/ Cong A D B C.
-Proof.
-intros.
-
-induction(eq_dec_points A B).
-subst B.
-apply cong_symmetry in H1.
-apply cong_identity in H1.
-subst D.
-left.
-Cong.
-
-induction(eq_dec_points C D).
-subst D.
-apply cong_identity in H1.
-subst B.
-right.
-Cong.
-
-apply par_cong_cong.
-right.
-repeat split; ColR.
-assumption.
-Qed.
-
-Lemma par_cong_cop :
-  forall A B C D, Par A B C D -> Cong A B C D -> Coplanar A B C D.
-Proof.
-intros.
-destruct (par_cong_mid A B C D) as [M HM]; trivial.
-exists M; right.
-destruct HM as [[]|[]]; [left|right]; split; Col.
-Qed.
-
-Lemma par_cong_plg :
-  forall A B C D, Par A B C D -> Cong A B C D -> Plg A B C D \/ Plg A B D C.
+Lemma par_cong_cong : forall A B C D,
+  parallel A B C D -> congruent A B C D ->
+  congruent A C B D \/ congruent A D B C.
 Proof.
 intros A B C D HPar HCong.
-destruct (par_cong_mid A B C D) as [M HM]; trivial.
-elim HM; clear HM; intro HM; destruct HM as [HMid1 HMid2].
+destruct (eq_dec_points A B) as [|HAB]; [treat_equalities; Cong|].
+destruct (eq_dec_points A D) as [|HAD]; [left|].
+- treat_equalities.
+  assert (HCases : B = C \/ midpoint A B C) by (apply l7_20; Cong; Col).
+  destruct HPar as [HPars|[_ [HCA _]]]; [exfalso; apply HPars; exists B; Col|].
+  destruct HCases as [|[_ HCong']]; [treat_equalities|]; Cong.
+- destruct (par_cong_mid A B C D HPar HCong) as [M [[HM1 HM2]|[HM1 HM2]]];
+  [right|].
+  + destruct (mid_par_cong A B C D M HAB HAD HM1 HM2) as [_ [HCong' _]]; Cong.
+  + destruct (eq_dec_points A C) as [|HAC]; [treat_equalities; Cong|].
+    destruct (mid_par_cong A B D C M HAB HAC HM1 HM2) as [_ [HCong' _]]; Cong.
+Qed.
 
+(* Unused in GeoCoq. *)
+Lemma col_cong_cong : forall A B C D,
+  collinear A B C -> collinear A B D -> congruent A B C D ->
+  congruent A C B D \/ congruent A D B C.
+Proof.
+intros A B C D HCol1 HCol2 HCong.
+destruct (eq_dec_points A B) as [|HAB]; [treat_equalities; left; Cong|].
+destruct (eq_dec_points C D) as [|HCD];
+[subst; exfalso; apply HAB, (cong_identity A B D HCong)|].
+apply par_cong_cong; [right; repeat split; ColR|assumption].
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma par_cong_cop : forall A B C D,
+  parallel A B C D -> congruent A B C D -> Coplanar A B C D.
+Proof.
+intros A B C D HPar HCong.
+destruct (par_cong_mid A B C D HPar HCong) as [M [[HM1 HM2]|[HM1 HM2]]];
+exists M; right; [left|right]; split; Col.
+Qed.
+
+Lemma par_cong_plg : forall A B C D,
+  parallel A B C D -> congruent A B C D ->
+  parallelogram A B C D \/ parallelogram A B D C.
+Proof.
+intros A B C D HPar HCong.
+destruct (par_distinct A B C D HPar) as [HAB HCD].
+destruct (par_cong_mid A B C D HPar HCong) as [M [[HM1 HM2]|[HM1 HM2]]].
+- left; apply mid_plg with M; [|assumption..].
+  destruct (eq_dec_points A C) as [|HAC]; [right|left; assumption].
+  intro; treat_equalities; auto.
+- right; apply mid_plg with M; [|assumption..].
+  destruct (eq_dec_points A D) as [|HAD]; [right|left; assumption].
+  intro; treat_equalities; auto.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma par_cong3_rect : forall A B C D,
+  parallelNonReflexive A B C D -> congruent A B C D -> congruent A D B C ->
+  congruent A C B D ->
+  rectangle A B C D \/ rectangle A B D C.
+Proof.
+intros A B C D HPars HCong1 HCong2 HCong3.
+destruct (par_strict_distinct A B C D HPars)
+  as [HAB [HAC [HAD [HBC [HBD HCD]]]]].
+destruct (par_strict_cong_mid1 A B C D HPars HCong1)
+  as [[_ [M [HM1 HM2]]]|[_ [M [HM1 HM2]]]];
+[left|right]; apply plg_cong_rectangle; auto; apply mid_plg with M; auto.
+Qed.
+
+Lemma pars_par_pars : forall A B C D,
+  parallelNonReflexive A B C D -> parallel A D B C ->
+  parallelNonReflexive A D B C.
+Proof.
+intros A B C D HPars [HPars'|[_ [_ [HCol _]]]]; [assumption|exfalso].
+apply HPars; exists C; split; Col.
+Qed.
+
+Lemma pars_par_plg : forall A B C D,
+  parallelNonReflexive A B C D -> parallel A D B C -> parallelogram A B C D.
+Proof.
+intros A B C D HPars HPar.
+apply par_2_plg; [apply par_strict_not_col_1 with D|left|]; assumption.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma not_par_pars_not_cong : forall O A B A' B',
+  onRay O A B -> onRay O A' B' -> parallelNonReflexive A A' B B' ->
+  ~ congruent A A' B B'.
+Proof.
+intros O A B A' B' HOut1 HOut2 HPars HCong.
+assert (HCol1 := out_col O A B HOut1).
+assert (HCol2 := out_col O A' B' HOut2).
+assert (HNCol : ~ collinear O A A').
   {
-  left; split; [|exists M; split; assumption].
-  destruct (eq_dec_points A C); [|left; assumption].
-  apply par_distinct in HPar.
-  right; intro; treat_equalities; apply HPar; reflexivity.
+  intro HCol; apply HPars; exists O; split; [Col|].
+  assert_diffs; ColR.
   }
-
+assert (HOS : sameSide A B A' B').
   {
-  right; split; [|exists M; split; assumption].
-  destruct (eq_dec_points A D); [|left; assumption].
-  apply par_distinct in HPar.
-  right; intro; treat_equalities; apply HPar; reflexivity.
+  apply (out_one_side_1 A B A' B' O); [|Col|assumption].
+  intro; assert_diffs; apply HNCol; ColR.
   }
+destruct (os_cong_par_cong_par A A' B B' HOS HCong)
+  as [_ [HPars'|[_ [_ [HCol _]]]]];
+[left; assumption|apply HPars'; exists O; split; Col|].
+apply HNCol; assert_diffs; ColR.
 Qed.
 
-Lemma par_cong_plg_2 :
-  forall A B C D,
-  Par A B C D ->
-  Cong A B C D ->
-  Parallelogram A B C D \/ Parallelogram A B D C.
+Lemma plg_uniqueness : forall A B C D D',
+  parallelogram A B C D -> parallelogram A B C D' -> D = D'.
 Proof.
-intros.
-assert (HElim : Plg A B C D \/ Plg A B D C)
-  by (apply par_cong_plg; assumption).
-elim HElim; intro.
-
-  left; apply plg_to_parallelogram; assumption.
-
-  right; apply plg_to_parallelogram; assumption.
+intros A B C D D' [_ [M [HM1 HM2]]] [_ [M' [HM1' HM2']]].
+assert (HMM' : M = M') by (apply (l7_17 A C); assumption).
+subst M'; apply (symmetric_point_uniqueness B M); assumption.
 Qed.
 
-Lemma par_cong3_rect : forall A B C D, A <> C \/ B <> D -> Par A B C D -> Cong A B C D -> Cong A D B C -> Cong A C B D -> Rectangle A B C D \/ Rectangle A B D C.
+Lemma plgs_trans_trivial : forall A B C D B',
+  parallelogramNdg A B C D -> parallelogramNdg C D A B' ->
+  parallelogram A B B' A.
 Proof.
-intros.
-unfold Par in H0.
-induction H0.
-
-assert(HH:=par_strict_cong_mid1 A B C D H0 H1).
-
-induction HH.
-spliter.
-left.
-unfold Rectangle.
-split; auto.
-unfold Plg.
-split; auto.
-spliter.
-ex_and H5 M.
-
-right.
-unfold Rectangle.
-split; auto.
-unfold Plg.
-split; auto.
-
-left.
-intro.
-subst D.
-unfold Par_strict in H0.
-spliter.
-apply H7.
-exists A.
-split; Col.
-exists M.
-split; auto.
-
-spliter.
-left.
-unfold Rectangle.
-split; auto.
-
-apply parallelogram_to_plg.
-unfold Parallelogram.
-right.
-unfold Parallelogram_flat.
-
-induction(eq_dec_points C D).
-subst D.
-apply cong_identity in H1.
-subst B.
-repeat split; Col; Cong.
-repeat split; Col; Cong; ColR.
+intros A B C D B' HPlgs1 HPlgs2.
+assert (HBB' : B = B')
+  by (apply (plg_uniqueness C D A); apply plgs__plg;
+      [apply plgs_permut, plgs_permut|]; assumption).
+subst B'; apply plg_trivial.
+destruct (plgs_diff A B C D HPlgs1) as [_ [HAB _]]; assumption.
 Qed.
 
-Lemma pars_par_pars : forall A B C D, Par_strict A B C D -> Par A D B C -> Par_strict A D B C.
+Lemma par_strict_trans : forall A B C D E F,
+  parallelNonReflexive A B C D -> parallelNonReflexive C D E F ->
+  parallel A B E F.
 Proof.
-intros.
-induction H0.
-assumption.
-spliter.
-repeat split; Cop.
-intro.
-ex_and H4 X.
-unfold Par_strict in H.
-spliter.
-apply H6.
-exists C.
-split; Col.
+intros A B C D E F HPars1 HPars2.
+apply par_trans with C D; left; assumption.
 Qed.
 
-Lemma pars_par_plg : forall A B C D, Par_strict A B C D -> Par A D B C -> Plg A B C D.
+Lemma plgs_pseudo_trans : forall A B C D E F,
+  parallelogramNdg A B C D -> parallelogramNdg C D E F ->
+  parallelogram A B F E.
 Proof.
-intros.
-assert(Par_strict A D B C).
-apply pars_par_pars; auto.
-
-assert(Par A B C D).
-left.
-assumption.
-
-assert(A <> B /\ C <> D /\ A <> D /\ B <> C).
-apply par_distinct in H0.
-apply par_distinct in H2.
-spliter.
-auto.
-spliter.
-
-assert(A <> C).
-intro.
-subst C.
-unfold Par_strict in H.
-spliter.
-apply H7.
-exists A.
-split; Col.
-
-assert(B <> D).
-intro.
-subst D.
-unfold Par_strict in H.
-spliter.
-apply H8.
-exists B.
-split; Col.
-
-unfold Plg.
-split.
-
-left.
-assumption.
-
-assert(HH:=midpoint_existence A C).
-ex_and HH M.
-exists M.
-split.
-assumption.
-prolong B M D' B M.
-assert(Midpoint M B D').
-unfold Midpoint.
-split; auto.
-Cong.
-assert(Plg A B C D').
-unfold Plg.
-repeat split.
-induction H.
-left.
-
-assumption.
-
-exists M.
-split; auto.
-
-assert(Parallelogram A B C D').
-apply plg_to_parallelogram.
-assumption.
-assert(HH:=plg_par A B C D' H3 H6 H14).
-spliter.
-
-assert(~Col C A B).
-intro.
-unfold Par_strict in H.
-spliter.
-apply H18.
-exists C.
-split; Col.
-
-assert(Col C C D /\ Col D' C D).
-
-apply (parallel_uniqueness A B C D C D' C H2).
-Col.
-assumption.
-Col.
-spliter.
-
-assert(A <> D').
-intro.
-subst D'.
-unfold Par_strict in H1.
-spliter.
-apply H20.
-exists C.
-split; Col.
-
-assert(HH:=mid_par_cong A B C D' M H3 H20 H9 H12).
-spliter.
-
-assert(Col A A D /\ Col D' A D).
-apply (parallel_uniqueness B C A D A D' A).
-
-Par.
-Col.
-apply par_left_comm.
-Par.
-Col.
-spliter.
-
-assert(D = D').
-
-eapply (l6_21 A D C D D D'); Col.
-intro.
-unfold Par_strict in H.
-spliter.
-apply H28.
-exists A.
-split; Col.
-subst D'.
-assumption.
+intros A B C D E F HPlgs1 HPlgs2.
+destruct (eq_dec_points A E) as [|HAE];
+[subst E; apply (plgs_trans_trivial A B C D); assumption|].
+destruct (plgs_par_strict A B C D HPlgs1) as [HPars1 HPars1'].
+destruct (plgs_par_strict C D E F HPlgs2) as [HPars2 HPars2'].
+destruct (plgs_cong A B C D HPlgs1) as [HCong1 HCong1'].
+destruct (plgs_cong C D E F HPlgs2) as [HCong2 HCong2'].
+assert (HNCol1 : ~ collinear A C D)
+  by (intro; apply HPars1; exists A; split; Col).
+assert (HNCol2 : ~ collinear E C D)
+  by (intro; apply HPars2; exists E; split; Col).
+assert (HPar : parallel A B E F)
+  by (apply par_trans with C D; left; assumption).
+destruct (cop_dec C D A E) as [HCop|HNCop].
+- destruct (segment_construction D C D C) as [D' [HBet HCong3]].
+  assert (HCD' : C <> D') by (intro; treat_equalities; apply HNCol1; Col).
+  assert (HCongA1 : congruentAngles A D D' B C D')
+    by (apply par_preserves_conga_os; [Par|assumption..|apply l12_6; Par]).
+  assert (HCongA2 : congruentAngles E D D' F C D')
+    by (apply par_preserves_conga_os; [Par|assumption..|apply l12_6; Par]).
+  assert (HCongA : congruentAngles A D E B C F).
+    {
+    destruct (cop__one_or_two_sides C D A E HCop HNCol1 HNCol2)
+      as [HTS|HOS].
+    - assert (HTS' : oppositeSides C D B F)
+        by (apply l9_8_2 with A; [|apply l12_6; Par];
+            apply l9_2, l9_8_2 with E; [Side|apply l12_6; Par]).
+      apply (l11_22a A D E D' B C F D').
+      split; [apply col_two_sides with C; [Col|intro; treat_equalities; Col
+                                          |Side]|].
+      split; [apply col_two_sides with D; Col|split; [assumption|CongA]].
+    - apply (l11_22b A D E D' B C F D').
+      split; [apply col_one_side with C; [Col|intro; treat_equalities; Col
+                                         |Side]|].
+      split; [|split; [assumption|CongA]].
+      apply col_one_side with D; [Col|auto|].
+      apply one_side_transitivity with A;
+      [apply one_side_symmetry, l12_6; Par|].
+      apply one_side_transitivity with E; [assumption|apply l12_6; assumption].
+    }
+  assert (HCong : congruent A E B F)
+    by (apply (cong2_conga_cong A D E B C F); Cong).
+  destruct (col_dec A B F) as [HCol|HNCol].
+  + destruct HPar as [HPars|[_ [HEF [HCol3 HCol4]]]];
+    [exfalso; apply HPars; exists F; split; Col|].
+    apply plgf__plg, plgf_char; repeat split;
+    [Col|ColR|apply cong_transitivity with C D; Cong|Cong|].
+    destruct (eq_dec_points A F) as [|HAF]; [right|left; assumption].
+    intro; subst F E.
+    destruct (plgs_not_comm A B C D HPlgs1) as [_ HN].
+    apply HN, plgs_permut, plgs_permut, HPlgs2.
+  + destruct (cong3_par2_par A D E B C F) as [HPar'|[HN|HN]];
+    [assumption|repeat split; Cong|Par|Par| |exfalso; apply HN; Par..].
+    apply par_2_plg; [Col|Par|Par].
+- destruct (par_cong_plg A B E F HPar) as [HPlg|];
+  [apply cong_transitivity with C D; Cong| |assumption].
+  exfalso.
+  assert (HOS : sameSide A E B F).
+    {
+    apply (cop3_osp__os A D E); Cop.
+    assert (HNCol3 : ~ collinear D A B)
+      by (intro; apply HPars1; exists D; split; Col).
+    apply osp_transitivity with C.
+    - apply cop2_os__osp with A D; [|Cop..|apply l12_6; Par].
+      intro; apply HNCop, coplanar_perm_12, coplanar_trans_1 with B; Col; Cop.
+    - apply cop2_os__osp with D E; [|Cop..|apply l12_6; Par].
+      intro; apply HNCop, coplanar_perm_12, coplanar_trans_1 with C; Col; Cop.
+    }
+  apply (l9_9 A E B F); [|assumption].
+  destruct HPlg as [_ [M [HM1 HM2]]].
+  repeat split; [apply one_side_not_col123 in HOS; Col
+                |apply one_side_not_col124 in HOS; Col|].
+  exists M; split; [Col|Between].
 Qed.
 
-Lemma not_par_pars_not_cong : forall O A B A' B', Out O A B -> Out O A' B' -> Par_strict A A' B B' -> ~Cong A A' B B'.
+Lemma plgf_plgs_trans : forall A B C D E F,
+  A <> B -> parallelogramFlat A B C D -> parallelogramNdg C D E F ->
+  parallelogramNdg A B F E.
 Proof.
-intros.
-intro.
-
-assert(A <> B).
-intro.
-subst B.
-unfold Par_strict in H1.
-spliter.
-apply H3.
-exists A.
-split; Col.
-
-assert(A' <> B').
-intro.
-subst B'.
-unfold Par_strict in H1.
-spliter.
-apply H4.
-exists A'.
-split; Col.
-
-assert(O <> A).
-unfold Out in H.
-spliter.
-auto.
-
-assert(O <> A').
-unfold Out in H0.
-spliter.
-auto.
-
-assert(~Col O A A').
-intro.
-apply out_col in H.
-apply out_col in H0.
-assert(Col O B A').
-ColR.
-unfold Par_strict in H1.
-spliter.
-apply H9.
-exists O.
-split.
-assumption.
-ColR.
-
-assert(OS A B A' B').
-
-apply(out_one_side_1 _ _  _ _ O).
-intro.
-apply H7.
-apply out_col in H.
-apply out_col in H0.
-ColR.
-apply out_col in H.
-Col.
-assumption.
-
-assert(Par A A' B B').
-left.
-assumption.
-
-assert(HH:=os_cong_par_cong_par A A' B B' H8 H2 H9).
-spliter.
-unfold Par in H11.
-induction H11.
-unfold Par_strict in H11.
-spliter.
-apply H12.
-exists O.
-split.
-apply out_col in H.
-assumption.
-apply out_col in H0.
-assumption.
-spliter.
-apply H7.
-apply out_col in H.
-apply out_col in H0.
-ColR.
+intros A B C D E F HAB HPlgf HPlgs.
+destruct (plgs_par_strict C D E F HPlgs) as [HPars _].
+destruct (plgs_cong C D E F HPlgs) as [HCong _].
+pose proof HPlgf as HPlgf'.
+apply plgf_char in HPlgf'; [destruct HPlgf' as [HCol1 [HCol2 [HCong' _]]]|..].
+assert (HCD : C <> D) by (apply par_strict_distinct in HPars; tauto).
+assert (HPars' : parallelNonReflexive A B E F).
+  {
+  apply par_strict_symmetry.
+  apply (par_strict_col2_par_strict E F C D); Par; ColR.
+  }
+assert (HCong'' : congruent A B E F)
+  by (apply cong_transitivity with C D; assumption).
+assert (HNCol1 := par_strict_not_col_1 A B E F HPars').
+assert (HNCol2 := par_strict_not_col_3 A B E F HPars').
+assert (HNCol3 := par_strict_not_col_4 A B E F HPars').
+destruct (cop__one_or_two_sides A E B F) as [HTS|HOS];
+[apply pars__coplanar in HPars'; Cop|Col|Col| |].
+- exfalso.
+  destruct (par_cong_mid_ts A B E F HPars' HCong'' HTS) as [M [HM1 HM2]].
+  destruct (plg_cases A B D C) as [HPlgs'|HPlgf'];
+  [apply (plgs_pseudo_trans A B E F C D);
+   [apply mid_plgs with M|apply plgs_sym]; assumption| |].
+  + apply (col_not_plgs A B D C); Col.
+  + apply (proj1 (plgf_not_comm A B C D HAB HPlgf)); assumption.
+- destruct (par_cong_mid_os A B E F HPars' HCong'' HOS) as [M [HM1 HM2]].
+  apply mid_plgs with M; assumption.
 Qed.
 
-Lemma plg_uniqueness : forall A B C D D', Parallelogram A B C D -> Parallelogram A B C D' -> D = D'.
+Lemma plgf_plgf_plgf : forall A B C D E F,
+  A <> B -> parallelogramFlat A B C D -> parallelogramFlat C D E F ->
+  parallelogramFlat A B F E.
 Proof.
-intros.
-apply plg_mid in H.
-apply plg_mid in H0.
-ex_and H M.
-ex_and H0 M'.
-assert(M = M').
-eapply l7_17.
-apply H.
-assumption.
-subst M'.
-eapply symmetric_point_uniqueness.
-apply H1.
-assumption.
+intros A B C D E F HAB HPlgf1 HPlgf2.
+pose proof HPlgf1 as HPlgf1'.
+apply plgf_char in HPlgf1'; [destruct HPlgf1' as [HCol1 [HCol2 [HCong1 _]]]|..].
+pose proof HPlgf2 as HPlgf2'.
+apply plgf_char in HPlgf2'; [destruct HPlgf2' as [HCol3 [HCol4 [HCong2 _]]]|..].
+assert (HCD : C <> D)
+  by (intro; subst; apply HAB, (cong_identity A B D HCong1)).
+assert (HEF : E <> F) by (intro; treat_equalities; easy).
+destruct (plgs_existence C D HCD) as [D' [C' HPlgs]].
+assert (HPlgs1 : parallelogramNdg A B C' D')
+  by (apply (plgf_plgs_trans A B C D); assumption).
+assert (HPlgs2 : parallelogramNdg E F C' D')
+  by (apply (plgf_plgs_trans E F C D); [auto|apply plgf_sym|]; assumption).
+destruct (plg_cases A B F E) as [[_ HNCol]|]; [|exfalso|assumption].
+- apply (plgs_pseudo_trans A B C' D'); [|apply plgs_sym]; assumption.
+- apply HNCol; ColR.
 Qed.
 
-Lemma plgs_trans_trivial : forall A B C D B', Parallelogram_strict A B C D -> Parallelogram_strict C D A B' 
-                                             -> Parallelogram A B B' A.
+Lemma plg_pseudo_trans : forall A B C D E F,
+  parallelogram A B C D -> parallelogram C D E F ->
+  parallelogram A B F E \/ (A = B /\ C = D /\ E = F /\ A = E).
 Proof.
-intros.
-apply plgs_permut in H.
-apply plgs_permut in H.
-assert (B = B').
-eapply plg_uniqueness.
-left.
-apply H.
-left.
-assumption.
-subst B'.
-apply plg_trivial.
-apply plgs_diff in H.
-spliter.
-assumption.
+intros A B C D E F HPlg1 HPlg2.
+destruct (eq_dec_points A B) as [|HAB].
+- subst B.
+  destruct (plg_cases A A C D HPlg1) as [[_ HNCol]|HPlgf1];
+  [exfalso; apply HNCol; Col|].
+  destruct (plgf_trivial_neq A C D HPlgf1) as [HCD HAC]; subst D.
+  destruct (plg_cases C C E F HPlg2) as [[_ HNCol]|HPlgf2];
+  [exfalso; apply HNCol; Col|].
+  destruct (plgf_trivial_neq C E F HPlgf2) as [HEF HCE]; subst F.
+  destruct (eq_dec_points A E) as [|HAE];
+  [right; repeat split; auto|left; apply plg_trivial1, HAE].
+- assert (HCD : C <> D)
+    by (intro; subst; apply HAB, (cong_identity A B D);
+        apply (plg_cong_1 A B D D HPlg1)).
+  assert (HEF : E <> F)
+    by (intro; subst; apply HCD, (cong_identity C D F);
+        apply (plg_cong_1 C D F F HPlg2)).
+  left.
+  destruct (plg_cases A B C D HPlg1) as [HPlgs1|HPlgf1];
+  destruct (plg_cases C D E F HPlg2) as [HPlgs2|HPlgf2].
+  + apply (plgs_pseudo_trans A B C D); assumption.
+  + apply plgs__plg, plgs_sym, (plgf_plgs_trans F E D C B A); [auto| |].
+    * apply plgf_comm2, plgf_sym, HPlgf2.
+    * apply plgs_comm2, plgs_sym, HPlgs1.
+  + apply plgs__plg, (plgf_plgs_trans A B C D E F); assumption.
+  + apply plgf__plg, (plgf_plgf_plgf A B C D E F); assumption.
 Qed.
 
-Lemma par_strict_trans : forall A B C D E F, Par_strict A B C D -> Par_strict C D E F -> Par A B E F.
+(* Unused in GeoCoq. *)
+Lemma Square_Rhombus : forall A B C D, square A B C D -> rhombus A B C D.
 Proof.
-intros.
-eapply par_trans.
-left.
-apply H.
-left.
-assumption.
+intros A B C D HSq.
+split; [apply Square_Parallelogram, HSq|destruct HSq as [_ HCong]; exact HCong].
 Qed.
 
-Lemma plgs_pseudo_trans : forall A B C D E F, Parallelogram_strict A B C D -> Parallelogram_strict C D E F -> Parallelogram A B F E.
+(* Unused in GeoCoq. *)
+Lemma plgs_in_angle : forall A B C D,
+  parallelogramNdg A B C D -> insideAngle D A B C.
 Proof.
-intros.
-
-induction(eq_dec_points A E).
-subst E.
-eapply (plgs_trans_trivial A B C D); assumption.
-
-apply plgs_diff in H.
-apply plgs_diff in H0.
-spliter.
-
-clean_duplicated_hyps.
-
-prolong D C D' D C.
-
-assert(C <> D').
-intro.
-subst D'.
-apply cong_symmetry in H14.
-apply cong_identity in H14.
-subst D.
-tauto.
-
-assert(HH1:=plgs_par_strict A B C D H).
-assert(HH2:=plgs_par_strict C D E F H0).
-spliter.
-
-apply par_strict_symmetry in H18.
-
-assert(HH1:= l12_6 C D A B H18).
-assert(HH2:= l12_6 C D E F H16).
-
-
-assert(CongA A D D' B C D').
-apply par_preserves_conga_os.
-left.
-Par.
-assumption.
-assumption.
-apply invert_one_side.
-assumption.
-
-assert(CongA E D D' F C D').
-apply par_preserves_conga_os.
-left.
-Par.
-assumption.
-assumption.
-apply invert_one_side.
-assumption.
-
-assert(~ Col A C D).
-apply (par_strict_not_col_2 B).
-Par.
-
-assert(~ Col E C D).
-apply (par_strict_not_col_2 F).
-Par.
-
-induction (cop_dec C D A E).
-
-assert(HH:=cop__one_or_two_sides C D A E H24 H22 H23).
-
-assert(CongA A D E B C F).
-
-induction HH.
-
-assert(TS C D A F).
-apply l9_2.
-eapply l9_8_2.
-apply l9_2.
-apply H25.
-assumption.
-
-assert(TS C D B F).
-eapply l9_8_2.
-apply H26.
-assumption.
-
-apply(l11_22a A D E D' B C F D').
-split.
-eapply col_two_sides.
-apply bet_col.
-apply H2.
-intro.
-subst D'.
-apply between_identity in H2.
-subst D.
-tauto.
-apply invert_two_sides.
-assumption.
-split.
-eapply (col_two_sides _ D).
-apply bet_col in H2.
-Col.
-assumption.
-assumption.
-split.
-assumption.
-apply conga_comm.
-assumption.
-
-apply(l11_22b A D E D' B C F D').
-split.
-eapply col_one_side.
-apply bet_col.
-apply H2.
-intro.
-subst D'.
-apply between_identity in H2.
-subst D.
-tauto.
-apply invert_one_side.
-assumption.
-split.
-eapply (col_one_side _ D).
-apply bet_col in H2.
-Col.
-assumption.
-eapply one_side_transitivity.
-apply one_side_symmetry.
-apply HH1.
-apply one_side_symmetry.
-eapply one_side_transitivity.
-apply one_side_symmetry.
-apply HH2.
-apply one_side_symmetry.
-assumption.
-split.
-assumption.
-apply conga_comm.
-assumption.
-
-assert(HP0:=plgs_cong A B C D H).
-assert(HP1:=plgs_cong C D E F H0).
-spliter.
-apply cong_symmetry in H27.
-
-assert(HP:=cong2_conga_cong A D E B C F H25 H29 H27).
-(**************)
-
-assert(Par A B E F).
-eapply par_trans.
-apply par_symmetry.
-left.
-apply H18.
-left.
-assumption.
-
-induction(col_dec A E F).
-induction H30.
-apply False_ind.
-apply H30.
-exists A.
-split; Col.
-spliter.
-
-right.
-unfold Parallelogram_flat.
-repeat split; Cong.
-ColR.
-ColR.
-apply cong_transitivity with C D; Cong.
-
-induction(eq_dec_points A F).
-right.
-subst F.
-intro.
-subst E.
-
-apply cong_symmetry in H27.
-
-assert(HQ:=par_strict_cong_mid C A D B H17 H27).
-ex_and HQ M.
-induction H35.
-unfold Midpoint in *.
-spliter.
-
-apply H16.
-exists M.
-split; Col.
-unfold Midpoint in *.
-spliter.
-apply H19.
-exists M.
-split.
-ColR.
-ColR.
-left.
-assumption.
-
-assert(Par A E B F \/ ~ Par_strict D C A B \/ ~ Par_strict D C E F).
-
-eapply(cong3_par2_par ); auto.
-repeat split; Cong.
-apply par_comm.
-left.
-assumption.
-apply par_symmetry.
-left.
-assumption.
-
-induction H32.
-apply plg_to_parallelogram.
-apply pars_par_plg.
-
-assert(Par A B F E).
-eapply par_trans.
-apply par_symmetry.
-left.
-apply H18.
-apply par_right_comm.
-left.
-assumption.
-induction H33.
-assumption.
-spliter.
-apply False_ind.
-apply H31.
-Col.
-assumption.
-induction H32.
-apply False_ind.
-apply H32.
-apply par_strict_left_comm.
-assumption.
-apply False_ind.
-apply H32.
-apply par_strict_left_comm.
-assumption.
-
-destruct (par_cong_plg_2 A B E F); auto.
-apply par_trans with C D; Par.
-apply cong_transitivity with C D; apply plgs_cong_1; assumption.
-exfalso.
-
-assert (OS A E B F).
-apply (cop3_osp__os A D E); Cop.
-assert (~ Col D A B) by (apply (par_strict_not_col_2 C), H18).
-apply osp_transitivity with C.
-  apply cop2_os__osp with A D; [|Cop..|Side].
-  intro; apply H24, coplanar_perm_12, coplanar_trans_1 with B; Col; Cop.
-apply cop2_os__osp with D E; [|Cop..|Side].
-intro; apply H24, coplanar_perm_12, coplanar_trans_1 with C; Col; Cop.
-
-apply (l9_9 A E B F); [|assumption].
-repeat split.
-  apply one_side_not_col123 in H26; Col.
-  apply one_side_not_col124 in H26; Col.
-apply plg_mid in H25.
-destruct H25 as [M []].
-exists M; split; [Col|Between].
+intros A B C D HPlgs.
+destruct (plgs_diff A B C D HPlgs) as [_ [HAB [HBC [_ [_ [_ HBD]]]]]].
+assert (Hdup := HPlgs); destruct Hdup as [[_ [M [HM1 HM2]]] _].
+assert (HBM : B <> M) by (intro; treat_equalities; auto).
+repeat split; auto; exists M; split; [Between|right].
+repeat split; auto; left; Between.
 Qed.
 
-
-
-Lemma plgf_plgs_trans : forall A B C D E F, A <> B -> Parallelogram_flat A B C D -> Parallelogram_strict C D E F -> Parallelogram_strict A B F E.
+Lemma par_par_cong_cong_parallelogram : forall A B C D,
+  B <> D -> congruent A B C D -> congruent B C D A ->
+  parallel B C A D -> parallel A B C D ->
+  parallelogram A B C D.
 Proof.
-intros.
-
-induction(eq_dec_points A D).
-subst D.
-induction H0.
-spliter.
-apply cong_symmetry in H4.
-apply cong_identity in H4.
-spliter.
-subst C.
-apply plgs_comm2.
-assumption.
-
-induction(eq_dec_points B C).
-subst C.
-induction H0.
-spliter.
-apply cong_identity in H5.
-spliter.
-subst D.
-apply plgs_comm2.
-assumption.
-
-assert(HH:=plgs_par_strict C D E F H1).
-spliter.
-
-assert(HH:=plgs_cong C D E F H1).
-spliter.
-
-assert(HH2:= l12_6 C D E F H4).
-
-assert(HOS := HH2).
-induction HH2.
-spliter.
-
-unfold TS in H9.
-assert(~ Col F C D).
-spliter.
-assumption.
-spliter.
-unfold TS in H8.
-assert(~ Col E C D).
-spliter.
-assumption.
-spliter.
-
-assert(D <> E).
-intro.
-subst E.
-apply H13.
-Col.
-assert(HH0:=H0).
-
-induction HH0.
-spliter.
-
-prolong D C D' D C.
-
-assert(D <> D').
-intro.
-subst D'.
-apply between_identity in H22.
-subst D.
-Col.
-
-assert(C <> D').
-intro.
-subst D'.
-apply cong_symmetry in H23.
-apply cong_identity in H23.
-contradiction.
-
-
-assert(CongA E D D' F C D').
-
-apply(par_preserves_conga_os D E F C D').
-apply par_symmetry.
-apply par_left_comm.
-left.
-assumption.
-assumption.
-intro.
-subst D'.
-apply cong_symmetry in H23.
-apply cong_identity in H23.
-subst D.
-tauto.
-apply invert_one_side.
-assumption.
-
-induction(eq_dec_points A C).
-subst C.
-assert(B=D \/ Midpoint A B D).
-eapply l7_20.
-Col.
-Cong.
-(*induction H21.
-tauto.*)
-induction H27.
-induction H21.
-tauto.
-contradiction.
-
-unfold Parallelogram_strict.
-spliter.
-split.
-
-apply l9_2.
-
-eapply (l9_8_2  _ _ D).
-unfold TS.
-repeat split.
-intro.
-apply H10.
-Col.
-intro.
-apply H10.
-ColR.
-
-exists A.
-split.
-Col.
-apply midpoint_bet.
-apply l7_2.
-assumption.
-eapply l12_6.
-assumption.
-split.
-eapply (par_col_par_2 _ D).
-auto.
-unfold Midpoint in H27.
-spliter.
-apply bet_col in H27.
-Col.
-apply par_right_comm.
-left.
-assumption.
-apply cong_transitivity with A D; Cong.
-
-induction(eq_dec_points B D).
-subst D.
-
-assert(A=C \/ Midpoint B A C).
-eapply l7_20.
-Col.
-Cong.
-
-induction H28.
-tauto.
-
-apply plgs_comm2.
-unfold Parallelogram_strict.
-split.
-apply l9_2.
-
-eapply (l9_8_2 _ _ C).
-unfold TS.
-repeat split.
-auto.
-intro.
-apply H13.
-Col.
-intro.
-apply H13.
-ColR.
-exists B.
-split.
-Col.
-apply midpoint_bet.
-apply l7_2.
-assumption.
-eapply l12_6.
-apply par_strict_symmetry.
-assumption.
-split.
-eapply (par_col_par_2 _ C).
-auto.
-unfold Midpoint in H28.
-spliter.
-apply bet_col in H28.
-Col.
-apply par_left_comm.
-left.
-assumption.
-apply cong_transitivity with C B; Cong.
-
-assert(HH:=plgf_bet A B D C H0).
-
-assert(CongA A D E B C F).
-
-induction HH.
-spliter.
-eapply l11_10.
-apply conga_comm.
-apply H26.
-repeat split.
-auto.
-auto.
-eapply (l5_1 _ C).
-intro.
-subst D.
-Col.
-Between.
-Between.
-apply out_trivial.
-intro.
-subst E.
-apply H13.
-Col.
-repeat split.
-auto.
-auto.
-
-assert(Bet D C B).
-eapply outer_transitivity_between.
-apply H29.
-assumption.
-auto.
-
-eapply (l5_2 D);
-auto.
-intro.
-subst D.
-Col.
-
-apply out_trivial.
-intro.
-subst F.
-apply H10.
-Col.
-
-induction H29.
-
-spliter.
-
-apply (l11_10 D' D E D' C F).
-apply conga_comm.
-apply H26.
-repeat split;auto.
-left.
-eBetween.
-apply out_trivial.
-intro.
-subst E.
-apply H13.
-Col.
-repeat split; auto.
-left.
-
-eapply (bet3_cong3_bet A B C D D');
-auto;
-Cong.
-apply out_trivial.
-intro.
-subst F.
-apply H10.
-Col.
-
-induction H29.
-spliter.
-
-eapply l11_13.
-
-apply conga_comm.
-apply H26.
-
-assert_diffs.
-apply between_symmetry.
-apply outer_transitivity_between with C.
-apply outer_transitivity_between with B.
-assumption.
-assumption.
-auto.
-assumption.
-auto.
-auto.
-apply between_inner_transitivity with D.
-Between.
-Between.
-auto.
-
-spliter.
-
-eapply l11_13.
-
-apply conga_comm.
-
-apply H26.
-assert_diffs.
-apply outer_transitivity_between with B.
-apply between_symmetry.
-apply outer_transitivity_between with C.
-assumption.
-assumption.
-auto.
-Between.
-auto.
-auto.
-assert_diffs.
-apply outer_transitivity_between with D.
-Between.
-Between.
-auto.
-auto.
-
-
-assert(Cong A E B F).
-
-eapply(cong2_conga_cong A D E B C F H29);Cong.
-assert(Cong_3 E A D F B C).
-repeat split; Cong.
-
-assert(Par A B E F).
-eapply (par_trans A B C D E F).
-right.
-repeat split; auto.
-intro.
-subst.
-Col.
-ColR.
-ColR.
-left.
-assumption.
-
-assert(CongA E A D F B C).
-apply cong3_conga.
-intro.
-subst E.
-apply H13.
-ColR.
-auto.
-assumption.
-
-assert(OS A B E F).
-eapply l12_6.
-induction H32.
-assumption.
-spliter.
-assert(Col A B E).
-ColR.
-apply False_ind.
-apply H13.
-eapply (col3 A B); Col.
-
-assert(Par A E F B).
-
-induction HH.
-
-prolong A B A' A B.
-
-apply (conga_to_par_os _ _ _ _ A');
-auto.
-apply conga_comm.
-eapply l11_13.
-apply conga_comm.
-apply H33.
-apply outer_transitivity_between with B.
-apply between_symmetry.
-apply outer_transitivity_between with C.
-Between.
-Between.
-auto.
-assumption.
-auto.
-intro.
-subst A'.
-apply between_identity in H36.
-contradiction.
-apply between_symmetry.
-apply outer_transitivity_between with A.
-Between.
-Between.
-auto.
-intro.
-subst A'.
-apply cong_symmetry in H37.
-apply cong_identity in H37.
-contradiction.
-
-induction H35.
-spliter.
-
-prolong A B A' A B.
-apply (conga_to_par_os _ _ _ _ A');
-auto.
-apply conga_comm.
-eapply l11_13.
-apply conga_comm.
-apply H33.
-apply outer_transitivity_between with B.
-apply outer_transitivity_between with C.
-assumption.
-assumption.
-auto.
-assumption.
-auto.
-intro.
-subst A'.
-apply between_identity in H37.
-contradiction.
-apply between_exchange3 with A.
-assumption.
-assumption.
-intro.
-subst A'.
-apply cong_symmetry in H38.
-apply cong_identity in H38.
-contradiction.
-
-induction H35.
-spliter.
-prolong A B A' A B.
-
-apply (conga_to_par_os _ _ _ _ A');
-auto.
-apply conga_comm.
-
-eapply l11_10.
-apply conga_comm.
-apply H33.
-repeat split; auto.
-intro.
-subst A'.
-apply between_identity in H37.
-contradiction.
-right.
-apply between_exchange4 with B.
-assumption.
-assumption.
-apply out_trivial.
-intro.
-subst E.
-apply H13.
-ColR.
-repeat split; auto.
-intro.
-subst A'.
-apply cong_symmetry in H38.
-apply cong_identity in H38.
-contradiction.
-right.
-eapply (bet3_cong3_bet D _ _ A); Cong.
-intro.
-subst D.
-Col.
-apply out_trivial.
-intro.
-subst F.
-apply H10.
-ColR.
-
-spliter.
-prolong A B A' A C.
-
-apply (conga_to_par_os _ _ _ _ A');
-auto.
-apply conga_comm.
-
-eapply l11_10.
-apply conga_comm.
-apply H33.
-repeat split; auto.
-intro.
-subst A'.
-apply between_identity in H37.
-contradiction.
-right.
-
-assert(Bet B C A').
-eapply (bet_cong_bet A); auto.
-apply outer_transitivity_between with D.
-assumption.
-assumption.
-auto.
-Cong.
-apply between_exchange2 with B.
-assumption.
-apply between_exchange4 with C.
-assumption.
-assumption.
-apply out_trivial.
-intro.
-subst E.
-apply H13.
-ColR.
-repeat split.
-intro.
-subst A'.
-apply cong_symmetry in H38.
-apply cong_identity in H38.
-contradiction.
-auto.
-right.
-
-apply (bet_cong_bet A); auto.
-apply outer_transitivity_between with D.
-assumption.
-assumption.
-auto.
-Cong.
-apply out_trivial.
-intro.
-subst F.
-apply H10.
-ColR.
-
-assert(Plg A B F E).
-apply pars_par_plg.
-induction H32.
-apply par_strict_right_comm.
-assumption.
-spliter.
-apply False_ind.
-assert(Col A B E).
-ColR.
-apply H13.
-eapply (col3 A B); Col.
-Par.
-apply plg_to_parallelogram in H36.
-induction H36.
-assumption.
-unfold Parallelogram_flat in H36.
-spliter.
-
-assert(Col A B E).
-ColR.
-apply False_ind.
-apply H13.
-eapply (col3 A B); Col.
+intros A B C D HBD HCong1 HCong2 HPar1 HPar2.
+destruct (par_cong_plg A B C D HPar2 HCong1) as [|HPlg1]; [assumption|].
+destruct (par_cong_plg B C A D HPar1) as [HPlg2|HPlg2]; [Cong| |].
+- exfalso; destruct (plg_not_comm D B C A) as [HN _];
+  [auto|do 3 apply plg_permut; assumption|].
+  apply HN, plg_comm2, plg_permut, HPlg1.
+- do 3 apply plg_permut; assumption.
 Qed.
 
-Lemma plgf_plgf_plgf: forall A B C D E F, A <> B -> Parallelogram_flat A B C D -> Parallelogram_flat C D E F
-                                          -> Parallelogram_flat A B F E.
+Lemma degenerated_rect_eq : forall A B C, rectangle A B B C -> A = C.
 Proof.
-intros.
-assert(C <> D).
-unfold Parallelogram_flat in H0.
-spliter.
-intro.
-subst D.
-apply cong_identity in H3.
-contradiction.
-assert(E <> F).
-unfold Parallelogram_flat in H1.
-spliter.
-intro.
-subst F.
-apply cong_identity in H4.
-contradiction.
-
-assert(HH:=plgs_existence C D H2).
-ex_and HH D'.
-ex_and H4 C'.
-
-assert(Parallelogram_strict A B C' D').
-eapply (plgf_plgs_trans A B C D); auto.
-assert(Parallelogram_strict E F C' D').
-eapply (plgf_plgs_trans E F C D); auto.
-
-apply plgf_sym.
-assumption.
-assert(Parallelogram A B F E).
-eapply plgs_pseudo_trans.
-apply H4.
-apply plgs_sym.
-assumption.
-induction H7.
-induction H7.
-unfold TS in H7.
-spliter.
-unfold Parallelogram_flat in *.
-spliter.
-apply False_ind.
-apply H10.
-
-assert(Col C D A).
-ColR.
-assert(Col C D B).
-ColR.
-apply (col3 C D); Col.
-assumption.
-Qed.
-
-Lemma plg_pseudo_trans : forall A B C D E F, Parallelogram A B C D -> Parallelogram C D E F -> Parallelogram A B F E \/ (A = B /\ C = D /\ E = F /\ A = E).
-Proof.
-intros.
-induction(eq_dec_points A B).
-subst B.
-induction H.
-unfold Parallelogram_strict in H.
-spliter.
-unfold TS in H.
-spliter.
-apply False_ind.
-apply H.
-Col.
-assert(C = D).
-assert(HH:=plgf_trivial_neq A C D H).
-spliter.
-assumption.
-subst D.
-induction H0.
-unfold Parallelogram_strict in H0.
-spliter.
-unfold TS in H0.
-spliter.
-apply False_ind.
-apply H0.
-Col.
-assert(E=F).
-assert(HH:=plgf_trivial_neq C E F H0).
-spliter.
-assumption.
-subst F.
-induction (eq_dec_points A E).
-right.
-repeat split; auto.
-left.
-apply plg_trivial1.
-assumption.
-
-
-assert(C <> D).
-intro.
-subst D.
-induction H.
-unfold Parallelogram_strict in H.
-spliter.
-unfold TS in H.
-spliter.
-apply H4.
-Col.
-apply plgf_sym in H.
-apply plgf_trivial_neq in H.
-spliter.
-contradiction.
-
-assert(E <> F).
-intro.
-subst F.
-induction H0.
-unfold Parallelogram_strict in H0.
-spliter.
-unfold TS in H0.
-spliter.
-apply H5.
-Col.
-apply plgf_sym in H0.
-apply plgf_trivial_neq in H0.
-spliter.
-contradiction.
-
-left.
-induction H; induction H0.
-eapply plgs_pseudo_trans.
-apply H.
-assumption.
-left.
-apply plgs_sym.
-apply (plgf_plgs_trans F E D C);auto.
-apply plgf_comm2.
-apply plgf_sym.
-assumption.
-apply plgs_comm2.
-apply plgs_sym.
-assumption.
-left.
-apply (plgf_plgs_trans A B C D E F); auto.
-right.
-apply  (plgf_plgf_plgf A B C D E F); auto.
-Qed.
-
-Lemma Square_Rhombus : forall A B C D,
- Square A B C D -> Rhombus A B C D.
-Proof.
-intros.
-unfold Rhombus.
-split.
-apply Square_Parallelogram in H.
-apply parallelogram_to_plg in H.
-assumption.
-unfold Square in H.
-tauto.
-Qed.
-
-Lemma plgs_in_angle : forall A B C D, Parallelogram_strict A B C D -> InAngle D A B C.
-Proof.
-intros.
-assert(Plg A B C D).
-apply parallelogram_to_plg.
-left.
-assumption.
-
-unfold Parallelogram_strict in H.
-unfold Plg in H0.
-spliter.
-ex_and H1 M.
-
-assert(A <> B /\ C <> B).
-unfold TS in H.
-spliter.
-
-split;
-intro;
-subst B;
-apply H;
-Col.
-spliter.
-
-assert(HH:=H).
-unfold TS in HH.
-spliter.
-ex_and H9 T.
-
-unfold InAngle.
-repeat split; auto.
-intro.
-subst D.
-apply l7_3 in H4.
-subst M.
-apply midpoint_bet in H1.
-apply H7.
-apply bet_col in H1.
-Col.
-
-exists M.
-split.
-apply midpoint_bet.
-auto.
-right.
-
-unfold Out.
-repeat split.
-intro.
-subst M.
-unfold Midpoint in H4.
-spliter.
-apply cong_symmetry in H11.
-apply cong_identity in H11.
-subst D.
-apply between_identity in H10.
-subst T.
-contradiction.
-intro.
-subst D.
-apply between_identity in H10.
-subst T.
-contradiction.
-left.
-apply midpoint_bet.
-auto.
-Qed.
-
-Lemma par_par_cong_cong_parallelogram :
- forall A B C D,
- B<>D ->
- Cong A B C D ->
- Cong B C D A ->
- Par B C A D ->
- Par A B C D ->
- Parallelogram A B C D.
-Proof.
-intros.
-assert (Parallelogram A B C D \/ Parallelogram A B D C)
- by (apply par_cong_plg_2; assumption).
-assert (Parallelogram B C A D \/ Parallelogram B C D A)
- by (apply par_cong_plg_2; Cong).
-induction H4.
-assumption.
-induction H5.
-apply Plg_perm in H4.
-apply Plg_perm in H5.
-assert_diffs.
-spliter.
-destruct (plg_not_comm D B C A); auto.
-intuition.
-auto.
-apply Plg_perm in H5.
-spliter.
-assumption.
-Qed.
-
-Lemma degenerated_rect_eq : forall A B C, Rectangle A B B C -> A = C.
-Proof.
-intros A B C HRect.
-apply Rectangle_Parallelogram in HRect; apply plg_mid in HRect.
-destruct HRect as [M [HMid1 HMid2]]; treat_equalities; auto.
+intros A B C [_ [_ [_ HBB]]]; exfalso; apply HBB; reflexivity.
 Qed.
 
 Lemma rect_2_rect : forall A B C1 C2 D1 D2,
-  A <> B ->
-  Rectangle A B C1 D1 ->
-  Rectangle A B C2 D2 ->
-  Rectangle C1 D1 D2 C2.
+  C1 <> C2 -> rectangle A B C1 D1 -> rectangle A B C2 D2 ->
+  rectangle C1 D1 D2 C2.
 Proof.
-intros A B C1 C2 D1 D2 HDiff HRect1 HRect2.
-elim (eq_dec_points C1 C2); intro HC1C2; treat_equalities.
-
+intros A B C1 C2 D1 D2 HC1C2 HRect1 HRect2.
+destruct (rectangle_diffs A B C1 D1 HRect1) as [HAB [_ [_ [HBC1 [_ HC1D1]]]]].
+destruct (rectangle_diffs A B C2 D2 HRect2) as [_ [_ [_ [HBC2 [_ HC2D2]]]]].
+assert (HPlg1 := Rectangle_Parallelogram A B C1 D1 HRect1).
+assert (HPlg2 := Rectangle_Parallelogram A B C2 D2 HRect2).
+assert (HPer1 := rect_per2 A B C1 D1 HRect1).
+assert (HPer2 := rect_per2 A B C2 D2 HRect2).
+assert (HNCol1 : ~ collinear A B C1) by (apply per_not_col; auto).
+assert (HNCol2 : ~ collinear A B C2) by (apply per_not_col; auto).
+assert (HPlg : parallelogram D2 C2 C1 D1).
   {
-  apply Rectangle_Parallelogram in HRect1; apply plg_mid in HRect1.
-  apply Rectangle_Parallelogram in HRect2; apply plg_mid in HRect2.
-  destruct HRect1 as [M [HMid1 HMid2]]; destruct HRect2 as [M' [HMid3 HMid4]].
-  treat_equalities; split; Cong; apply parallelogram_to_plg.
-  apply plg_trivial; intro; treat_equalities; auto.
+  apply plgs_pseudo_trans with B A.
+  - apply plgs_permut, plgs_permut, plgs_comm2; split; assumption.
+  - apply plgs_comm2; split; assumption.
   }
-
+assert (HPer : rightAngle C1 C2 D2).
   {
-  elim (eq_dec_points B C1); intro HBC1; elim (eq_dec_points B C2); intro HBC2;
-  treat_equalities; [intuition|apply degenerated_rect_eq in HRect1; treat_equalities|
-                     apply degenerated_rect_eq in HRect2; treat_equalities|];
-  apply rect_comm2; auto; apply rect_comm2; do 2 (apply rect_permut); auto.
-  assert (HPara1 := HRect1); apply Rectangle_Parallelogram in HPara1.
-  assert (HPara2 := HRect2); apply Rectangle_Parallelogram in HPara2.
-
-  assert (HNC1 : ~ Col A B C1) by (apply rect_per2 in HRect1; apply per_not_col; auto).
-  assert (HNC2 : ~ Col A B C2) by (apply rect_per2 in HRect2; apply per_not_col; auto).
-  apply plg_per_rect2.
-
-    {
-    elim HPara1; clear HPara1; intro HPara1;
-    [|unfold Parallelogram_flat in HPara1; spliter; intuition].
-    elim HPara2; clear HPara2; intro HPara2;
-    [|unfold Parallelogram_flat in HPara2; spliter; intuition].
-    apply parallelogram_to_plg; apply plgs_pseudo_trans with B A;
-    apply plgs_comm2; auto; do 2 (apply plgs_permut); auto.
-    }
-
-  elim (cop_dec A B C1 C2); intro HCop.
-
-    {
-    apply perp_per_1, perp_sym, cop_par_perp__perp with A B; Cop;
-    apply plg_par_1 in HPara2; Par; clear HPara1; clear HPara2.
-    apply rect_per2 in HRect1; apply rect_per2 in HRect2.
-    assert (HCol : Col C1 C2 B) by (apply cop_per2__col with A; Perp; Cop).
-    apply perp_col0 with B C1; Col; apply per_perp in HRect1; Perp.
-    }
-
-    {
-    apply rect_per in HRect1; apply rect_per in HRect2; spliter.
-    destruct (eq_dec_points C2 D2); [subst; Perp|].
+  destruct (cop_dec A B C1 C2) as [HCop|HNCop].
+  - apply perp_per_1, perp_sym, cop_par_perp__perp with A B;
+    [apply plg_par_1 in HPlg2; Par| |Cop].
+    assert (HCol : collinear C1 C2 B)
+      by (apply cop_per2__col with A; Perp; Cop).
+    apply perp_col0 with B C1; Col; apply per_perp in HPer1; Perp.
+  - destruct (rect_per A B C2 D2 HRect2) as [_ [_ [HPer3 _]]].
+    destruct (eq_dec_points C2 D2) as [|HC2D2']; [subst; Perp|].
     assert (HOrth : Orth_at C2 B C1 C2 C2 D2);
-      [|destruct HOrth as [_ [_ [_ [_ HOrth]]]]; apply HOrth; Col; Cop].
+    [|destruct HOrth as [_ [_ [_ [_ HOrth]]]]; apply HOrth; Col; Cop].
     apply l11_61_bis with B A; Perp; Cop.
     apply l11_60_bis; Perp; Cop.
     apply ncop__ncol with A; Cop.
-    }
   }
+destruct (plg_per_rect1_aux C2 D2 D1 C1) as [_ HCong];
+[apply plg_comm2; assumption|assumption|].
+apply plg_cong_rectangle; [apply plg_sym; assumption|Cong|assumption|].
+intro; subst D2; destruct (plg_mid D1 C2 C1 D1 HPlg) as [M [HM1 HM2]].
+treat_equalities; auto.
 Qed.
 
 Lemma ncol123_plg__plgs : forall A B C D,
-  ~ Col A B C -> Parallelogram A B C D -> Parallelogram_strict A B C D.
+  ~ collinear A B C -> parallelogram A B C D -> parallelogramNdg A B C D.
 Proof.
-intros A B C D HNC H; induction H; auto.
-exfalso; apply HNC; unfold Parallelogram_flat in *; spliter; Col.
+intros A B C D HNCol HPlg; split; assumption.
 Qed.
 
 Lemma ncol124_plg__plgs : forall A B C D,
-  ~ Col A B D -> Parallelogram A B C D -> Parallelogram_strict A B C D.
+  ~ collinear A B D -> parallelogram A B C D -> parallelogramNdg A B C D.
 Proof.
-intros A B C D HNC H; induction H; auto.
-exfalso; apply HNC; unfold Parallelogram_flat in *; spliter; Col.
+intros A B C D HNCol HPlg.
+destruct (plg_cases A B C D HPlg) as [|HPlgf]; [assumption|exfalso].
+apply plgf_char in HPlgf; [destruct HPlgf as [_ [HCol _]]|..]; contradiction.
+Qed.
+
+Lemma plg_per_rect1_neq : forall A B C D,
+  parallelogram A B C D -> A <> B -> A <> D -> rightAngle D A B ->
+  rectangle A B C D.
+Proof.
+intros A B C D HPlg HAB HAD HPer.
+apply plg_per_rect1; [apply ncol124_plg__plgs|]; [|assumption..].
+assert (HNCol : ~ collinear D A B) by (apply per_not_col; auto); Col.
+Qed.
+
+Lemma plg_per_rect2_neq : forall A B C D,
+  parallelogram A B C D -> A <> B -> B <> C -> rightAngle C B A ->
+  rectangle A B C D.
+Proof.
+intros A B C D HPlg HAB HBC HPer.
+apply plg_per_rect2; [apply ncol123_plg__plgs|]; [|assumption..].
+assert (HNCol : ~ collinear C B A) by (apply per_not_col; auto); Col.
+Qed.
+
+Lemma rect_par : forall A B C D,
+  rectangle A B C D -> parallel A B C D /\ parallel A D B C.
+Proof.
+intros A B C D HR.
+destruct (rect_distincts A B C D HR) as [HAB [HBC [_ [_ [_ HBD]]]]].
+apply plg_par;
+[assumption|assumption|apply Rectangle_Parallelogram; assumption].
+Qed.
+
+Lemma rect_par1 : forall A B C D,
+  rectangle A B C D -> parallel A B C D.
+Proof.
+intros A B C D HR; destruct (rect_par A B C D HR) as [HPar _]; exact HPar.
+Qed.
+
+Lemma rect_par2 : forall A B C D,
+  rectangle A B C D -> parallel A D B C.
+Proof.
+intros A B C D HR; destruct (rect_par A B C D HR) as [_ HPar]; exact HPar.
+Qed.
+
+Lemma per_rect_exists : forall A B C,
+  A <> B -> B <> C -> rightAngle A B C -> exists D, rectangle A B C D.
+Proof.
+intros A B C HAB HBC HPer.
+destruct (plg_existence A B C) as [D HPlg]; [assumption|].
+exists D.
+apply plg_per_rect2_neq; [assumption|assumption|assumption|].
+apply l8_2; assumption.
+Qed.
+
+Lemma rect2_col : forall A B B' C C' D,
+  rectangle A B C D -> rectangle A B' C' D -> collinear A B B' ->
+  collinear D C C'.
+Proof.
+intros A B B' C C' D HR1 HR2 HCol.
+assert (HAB : A <> B) by (apply (rect_distincts A B C D HR1)).
+assert (HPar1 : parallel A B C D) by (apply rect_par1; assumption).
+assert (HPar2 : parallel A B' C' D) by (apply rect_par1; assumption).
+assert (HPar3 : parallel C D A B) by (apply par_symmetry; assumption).
+assert (HPar4 : parallel C' D A B') by (apply par_symmetry; assumption).
+assert (HParCD : parallel C D C' D).
+  {
+  apply par_trans with A B; [assumption|].
+  apply par_trans with A B'; [|assumption].
+  destruct (eq_dec_points B B') as [|HBB'].
+  - subst B'; apply par_reflexivity, HAB.
+  - assert (HParBB : parallel A B B B')
+    by (apply col_par; [assumption|assumption|Col]).
+    apply (par_col4__par A B B B' A B A B').
+    + assumption.
+    + apply (rect_distincts A B' C' D HR2).
+    + exact HParBB.
+    + Col.
+    + Col.
+    + Col.
+    + Col.
+  }
+apply par_id, par_left_comm, par_right_comm, HParCD.
 Qed.
 
 Lemma ncol134_plg__plgs : forall A B C D,
-  ~ Col A C D -> Parallelogram A B C D -> Parallelogram_strict A B C D.
+  ~ collinear A C D -> parallelogram A B C D -> parallelogramNdg A B C D.
 Proof.
-intros A B C D HNC H; induction H; auto.
-exfalso; apply HNC; unfold Parallelogram_flat in *; spliter; ColR.
+intros A B C D HNCol HPlg.
+destruct (plg_cases A B C D HPlg) as [|HPlgf]; [assumption|exfalso].
+apply HNCol; apply plgf_char in HPlgf;
+[destruct HPlgf as [HCol1 [HCol2 [HCong _]]]|..].
+destruct (eq_dec_points A B) as [|HAB]; [treat_equalities; Col|ColR].
 Qed.
 
 Lemma ncol234_plg__plgs : forall A B C D,
-  ~ Col B C D -> Parallelogram A B C D -> Parallelogram_strict A B C D.
+  ~ collinear B C D -> parallelogram A B C D -> parallelogramNdg A B C D.
 Proof.
-intros A B C D HNC H; induction H; auto.
-exfalso; apply HNC; unfold Parallelogram_flat in *; spliter; ColR.
+intros A B C D HNCol HPlg.
+destruct (plg_cases A B C D HPlg) as [|HPlgf]; [assumption|exfalso].
+apply HNCol; apply plgf_char in HPlgf;
+[destruct HPlgf as [HCol1 [HCol2 [HCong _]]]|..].
+destruct (eq_dec_points A B) as [|HAB]; [treat_equalities; Col|ColR].
 Qed.
 
 Lemma ncol123_plg__pars1234 : forall A B C D,
-  ~ Col A B C -> Parallelogram A B C D -> Par_strict A B C D.
+  ~ collinear A B C -> parallelogram A B C D -> parallelNonReflexive A B C D.
 Proof.
-intros; apply plgs_pars_1; apply ncol123_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs__pars, ncol123_plg__plgs; assumption.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma ncol124_plg__pars1234 : forall A B C D,
-  ~ Col A B D -> Parallelogram A B C D -> Par_strict A B C D.
+  ~ collinear A B D -> parallelogram A B C D -> parallelNonReflexive A B C D.
 Proof.
-intros; apply plgs_pars_1; apply ncol124_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs__pars, ncol124_plg__plgs; assumption.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma ncol134_plg__pars1234 : forall A B C D,
-  ~ Col A C D -> Parallelogram A B C D -> Par_strict A B C D.
+  ~ collinear A C D -> parallelogram A B C D -> parallelNonReflexive A B C D.
 Proof.
-intros; apply plgs_pars_1; apply ncol134_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs__pars, ncol134_plg__plgs; assumption.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma ncol234_plg__pars1234 : forall A B C D,
-  ~ Col B C D -> Parallelogram A B C D -> Par_strict A B C D.
+  ~ collinear B C D -> parallelogram A B C D -> parallelNonReflexive A B C D.
 Proof.
-intros; apply plgs_pars_1; apply ncol234_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs__pars, ncol234_plg__plgs; assumption.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma ncol123_plg__pars1423 : forall A B C D,
-  ~ Col A B C -> Parallelogram A B C D -> Par_strict A D B C.
+  ~ collinear A B C -> parallelogram A B C D -> parallelNonReflexive A D B C.
 Proof.
-intros; apply plgs_pars_2; apply ncol123_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs_pars_2, ncol123_plg__plgs; assumption.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma ncol124_plg__pars1423 : forall A B C D,
-  ~ Col A B D -> Parallelogram A B C D -> Par_strict A D B C.
+  ~ collinear A B D -> parallelogram A B C D -> parallelNonReflexive A D B C.
 Proof.
-intros; apply plgs_pars_2; apply ncol124_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs_pars_2, ncol124_plg__plgs; assumption.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma ncol134_plg__pars1423 : forall A B C D,
-  ~ Col A C D -> Parallelogram A B C D -> Par_strict A D B C.
+  ~ collinear A C D -> parallelogram A B C D -> parallelNonReflexive A D B C.
 Proof.
-intros; apply plgs_pars_2; apply ncol134_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs_pars_2, ncol134_plg__plgs; assumption.
 Qed.
 
 Lemma ncol234_plg__pars1423 : forall A B C D,
-  ~ Col B C D -> Parallelogram A B C D -> Par_strict A D B C.
+  ~ collinear B C D -> parallelogram A B C D -> parallelNonReflexive A D B C.
 Proof.
-intros; apply plgs_pars_2; apply ncol234_plg__plgs; auto.
+intros A B C D HNCol HPlg; apply plgs_pars_2, ncol234_plg__plgs; assumption.
 Qed.
 
-Lemma sac_plg : forall A B C D, Saccheri A B C D -> Parallelogram A B C D.
+Lemma sac_plg : forall A B C D, saccheri A B C D -> parallelogram A B C D.
 Proof.
-intros A B C D H.
-assert (T:=sac__pars1234 A B C D H).
-assert (U:=sac__par1423 A B C D H).
-assert (V:=sac__par1234 A B C D H).
-apply par_2_plg;eauto using par_strict_not_col_1.
+intros A B C D HSac.
+apply par_2_plg;
+[apply par_strict_not_col_1 with D, sac__pars1234, HSac
+|apply sac__par1234, HSac|apply sac__par1423, HSac].
 Qed.
 
-Lemma sac_rectangle : forall A B C D, Saccheri A B C D -> Rectangle A B C D.
+Lemma sac_rectangle : forall A B C D, saccheri A B C D -> rectangle A B C D.
 Proof.
-intros A B C D H.
-assert (Parallelogram A B C D) by (apply sac_plg;auto).
-apply parallelogram_to_plg in H0.
-apply plg_per_rect1.
-assumption.
-unfold Saccheri in H.
-spliter; Perp.
+intros A B C D HSac.
+assert (HNCol := par_strict_not_col_1 A B C D (sac__pars1234 A B C D HSac)).
+apply plg_per_rect1;
+[apply ncol123_plg__plgs; [assumption|apply sac_plg, HSac]|].
+destruct HSac as [HPer _]; Perp.
 Qed.
 
-Lemma exists_square : forall A B, A<>B -> exists C D,  Square A B C D.
+Lemma exists_square : forall A B, A <> B -> exists C D, square A B C D.
 Proof.
-intros.
-destruct (exists_cong_per A B A B) as [C [HC1 HC2]].
-assert_diffs.
-destruct (per__ex_saccheri B C A) as [D HSac]; Perp.
-exists C.
-exists D.
-assert (Rectangle B C D A) by (apply sac_rectangle;auto).
-unfold Square;split.
-eauto using rect_permut.
-Cong.
+intros A B HAB.
+destruct (exists_cong_per A B A B) as [C [HPer HCong]].
+destruct (per__ex_saccheri B C A) as [D HSac];
+[Perp|assert_diffs; auto|auto|].
+exists C, D; split; [do 3 apply rect_permut; apply sac_rectangle, HSac|Cong].
 Qed.
 
 End Quadrilateral_inter_dec_3.
 
 Section Quadrilateral_inter_dec_2D.
 
-Context `{T2D:Tarski_2D}.
-Context `{TE:@Tarski_euclidean Tn TnEQD}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {T2D  : Tarski_2D TnEQD TL2D}.
+Context {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Lemma perp3__perp :
- forall A B C D,
-  Perp A B B C ->
-  Perp B C C D ->
-  Perp C D D A ->
-  Perp D A A B.
+(* Unused in GeoCoq. *)
+Lemma perp3__perp : forall A B C D,
+  perpendicular A B B C -> perpendicular B C C D -> perpendicular C D D A ->
+  perpendicular D A A B.
 Proof.
-intros A B C D.
-apply cop_perp3__perp, all_coplanar.
+intros A B C D; apply cop_perp3__perp, all_coplanar.
 Qed.
 
-Lemma perp3__rect :
- forall A B C D,
-  Perp A B B C ->
-  Perp B C C D ->
-  Perp C D D A ->
-  Rectangle A B C D.
+(* Unused in GeoCoq. *)
+Lemma perp3__rect : forall A B C D,
+  perpendicular A B B C -> perpendicular B C C D -> perpendicular C D D A ->
+  rectangle A B C D.
 Proof.
-intros A B C D.
-apply cop_perp3__rect, all_coplanar.
+intros A B C D; apply cop_perp3__rect, all_coplanar.
 Qed.
 
 End Quadrilateral_inter_dec_2D.
+
+(** Closes a goal rectangle A B C D from a hypothesis stating that a
+    permutation of A B C D (dihedral symmetry) is a rectangle. *)
+Ltac Rect :=
+  solve [assumption
+        |match goal with
+         | H : rectangle ?A ?B ?C ?D |- rectangle _ _ _ _ =>
+             let HP := fresh in
+             pose proof (rect_perm A B C D H) as HP;
+             decompose [and] HP; assumption
+         end].
+
+Section Quadrilateral_inter_dec_4.
+
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
+
+Lemma rect_cong : forall A B C D,
+  rectangle A B C D -> congruent A B C D /\ congruent A D B C.
+Proof. intros A B C D HR; apply plg_cong, Rectangle_Parallelogram, HR. Qed.
+
+Lemma rect_extend__rect : forall G H I J P Q,
+  betweenNonStrict G P H -> betweenNonStrict J Q I -> congruent G P J Q ->
+  G <> P -> rectangle P H I Q ->
+  rectangle J G P Q.
+Proof.
+intros G H I J P Q HB1 HB2 HC HGP HR.
+destruct (rectangle_diffs P H I Q HR) as [HPH [_ [_ [HHI _]]]].
+- apply rect_permut, sac_rectangle; split; [|split; [|split]]; Cong.
+  + apply l8_3 with I; [apply rect_per3 with H, rect_permut; auto| |Col].
+    intro H0; treat_equalities.
+    apply rect_permut, degenerated_rect_eq in HR; auto.
+  + apply l8_2, l8_3 with H; [apply rect_per1 with I|..]; Col.
+  + assert (HNC1 : ~ collinear P Q H).
+      {
+      cut (~ collinear H P Q); [Col|apply per_not_col; [auto|..]].
+      - intro H0; treat_equalities.
+        apply rect_permut, rect_permut, degenerated_rect_eq in HR; auto.
+      - apply rect_per1 with I; auto.
+      }
+    assert (HNC2 : ~ collinear P Q I).
+      {
+      apply per_not_col; [assert_diffs; auto| |apply rect_per4 with H; auto].
+      intro H0; treat_equalities.
+      apply rect_permut, degenerated_rect_eq in HR; auto.
+      }
+    apply l9_8_1 with I; [|apply l9_2, l9_8_2 with H].
+    * split; [intro; apply HNC2; ColR|].
+      split; [Col|exists Q; split; [Col|Between]].
+    * split; [Col|split; [intro; apply HNC1; ColR|]].
+      exists P; split; [Col|Between].
+    * apply l12_6, par_not_col_strict with H; Col.
+      apply rect_par in HR; spliter; Par.
+Qed.
+
+Lemma Bet_Rect2__Bet : forall A B C D E F,
+  betweenNonStrict B C E ->
+  rectangle A B C D -> rectangle D C E F ->
+  betweenNonStrict A D F.
+Proof.
+intros A B C D E F HB HR1 HR2.
+elim (eq_dec_points A D); [intro; treat_equalities; Between|intro HAD].
+elim (eq_dec_points D F); [intro; treat_equalities; Between|intro HDF].
+elim (eq_dec_points A B); [intro|intro HAB].
+- apply rect_cong in HR1.
+  apply rect_cong in HR2.
+  spliter; treat_equalities; Between.
+- assert (HBC : B <> C).
+    {
+    apply rect_cong in HR1.
+    apply rect_cong in HR2.
+    intro H; spliter; treat_equalities; auto.
+    }
+  assert (HCD : C <> D).
+    {
+    apply rect_cong in HR1.
+    apply rect_cong in HR2.
+    intro H; spliter; treat_equalities; auto.
+    }
+  assert (HCE : C <> E).
+    {
+    apply rect_cong in HR1.
+    apply rect_cong in HR2.
+    intro H; spliter; treat_equalities; auto.
+    }
+  apply col_two_sides_bet with C; [apply par_id|].
+  + apply rect_par in HR1; auto.
+    spliter; apply par_trans with B C; Par.
+    apply rect_par in HR2; auto.
+    apply par_col4__par with C E D F; Col; spliter; Par.
+  + assert (HNC1 : ~ collinear B C D)
+      by (apply per_not_col; auto; apply rect_per3 with A; auto).
+    assert (HNC2 : ~ collinear D C E)
+      by (apply per_not_col; auto; apply rect_per2 with F; auto).
+    apply l9_8_2 with B; [apply l9_2, l9_8_2 with E|]; [|apply l12_6..].
+    * split; [Col|split; [Col|exists C; split; [Col|Between]]].
+    * apply par_not_col_strict with E; [|Col..].
+      apply rect_par in HR2; spliter; Par.
+    * apply par_not_col_strict with B; [|Col..].
+      apply rect_par in HR1; spliter; Par.
+Qed.
+
+Lemma extent_rect : forall A B C D E F,
+  betweenNonStrict B C E ->
+  rectangle A B C D -> rectangle D C E F ->
+  rectangle A B E F.
+Proof.
+intros A B C D E F HB1 HR1 HR2.
+destruct (rectangle_diffs A B C D HR1) as [HAB [_ [_ [HBC _]]]].
+destruct (rectangle_diffs D C E F HR2) as [_ [_ [_ [HCE _]]]].
+assert (HB2 : betweenNonStrict A D F)
+  by (apply Bet_Rect2__Bet with B C E; assumption).
+assert (HPer : rightAngle A B C) by (apply rect_per2 with D; auto).
+  assert (HCD : C <> D).
+  {
+  apply rect_cong in HR1.
+  intro H; spliter; treat_equalities; auto.
+  }
+  apply plg_per_rect2_neq;
+  [apply pars_par_plg|assert_diffs; auto|assert_diffs; auto|apply l8_3 with C;
+   Col; Perp].
+  + apply par_not_col_strict with E; [|Col|].
+    * apply rect_par in HR1; auto.
+      apply rect_par in HR2; auto.
+      spliter; apply par_trans with C D; Par.
+    * apply per_not_col in HPer; auto; intro; apply HPer; ColR.
+  + apply par_col4__par with A D B C; Col; [intro|assert_diffs; auto|].
+    * apply rect_cong in HR1.
+      apply rect_cong in HR2.
+      spliter; treat_equalities; auto.
+    * apply rect_par in HR1; spliter; Par.
+Qed.
+
+End Quadrilateral_inter_dec_4.

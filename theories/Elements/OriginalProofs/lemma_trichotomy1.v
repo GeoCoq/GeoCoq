@@ -1,24 +1,23 @@
 Require Export GeoCoq.Elements.OriginalProofs.lemma_congruenceflip.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_lessthancongruence.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_outerconnectivity.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_trichotomy1 : 
    forall A B C D, 
    ~ Lt A B C D -> ~ Lt C D A B -> neq A B -> neq C D ->
    Cong A B C D.
 Proof.
-intros.
-assert (neq B A) by (conclude lemma_inequalitysymmetric).
+intros A B C D H H0 H1 H2.
 let Tf:=fresh in
 assert (Tf:exists P, (BetS B A P /\ Cong A P A B)) by (conclude lemma_extension);destruct Tf as [P];spliter.
-assert (BetS P A B) by (conclude axiom_betweennesssymmetry).
-assert (neq A P) by (forward_using lemma_betweennotequal).
-assert (neq P A) by (conclude lemma_inequalitysymmetric).
 let Tf:=fresh in
+assert_diffs.
 assert (Tf:exists E, (BetS P A E /\ Cong A E C D)) by (conclude lemma_extension);destruct Tf as [E];spliter.
 assert (~ BetS A B E).
  {

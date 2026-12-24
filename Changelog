@@ -1,3 +1,110 @@
+Unreleased
+==========================
+	- New lemmas ex_qf__coplanar and coplanar__ex_qf (Parallel_postulates/par_trans_NID.v): the quantifier-free
+	  condition of playfair_ter and playfair_quater is equivalent to coplanarity.
+	- Algebraic/coplanarity.v: the 46 permutation lemmas Cop_xxxx and Copl_xxxx, their hint databases copl_perm
+	  and copla_perm and the tactics Copl and Copl' are removed (use the local tactic Cop_perm, or Cop__Coplanar
+	  and the permutation lemmas of Coplanar). New lemma lower_dim_congs (Counter_models/nD/bet_identity.v).
+	- New lemma projp_length_prod (Ch15_lengths.v, after thales): orthogonal projection onto a line preserves
+	  the ratio AB/AC when B is between A and C; characterization_of_betweenness_aux is now a direct
+	  consequence (32 lines). projp_par_projp moved from Ch16_coordinates.v to Annexes/project.v; exists_projp
+	  removed (use projp_existence).
+	- General lemmas moved out of Elements/equal_figures.v: rect_cong, rect_extend__rect, Bet_Rect2__Bet and
+	  extent_rect to quadrilaterals_inter_dec.v; rect_cut__rect, rect_cut_exists, rect_cut_exists' and
+	  rect_mid2__rect to vectors.v; out2_per__per to orthogonality.v; per2_cong2__conga2 to angles.v;
+	  CongA_OS_ParTS__Bet to parallel_inter_dec.v; perp_axes__perp (new, the orthocenter argument on two
+	  perpendicular axes) to orthocenter.v. perp_bet_per__eq and perp_out_per__eq are removed.
+	- Single definition of parallelograms: Parallelogram A B C D now means that the diagonals have the same midpoint
+	  (the former Plg). The definition based on parallel sides is removed; Parallelogram_strict and Parallelogram_flat
+	  are now Parallelogram A B C D /\ ~ Col A B C and Parallelogram A B C D /\ Col A B C.
+	- Characterization lemmas: plg_char, plg_cases, plgf_char, plgs__ts_par_cong (neutral, in quadrilaterals.v)
+	  and plgs_char, plg_char_sides (Euclidean, in quadrilaterals_inter_dec.v).
+	- Removed: Plg, plg_to_parallelogram, parallelogram_to_plg, parallelogram_equiv_plg, Rectangle_Plg (use Rectangle_Parallelogram),
+	  Parallelogram_strict_Parallelogram (use plgs__plg), parallelogram__coplanar (use plg__coplanar).
+	  Renamed: Rhombus_Plg -> Rhombus_Parallelogram.
+	- Predicates renamed to the names chosen by the ADG foundation (scripts/adg_rename.py).
+	- rectangle and square now follow ADG-Lib: the four points are distinct
+	  (rectangle A B C D := parallelogram A B C D /\ congruent A C B D /\ A <> B /\ B <> C).
+	  Distinctness hypotheses that became superfluous were removed (EqR, rect_cut_exists, EqR_halves, ...),
+	  rectangle_diffs gives the six disequalities. The area theory (equal_figures.v) uses
+	  rectangleNonStrict (the former definition) for the circumscribed rectangles of flat triangles.
+	  plg_per_rect1-4 now require parallelogramNdg (variants plg_per_rect1_neq, plg_per_rect2_neq),
+	  rect_2_rect requires C1 <> C2, Per_mid_rectangle requires A <> C, Rectangle_triv was removed.
+	  Redundant disequalities were also removed from conclusions (circumscribed_rectangle__rectangle,
+	  convex_ncol2_FCR2__rect, placed_rects__corner_rect, placed_rects_cut__figure,
+	  Cong_3_same_height_aux3, RE_E_T).
+	- Orthogonal projection: Projp is the only definition of the orthogonal projection. Its neutral theory
+	  (projp_char, ncol__projp_char, projp_existence, projp_id, projp_per, per_projp, projp_col_projp, ...)
+	  is now in Ch08_orthogonality.v; perp_projp, proj_distinct, projp_id, projp_idem, col_projp_eq and projp_col
+	  moved there from project.v. The predicate proj of orientation.v is removed (proj T A B P is Projp T P A B):
+	  proj_exists -> projp_existence, proj_per -> projp_per, per_proj -> per_projp, proj_uniqueness -> projp_id,
+	  proj_col -> projp_col, proj_col_proj -> projp_col_projp; proj__projp is removed.
+	- New definition sumAnglesProper A B C D E F G H I := sumAnglesLessThanStraightAngle A B C D E F /\
+	  sumAngles A B C D E F G H I (sum of angles without overflow), with its basic properties in suma.v
+	  (sumAnglesProper_comm, sumAnglesProper2__conga, sumAnglesProper2__conga123/456, sumAnglesProper__lea123789/456789,
+	  lea2_sumAnglesProper2__lea, sumAnglesProper_assoc, ...). t22_16_1bis, t22_16_2aux, t22_16_2aux1 and t22_16_2
+	  are stated with it.
+	- New definition inscribedTriangle A B C O P (A, B and C are on the circle of center O through P and O is in
+	  the plane ABC). cong2_cop2_onc3__eq, cop2_onc6__eqc, tree_points_onc_cop, tree_points_onc_cop2, concyclic_aux,
+	  inscribed_angle_1, cop2_onc4__or_conga_suppa, cop_onc4_os__conga, cop_onc4_ts__suppa, acute_cop_onc3__os,
+	  cop_obtuse_onc3__ts, conga_cop_onc6_os__eqc and conga_cop_onc3_os__onc are stated with it.
+	  The definition of concyclic in Highschool/concyclic.v is removed: concyclic always refers to the definition
+	  of Definitions.v. The permutation lemmas concyclic_perm_1 .. concyclic_perm_23 are now in circles.v, where
+	  the former concyclic_perm_1 and concyclic_perm_2 are renamed concyclic_perm_9 and concyclic_perm_6.
+	  New lemmas circumcenter__inscribedTriangle and inscribedTriangle__circumcenter.
+	- Equal vectors: eqv_mid_char (EqV A B C D <-> exists M, midpoint M A D /\ midpoint M B C) in vectors.v.
+	- Congruence of triangles: similar_refl, similar_sym, similar_trans, similar_perm_231, similar_perm_132,
+	  cong3__similar (SSS), conga_cong2__cong3 (SAS), conga2_cong__cong3 (ASA), conga2_cong__cong3_bis (AAS)
+	  in Ch11_angles.v; cong_conga3_cong3 moved there from project.v. conga3_trisuma__trisuma,
+	  conga3_defect__defect and similar__rah_aux take a similarTriangles hypothesis.
+	- New definition axisTransfer O E E' A A' := Proj A A' O E' E E' (transfer of a point between the axes of a
+	  grid) with axisTransfer_existence, axisTransfer_uniqueness and axisTransfer_char in Ch14_sum.v,
+	  and a tactic Ar2 which proves the collinearities given by Sum and Diff.
+	- New lemma par2__col (Ch12_parallel_inter_dec.v): two lines through a point parallel to the same line coincide
+	  (parallel A B P Q -> parallel A C P Q -> collinear A B C). It replaces the inline Playfair arguments
+	  (par_trans followed by a case split on the parallel) in Ch12-Ch14, the annexes and the high school exercises.
+	- Chapter 13: new lemmas par2_preserves_bet (projections along parallel lines preserve betweenness),
+	  per2__par, perp2_out_iff (13.8 for lines with a common perpendicular) and inangle2_conga__conga in Ch13_1_projections.v,
+	  and col3_out_iff, col2_out_iff__conga in Ch13_5_Pappus_Pascal.v. Ch13_1_projections.v now imports suma.v.
+	  l13_10_aux2, l13_10_aux4 and l13_10_aux5 are removed: l13_10_aux1 is stated with right angles (it covers the
+	  former degenerate case l13_10_aux2) and l13_10_aux3 now states onRay O A B <-> onRay O A' B'. New lemmas par_col_ncol__eq
+	  (Ch13_5_Pappus_Pascal.v) and l13_15_bis (Ch13_6_Desargues_Hessenberg.v).
+	  lcos_lg takes rightAngle A B C instead of perpendicular A B B C; l13_19_aux takes the extra hypothesis B <> D.
+	- Chapter 14 (Ch14_sum.v): sums are characterized by vectors, Sum O E E' A B C <-> Ar2 O E E' A B C /\ EqV O A B C
+	  (new lemmas sum__eqv and eqv__sum), and differences likewise (diff__eqv, eqv__diff). Commutativity, associativity,
+	  uniqueness, opposites and the changes of grid (14.12 to 14.16, 14.27 for sums) now follow from Annexes/vectors.v.
+	  New lemmas pj_trans, pj_col__col, pj_col2__eq and pars_pj__eqv. grid_not_par and sum_ar2 are stated before the Grid
+	  section. sum_par_strict, sum_plg and change_grid_sum_0 are removed.
+	- Chapter 14 (Ch14_prod.v): new lemmas prod_ar2, prod_nd (a product of points distinct from O is not degenerate),
+	  grid_pj_O_iff, grid_pj_par, grid_col_npar, eqv2_pj (translations preserve parallel projections) and prod_B_exists
+	  (division). prod_assoc2 is derived from prod_assoc1 and l14_31_2 from l14_31_1. change_grid_prod_l_O and
+	  change_grid_prod1 are removed. prod_uniqueness is stated before the Grid section.
+	- Chapter 14 (Ch14_order.v): bet_lt21_le32 is derived from bet_lt12_le23 through opposites (opp_2_le_le, now stated
+	  before it), and leP_sum_leP from compatibility_of_sum_with_order (now stated before it) and leP_trans.
+	- Chapter 15 (Ch15_lengths.v): new lemmas leP_O_ps, prod_opp_r (A * (- B) = - (A * B)), prod_opp2
+	  ((- A) * (- B) = A * B) and pyth_aux (the auxiliary right triangle shared by pythagoras_obtuse and
+	  pythagoras_acute). inter_circle_per is derived from inter_circle_obtuse.
+	- Tarski_dev/Ch15_pyth_rel.v (not SST) is moved to Annexes/pyth_rel.v. opp_same_square is removed (it is an
+	  instance of prod_opp2) and PythRel_uniqueness is proved from PythOK and eq_squares_eq_or_opp.
+	- Chapter 16 (Ch16_coordinates.v): square_distance_formula_aux uses col_2_par_projp2_cong (projection onto a
+	  parallel line preserves lengths), l16_9_2 and characterization_of_congruence use prod_opp2, prod_opp_opp is
+	  an instance of prod_opp_r. Tarski_dev/Ch16_coordinates_with_functions.v (not SST) is moved to
+	  Annexes/coordinates_with_functions.v.
+	- Highschool/varignon.v: new lemma varignon_mid (the segments joining the midpoints of opposite sides of any
+	  quadrilateral have the same midpoint, proved with compositions of point reflections, without any
+	  non-degeneracy hypothesis); varignon', varignon, varignon_aux_aux and varignon_aux are now corollaries.
+	- Tarski_dev/Ch13_1.v is renamed Ch13_1_projections.v; the imports (and the qualified references to
+	  triangle_mid_par in Algebraic/tcp_ndc.v) are updated.
+	- Duplicate names: sum_sym, sum_exists and sum_uniqueness in Annexes/vectors.v (about SumV) are renamed
+	  sumv_sym, sumv_exists and sumv_uniqueness, as they clashed with the Ch14_sum.v lemmas; image_preserves_col
+	  in Ch15_lengths.v is removed (unused, same statement as image_gen_preserves_col in line_reflexivity.v).
+	- New lemma all_equiv_hub in Utils/all_equiv.v: a list is all_equiv if every element implies a hub and the
+	  hub implies every element. equivalent_postulates_assuming_greenberg_s_axiom (114 proof lines to 45) and
+	  equivalent_postulates_assuming_archimedes_axiom (44 to 32) are reproved with
+	  postulate_of_right_saccheri_quadrilaterals as the hub. postulates_in_euclidean_context (58 proof lines to
+	  12) no longer restates the list twice: each postulate follows from tarski_s_parallel_postulate, or from
+	  existential_thales_postulate for the weak ones.
+
 Release 2.6.0
 ==========================
         - This release is compatible, at the moment of the release, with Coq 8.16-8.20. Some files depend on mathcomp field library (2.0.0 <= version < 2.6.0) and on mathcomp algebra tactics (version >= 1.2.4).

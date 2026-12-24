@@ -1,4 +1,4 @@
-Require Import NArith.
+From Stdlib Require Import NArith.
 Require Import GeoCoq.Coinc.Utils.sets.
 Require Import GeoCoq.Main.Meta_theory.Models.tarski_to_cong_theory.
 Require Import GeoCoq.Coinc.CongR.
@@ -22,10 +22,11 @@ Ltac assert_ss_ok Tpoint Cong lvar int ss t HSS CT :=
       let pb := List_assoc Tpoint B lvar in
       let pc := List_assoc Tpoint C lvar in
       let pd := List_assoc Tpoint D lvar in
-      let ss' := constr:(SSP.add (SP.add (pa, pb) (SP.add (pc, pd) SP.empty))
-                                 ss) in
-      let t' := apply (@collect_congs Tpoint Cong CT A B C D HCong pa pb pc pd ss int);
-                [reflexivity..|t] in
+      let ss' :=
+        constr:(SSP.add (SP.add (pa, pb) (SP.add (pc, pd) SP.empty)) ss) in
+      let t' :=
+        apply (@collect_congs Tpoint Cong CT A B C D HCong pa pb pc pd ss int);
+        [reflexivity..|t] in
       assert_ss_ok Tpoint Cong lvar int ss' t' HSS CT
     | _                        =>
       assert (HSS : @ss_ok Tpoint Cong ss int) by t; clear -CT HSS
@@ -42,7 +43,7 @@ Ltac Cong_refl_compute Tpoint Cong lvar int HSS :=
     apply (test_cong_ok _ int pa pb pc pd HSS); c
   end.
 
-Ltac Cong_refl_aux Tpoint Cong CT Ps (*Is*) cpt :=
+Ltac Cong_refl_aux Tpoint congruent CT Ps cpt :=
   match goal with
     | |- (forall (P : Tpoint), _) =>
       intro P;
@@ -50,16 +51,16 @@ Ltac Cong_refl_aux Tpoint Cong CT Ps (*Is*) cpt :=
                                 (@pairT Tpoint positive P cpt)
                                 Ps) in
       let scpt := eval compute in (Pos.succ cpt) in
-          Cong_refl_aux Tpoint Cong CT Ps' (*Is'*) scpt
+          Cong_refl_aux Tpoint congruent CT Ps' scpt
     | Default : Tpoint |- _       =>
       let HPs := fresh in
       set (HPs := Ps);
       let int := fresh in
       set (int := @interp Tpoint HPs Default);
-      let tss := exact (@ss_ok_empty Tpoint Cong int) in
+      let tss := exact (@ss_ok_empty Tpoint congruent int) in
       let HSS := fresh in
-      assert_ss_ok Tpoint Cong Ps int SSP.empty tss HSS CT;
-      Cong_refl_compute Tpoint Cong Ps int HSS
+      assert_ss_ok Tpoint congruent Ps int SSP.empty tss HSS CT;
+      Cong_refl_compute Tpoint congruent Ps int HSS
   end.
 
 Ltac generalize_all Tpoint :=
@@ -86,10 +87,12 @@ Ltac Cong_refl Tpoint Cong :=
 (*
 Section Test.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Goal forall P5 P4 P3 P2 P1 P0,
-  Cong P1 P0 P2 P3 -> Cong P4 P5 P0 P1 -> Cong P5 P4 P3 P2.
+  congruent P1 P0 P2 P3 -> congruent P4 P5 P0 P1 -> congruent P5 P4 P3 P2.
 Proof.
 intros.
 Time Cong_refl Tpoint Cong.

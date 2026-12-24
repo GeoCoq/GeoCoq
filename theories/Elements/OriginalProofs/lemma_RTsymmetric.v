@@ -4,14 +4,15 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_equalanglestransitive.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_RTsymmetric : 
    forall A B C D E F, 
    RT A B C D E F ->
    RT D E F A B C.
 Proof.
-intros.
+intros A B C D E F H.
 let Tf:=fresh in
 assert (Tf:exists a b c d e, (Supp a b c d e /\ CongA A B C a b c /\ CongA D E F d b e)) by (conclude_def RT );destruct Tf as [a[b[c[d[e]]]]];spliter.
 assert (Supp e b d c a) by (conclude lemma_supplementsymmetric).

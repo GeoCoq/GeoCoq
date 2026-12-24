@@ -1,0 +1,350 @@
+Results of SST (Schwabhäuser, Szmielew, Tarski, "Metamathematische Methoden in
+der Geometrie", Part I) that are not formalized in GeoCoq (theories/Main).
+
+Chapters 2 to 12 were checked statement by statement against the SST text.
+In chapter 13, 13.1 to 13.9 were checked statement by statement; for 13.10 to
+13.19 only the corresponding lemmas were located. Chapters 14 to 16 were
+checked statement by statement (Tarski_dev/Ch14_sum.v, Ch14_prod.v,
+Ch14_order.v, Ch15_lengths.v and Ch16_coordinates.v).
+
+Notation: Babc = betweenNonStrict a b c, ab=cd = congruent a b c d,
+Col abc = collinear a b c, Mamb = midpoint m a b.
+
+
+Chapter 2. Consequences of A1 to A5
+-----------------------------------
+
+2.7  Satz. Segment congruence is an equivalence relation between segments
+     (segments being unordered pairs, Definition 2.6).
+     Only its components are formalized: cong_reflexivity (2.1),
+     cong_symmetry (2.2), cong_transitivity (2.3),
+     cong_left_commutativity (2.4), cong_right_commutativity (2.5).
+     There is no type of segments (Definition 2.6 is not formalized either).
+
+
+Chapter 3. Simple results about betweenness
+-------------------------------------------
+
+The generalized betweenness B_n a1 ... an (Definition 3.8) is only formalized
+for n = 4 (Bet_4 in Axioms/Definitions.v). The results about B_n for an
+arbitrary n are missing:
+
+3.9  Satz. B_n a1 ... an -> B_n an ... a1 (only n = 4: l3_9_4).
+3.10 Satz. B_n a1 ... an -> B_s a(l1) ... a(ls) for 1 <= l1 < ... < ls <= n
+     (sub-sequences of a B_n are in B_s).
+3.11 Satz. Combination of two B_n relations sharing points (OCR unreadable,
+     to be checked in the book).
+3.12 Satz. Combination of two B_n relations sharing points (OCR unreadable,
+     to be checked in the book; used with l = 1 in the proof of 5.1).
+3.15 (unnumbered in the OCR) For every n >= 3 there exist pairwise distinct
+     points a1, ..., an with B_n a1 ... an (by induction on n from 3.14).
+3.16 Theorem. If <M, D, B> is a model of A1 to A7 with |M| >= 2, then M is
+     infinite. (Metamathematical result.)
+
+
+Chapter 4. Simple results about congruence and betweenness
+----------------------------------------------------------
+
+4.4  Definition. Congruence of n-tuples (a1 ... an) = (b1 ... bn).
+     Only formalized for n = 3 (congruentTriangles) and n = 4 (Cong_4).
+4.7  Satz. A map from a set of points into the points that preserves the
+     lengths of the segments joining points of the set (an isometry) also
+     preserves betweenness. (Reformulation of 4.6 = l4_6.)
+4.8  Definition. Isometries; motions (isometries of the whole space onto
+     itself). Not formalized.
+4.9  Satz. Every motion is an automorphism of the whole space.
+
+
+Chapter 6. Rays and lines
+-------------------------
+
+Half-lines and lines as sets of points are not used in Tarski_dev: only the
+relations onRay (Definition 6.1, a ~p b) and collinear are. The closest notion
+of line is the type Line in Meta_theory/Models/tarski_to_hilbert.v.
+
+6.8  Definition. The half-line H(pa) = {x | x ~p a} (for a<>p); half-lines
+     Hl K. Not formalized.
+6.9  Definition. Opposite half-lines H(pa), H(pb) (when Bapb). Not formalized.
+6.10 Anmerkung. 6.9 does not depend on the representatives; the opposite
+     half-line is unique and different from the half-line.
+6.14 Definition. The line L(pq) = {x | Col pqx} (for p<>q); lines Ln A.
+     Not formalized.
+6.15 Satz. p<>q /\ p<>r /\ Bqpr -> L(pq) = H(pq) u {p} u H(pr).
+6.16 Satz. p<>q /\ s<>p /\ s in L(pq) -> L(pq) = L(ps).
+     Only partially formalized: l6_16_1 states the inclusion L(pq) <= L(ps)
+     with collinearity (p<>q -> Col spq -> Col xpq -> Col xps), without the
+     hypothesis s<>p and without the converse inclusion.
+6.17 Satz. p<>q -> p in L(pq) /\ q in L(pq) /\ L(pq) = L(qp).
+6.18 Satz. Ln A /\ a<>b /\ a in A /\ b in A -> A = L(ab).
+6.19 Satz. a<>b -> there is a unique line A with a in A /\ b in A.
+6.23 Satz. Col abc <-> there is a line A with a, b, c in A.
+6.27 Definition. Collinearity of n points (Col a1 ... an). Not formalized.
+
+(6.21, two lines have at most one common point, is formalized with points as
+l6_21.)
+
+
+Chapter 7. Midpoints and point reflection
+-----------------------------------------
+
+The point reflection S_a (Definition 7.5) is not formalized as a function; the
+library only uses the relation midpoint. Its properties are formalized with
+midpoint instead of S_a:
+  7.7  (S_a S_a p = p)              l7_2,
+  7.8  (S_a is onto)                symmetric_point_construction and l7_2,
+  7.9  (S_a is one-to-one)          l7_9,
+  7.10 (S_a p = p <-> p = a)        l7_3 and l7_3_2,
+  7.13 (S_a preserves congruence)   l7_13,
+  7.15 (S_a preserves betweenness)  l7_15 (one direction),
+  7.16 (S_a preserves congruence)   l7_16 (one direction).
+The following statements are missing as such:
+
+7.5  Definition. S_a p = the unique p' with M p a p'.
+7.6  Satz. S_a p = p' <-> M p a p'.
+7.11 Satz. S_a is a bijection of the whole space onto itself.
+7.12 Satz. S_a is an involution.
+7.14 Satz. Every point reflection S_a is a motion (and hence an automorphism
+     of the whole space). Needs the notion of motion (4.8).
+7.19 Satz. S_a S_b p = S_b S_a p <-> a = b.
+     Missing altogether (not even in terms of midpoint).
+
+7.18 (another version of 7.17) is unreadable in the OCR; l7_17_bis
+(M a p p' /\ M b p' p -> a = b) matches the remark, but the statement should
+be checked in the book.
+7.23 Definition. Krippenfigur (the hypothesis of 7.22). Not formalized.
+
+
+Chapter 8. Orthogonality
+------------------------
+
+8.1  Definition. Rabc is formalized as rightAngle, with midpoint instead of
+     S_b.
+8.11 Definition. Orthogonality is only formalized with points
+     (perpendicularAt and perpendicular, the point form of 8.11(iii)); the
+     forms with lines (point sets) are missing.
+8.13 Satz. Only the direction <- is formalized (l8_13_2); the direction ->
+     (trivial from the definition) is missing as such.
+8.17 Definition. Foot of the perpendicular. Not formalized.
+
+
+Chapter 9. Half-planes and planes
+---------------------------------
+
+9.14-9.16 Definitions. Half-planes as point sets (Hp(A,a)) and opposite
+     half-planes. Not formalized; only the relations oppositeSides and
+     sameSide are.
+9.20-9.29 Planes as point sets (Pl(A,r), Pl(A,A'), Pl E) and their basic
+     properties. Not formalized. Coplanar is defined directly by the
+     characterization of 9.33, so these results only exist as lemmas about
+     Coplanar (col_cop2__cop, coplanar_pseudo_trans, ...).
+9.30 Satz. Stated with Coplanar instead of planes (l9_30).
+9.32 Definition. Coplanar lines. Not formalized.
+9.33 Satz. Used as the definition of Coplanar.
+9.34-9.35 Satz. Pl(abc) is the smallest set closed under joining lines.
+     Not formalized.
+9.36-9.58 Higher dimensions (n-dimensional subspaces, half-spaces, affine
+     hull, ...). Only the case n = 2 is formalized (TSP, OSP and 9.38-9.41
+     as l9_38, l9_39, l9_41_1, l9_41_2; analogues of 9.9-9.13 and
+     9.17-9.19 as tsp__nosp, osp_*, osp_bet__osp, l9_18_3, l9_19_3).
+
+
+Chapter 10. Line reflections
+----------------------------
+
+10.1 Definition. M(ab) as a function. Not formalized; only midpoint.
+10.3 Definition. The reflection S_A is not formalized as a function; the
+     library only uses the relation reflection.
+10.9 Satz. S_A is a bijection and an involution. Only in pieces: l10_4,
+     l10_5, l10_6_existence, l10_7.
+10.11 Satz. S_A is an involutive motion. Only in pieces: l10_4, l10_10.
+10.13 Remarks on reflections about planes. Not formalized.
+
+
+Chapter 11. Angles
+------------------
+
+11.1 Definition. Angles as sets (pairs of rays). Not formalized; angles are
+     given by triples of points.
+11.20 Satz. Unique perpendicular in a plane. Not stated as such; it is
+     ex_perp_cop (existence, Ch10) together with cop_perp2__col
+     (uniqueness, Ch09).
+11.37 Remark. Angle sizes (equivalence classes of angles). Not formalized.
+11.40 Definition. Triangle as a set. Not formalized.
+11.45 Definition. Isosceles, equilateral and right triangles. Not
+     formalized.
+11.56 Definition. Angle between half-planes. Not formalized.
+11.58 Definition. Perpendicular planes (Rp EF). Not formalized.
+11.59-11.63 Orthogonality of a line and a subspace. Only formalized for
+     planes (Orth_at, l11_60 to l11_63).
+11.65-11.68 Perpendicular bisector hyperplanes. Not formalized.
+11.69-11.75 Dimension axioms. Not in Tarski_dev; partly covered by
+     all_coplanar (Annexes/line_reflexivity.v) and by
+     Meta_theory/Dimension_axioms.
+
+
+Chapter 12. Parallelism
+-----------------------
+
+Lines are not formalized as point sets: parallelism is defined on pairs of
+points in the form of 12.7 (see Remark 12.8). The absolute results are in
+Tarski_dev/Ch12_parallel.v, the Euclidean ones (12.11 to 12.23) in
+Tarski_dev/Ch12_parallel_inter_dec.v.
+
+12.2-12.3 Definitions. Parallelism of lines as point sets. Only the point
+     forms (parallelNonReflexive, parallel) are formalized.
+12.11 Satz. Present as parallel_uniqueness, but proved through the meta-theory
+     of parallel postulates (tarski_s_euclid_implies_playfair).
+12.12 Remark. 12.11 is equivalent to A10. Not in Tarski_dev; covered by
+     Meta_theory/Parallel_postulates (e.g. tarski_playfair).
+12.13 Satz. Existence and uniqueness of the parallel through a point. Not
+     stated as such; it is parallel_existence (12.10) together with
+     parallel_uniqueness (12.11).
+12.14 Satz. The parallel through a point of a plane lies in that plane.
+     Not formalized (planes as point sets).
+12.15 Satz. Present as par_trans, but proved through Playfair's postulate
+     (playfair_implies_par_trans) instead of the SST case analysis.
+12.21 Satz. The direction -> (l12_21_a) is proved through the meta-theory of
+     parallel postulates (playfair__alternate_interior).
+12.24-12.27 Parallel planes. Not formalized.
+
+
+Chapter 13. Hjelmslev, Pappus-Pascal, Desargues
+-----------------------------------------------
+
+13.1, 13.2 and 13.8 are in Tarski_dev/Ch13_1_projections.v (l13_1, l13_2, l13_8) and
+follow the SST proofs; l13_1_aux, ts_per_per_ts, triangle_mid_par and
+per13_preserves_bet (the 7.22 argument suggested for 13.8) are auxiliary.
+
+13.3 Remarks. Not formalized.
+13.4 Definition. Sizes of segments and angles are not equivalence classes:
+     they are predicates (Tpoint -> Tpoint -> Prop, Tpoint -> Tpoint ->
+     Tpoint -> Prop) characterized by Q_Cong, Q_CongA and Q_CongA_Acute,
+     with Len, Ang, Ang_Acute and EqL (Axioms/Definitions.v,
+     Tarski_dev/Ch13_2_length.v, Ch13_3_angles.v).
+13.5 Definition. Hilbert's projection operation is the relation Lcos (and
+     Lcos2, Lcos3 for iterated projections), not a function
+     (Tarski_dev/Ch13_4_cos.v).
+13.6 Lemma. l13_6_bis (Ch13_4_cos.v), stated for Lcos. l13_6 is the
+     uniqueness of aC stated just before 13.6.
+13.7 Lemma. l13_7 (Ch13_4_cos.v), stated for Lcos.
+13.9 Definition. Only the point form perpendicular2 is formalized (no lines
+     as point sets).
+13.10 Satz. l13_10 (Ch13_5_Pappus_Pascal.v).
+13.11 Satz. l13_11 (Ch13_5_Pappus_Pascal.v).
+13.12, 13.13, 13.16, 13.17 Remarks. Not formalized; in particular the
+     projective theorems of Pascal and Desargues are not formalized.
+13.14 Satz. l13_14 (Ch13_5_Pappus_Pascal.v).
+13.15 Satz. l13_15 (Ch13_6_Desargues_Hessenberg.v), with l13_15_par.
+13.18 Satz. l13_18 (Ch13_6_Desargues_Hessenberg.v), parts 2 and 3 also as
+     l13_18_2 and l13_18_3.
+13.19 Satz. l13_19 (Ch13_6_Desargues_Hessenberg.v), the "kleiner
+     Scherensatz" as l13_19_par.
+
+
+Chapter 14. Arithmetic
+----------------------
+
+The sums are in Tarski_dev/Ch14_sum.v. They are not proved as in SST (with
+Desargues' theorem, 13.15 and 13.18): a sum is characterized by a vector
+equality, Sum O E E' A B C <-> Ar2 O E E' A B C /\ EqV O A B C (sum__eqv,
+eqv__sum), and the results follow from Annexes/vectors.v.
+
+14.1 Definition. Ar1 and Ar2 are only formalized for three points (Ar2_4 for
+     four points), not for an arbitrary number of points.
+14.5 Remark. Not formalized.
+14.6 Satz. (1) is sum_exists with sum_uniqueness, (3) is opp_exists with
+     opp_uniqueness.
+14.7-14.9 Definitions. The operations are not formalized as functions (with
+     the value o outside of the line): only the relations Sum, Prod and Opp
+     are.
+14.10 Satz. sum_A_O and sum_O_B.
+14.11 Satz. This is the definition of Opp (Opp O E E' A MA := Sum O E E' MA A O).
+14.12 Satz. sum_comm.
+14.13 Korollar. proj_preserves_sum.
+14.14 Satz. sum_assoc.
+14.15 Satz. sum_y_axis_change (no case distinction on the dimension).
+14.16 Korollar. sum_x_axis_unit_change.
+14.27 Satz. The part about sums is change_grid_sum.
+
+The products are in Tarski_dev/Ch14_prod.v.
+
+14.6 Satz. (2) is prod_exists with prod_uniqueness.
+14.17 Satz. prod_0_l and prod_0_r.
+14.18 Satz. prod_1_l and prod_1_r.
+14.19 Satz. inv_exists.
+14.20 Satz. prod_y_axis_change, proved for planar geometry only (Case 1 of
+     SST, with 13.15 and 13.19); Case 2 and Remark 14.21 are not formalized.
+14.21 Remarks. Not formalized.
+14.22 Satz. proj_preserves_prod.
+14.23 Satz. prod_assoc.
+14.24, 14.25 Satz. distr_r and distr_l.
+14.26 Satz. Not formalized (the skew field structure is not stated).
+14.27 Satz. The part about products is change_grid_prod.
+14.28 Remark. The isomorphism between number lines is not formalized as a
+     function; only its pieces are (change_grid_sum, change_grid_prod,
+     proj_preserves_sum, proj_preserves_prod).
+14.29 Satz. prod_comm (with Pappus-Pascal, 13.11).
+14.30 Remark. The converse (14.29 implies Pappus-Pascal) is not formalized.
+14.31 Lemma. l14_31_1 and l14_31_2.
+14.32 Korollar. prod_x_axis_unit_change.
+14.33 Remark. Not formalized.
+
+The order is in Tarski_dev/Ch14_order.v (Ng, negative points, is an
+additional definition).
+
+14.35 Lemma. Not formalized as such: parallel projections preserve
+     betweenness (project_preserves_bet in Annexes/project.v), but the
+     preservation of "being on the same side of a point" is not stated.
+14.36 Lemma. l14_36_a (with l14_36_b for the distinctness of the points).
+14.37 Satz. (1) O_not_positive, (2) pos_null_neg, (3) sum_pos_pos,
+     (4) prod_pos_pos.
+14.38 Definition. Diff, LtP and LeP; the square a.a is not a definition.
+14.39 Remark. Not formalized.
+14.40 Satz. Not stated as a single theorem: the ordered field properties are
+     separate lemmas (leP_trans, leP_asym, col_2_le_or_ge,
+     compatibility_of_sum_with_order, compatibility_of_prod_with_order, ...);
+     the isomorphism part is as in 14.28.
+14.41 Satz, 14.42 Remark. Not formalized (the Cartesian spaces over an
+     ordered field are outside theories/Main).
+
+
+Chapter 15. Lengths
+-------------------
+
+The results are in Tarski_dev/Ch15_lengths.v.
+
+15.1 Definition. The length is not a function: it is the relation Length
+     (when O <> E) and its total version Is_length.
+15.2 Satz. (1) length_pos, (2) length_id, (3) length_eq_cong_1 and
+     length_eq_cong_2, (4) length_leP_le_1 and length_leP_le_2.
+15.3 Lemma. l15_3.
+15.4 Satz. triangular_equality (and triangular_equality_bis for Length).
+15.5 Satz. thales.
+15.6 Remark. Not formalized.
+15.7 Satz. l15_7 (with l15_7_1 and l15_7_2 for the two directions).
+15.8 Satz. pythagoras.
+
+
+Chapter 16. Coordinates
+-----------------------
+
+The results are in Tarski_dev/Ch16_coordinates.v and are only formalized in
+dimension 2 (n = 2): the general n-dimensional subspaces Sb_n are not
+formalized.
+
+16.1 Definition. Cs (two axes, n = 2).
+16.2 Satz. Cs_not_Col (n = 2).
+16.3 Satz. Not formalized (only needed for 16.4 in dimension n).
+16.4 Satz. exists_grid (n = 2, the whole plane).
+16.5 Definition. Cd (n = 2).
+16.6 Satz. Cd_Col.
+16.7 Satz. coordinates_of_point, point_of_coordinates and
+     eq_points_coordinates.
+16.8 Satz. Not formalized (only needed for 16.11 in dimension n).
+16.9 Satz. l16_9_1 and l16_9_2.
+16.10 Satz. cong_3_2_cong_4 (k = 2) and cong_3_3_cong_5 (k = 3).
+16.11 Satz. square_distance_formula.
+16.12 Satz. characterization_of_congruence.
+16.13 Satz. characterization_of_betweenness (and
+     characterization_of_collinearity for collinearity).
+16.14 Remark. Not formalized.

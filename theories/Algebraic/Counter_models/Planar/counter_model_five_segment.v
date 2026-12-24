@@ -103,8 +103,9 @@ apply/orP; right; apply: (betS_intro (r := (y - x) / (z - x))).
 - by rewrite neq_mx lt_eqF.
 - by rewrite divr_gt0 // subr_gt0.
 - by rewrite ltr_pdivrMr ?subr_gt0 // mul1r; lra.
-- apply/rowP => i; rewrite ord1 !mxE eqxx !mulr1n.
-  by field; rewrite subr_eq0 gt_eqF.
+- have zx_neq0 : z - x != 0 by rewrite subr_eq0 gt_eqF.
+  apply/rowP => i; rewrite ord1 !mxE eqxx !mulr1n.
+  by field.
 Qed.
 
 Lemma bet1E (x y z : R) :
@@ -129,7 +130,7 @@ Proof. by apply/negbTE; rewrite bet'P /a' /b' /c' !mxE /= !bet1E; lra. Qed.
 
 Lemma lower_dim : lower_dimP Point bet' a' b' c'.
 Proof.
-by rewrite /lower_dimP /Col nbet_abc nbet_cab nbet_bca; move=> [|[|]].
+by rewrite /lower_dimP /collinear nbet_abc nbet_cab nbet_bca; move=> [|[|]].
 Qed.
 
 Lemma upper_dim : upper_dimP Point bet' cong'.
@@ -160,7 +161,8 @@ Lemma line_intersection_1 a b c d :
   (a 0 0 <= b 0 0) -> (c 0 0 <= d 0 0) ->
   (c 0 1 <= a 0 1) -> (d 0 1 <= a 0 1) ->
   (c 0 1 <= b 0 1) -> (d 0 1 <= b 0 1) ->
-  exists y, Col (Point R) (@bet' R) a d y /\ Col (Point R) (@bet' R) b c y.
+  exists y, collinear (Point R) (@bet' R) a d y /\
+  collinear (Point R) (@bet' R) b c y.
 Proof.
 move=> *; exists (row2 (Num.max (a 0 0) (c 0 0)) (Num.min (a 0 1) (b 0 1))).
 split; right; left; rewrite bet'P !mxE /= !bet1E;
@@ -171,7 +173,8 @@ Lemma line_intersection_2 a b c d :
   (a 0 0 <= b 0 0) -> (c 0 0 <= d 0 0) ->
   (c 0 1 <= a 0 1) -> (d 0 1 <= a 0 1) ->
   (c 0 1 <= b 0 1) -> (d 0 1 <= b 0 1) ->
-  exists y, Col (Point R) (@bet' R) a b y /\ Col (Point R) (@bet' R) c d y.
+  exists y, collinear (Point R) (@bet' R) a b y /\
+  collinear (Point R) (@bet' R) c d y.
 Proof.
 move=> *; case: (leP (a 0 1) (b 0 1)) => ?.
   exists (row2 (Num.min (a 0 0) (c 0 0)) (c 0 1)).
@@ -186,7 +189,8 @@ Lemma line_intersection_3 a b c d :
   (a 0 0 <= b 0 0) -> (c 0 0 <= d 0 0) ->
   (c 0 1 <= a 0 1) -> (d 0 1 <= a 0 1) ->
   (c 0 1 <= b 0 1) -> (d 0 1 <= b 0 1) ->
-  exists y, Col (Point R) (@bet' R) a c y /\ Col (Point R) (@bet' R) b d y.
+  exists y, collinear (Point R) (@bet' R) a c y /\
+  collinear (Point R) (@bet' R) b d y.
 Proof.
 move=> *; case: (leP (a 0 0) (c 0 0)) => ?.
   exists (row2 (d 0 0) (Num.min (c 0 1) (d 0 1))).
@@ -203,13 +207,14 @@ by rewrite !bet'P bet_sym [bet (a 0 1)%:M (b 0 1)%:M (c 0 1)%:M] bet_sym.
 Qed.
 
 Lemma col_213 a b c :
-  Col (Point R) (@bet' R) a b c -> Col (Point R) (@bet' R) b a c.
+  collinear (Point R) (@bet' R) a b c -> collinear (Point R) (@bet' R) b a c.
 Proof.
-by rewrite /Col bet'_sym [bet' b c a]bet'_sym [bet' c a b]bet'_sym; tauto.
+by rewrite /collinear bet'_sym [bet' b c a]bet'_sym [bet' c a b]bet'_sym; tauto.
 Qed.
 
 Definition meet a b c d :=
-  exists y, Col (Point R) (@bet' R) a b y /\ Col (Point R) (@bet' R) c d y.
+  exists y, collinear (Point R) (@bet' R) a b y /\
+  collinear (Point R) (@bet' R) c d y.
 
 Lemma meetC a b c d : meet a b c d -> meet c d a b.
 Proof. by case=> y [? ?]; exists y. Qed.
@@ -221,7 +226,8 @@ Lemma meet_swapr a b c d : meet a b c d -> meet a b d c.
 Proof. by move=> /meetC /meet_swapl /meetC. Qed.
 
 Lemma all_lines_meet a b c d :
-  exists y, Col (Point R) (@bet' R) a b y /\ Col (Point R) (@bet' R) c d y.
+  exists y, collinear (Point R) (@bet' R) a b y /\
+  collinear (Point R) (@bet' R) c d y.
 Proof.
 rewrite -/(meet a b c d).
 wlog ba : a b / b 0 1 <= a 0 1.

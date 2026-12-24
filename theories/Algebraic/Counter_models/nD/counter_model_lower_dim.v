@@ -66,10 +66,10 @@ suff: (forall (i : 'I_n.+2), new_basis`_i *m (new_basis`_i)^T <> 0) /\
 - move => {HF} [no_null_vec ortho]; apply /freeP => k kt0 j.
   have {kt0} : (\sum_(i < n.+2) k i *: new_basis`_i) *m (new_basis`_j)^T = 0.
   + by rewrite kt0 mul0mx.
-  rewrite mulmx_suml (bigID (pred1 j)) /= big_pred1_eq big1 ?addr0.
-  + move=> /eqP; rewrite -scalemxAl scaler_eq0.
-    by move/eqP/negPf: (no_null_vec j) => ->; rewrite orbF; apply /eqP.
-  + by move => l lP; rewrite -scalemxAl ortho ?scaler0 //; move/eqP: lP.
+  rewrite mulmx_suml (bigID (pred1 j)) /= big_pred1_eq big1 ?addr0;
+    try by move => l lP; rewrite -scalemxAl ortho ?scaler0 //; move/eqP: lP.
+  move=> /eqP; rewrite -scalemxAl scaler_eq0.
+  by move/eqP/negPf: (no_null_vec j) => ->; rewrite orbF; apply /eqP.
 move: HF; rewrite /lower_dimP /orthonormal_basis; set i := tnth basis (inord 0).
 move => [] HNE [] HB []; rewrite -big_andb_and -big_pairs_andb_and !big_all.
 move => /allP HC1 /allP HC2.

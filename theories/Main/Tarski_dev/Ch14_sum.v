@@ -2,217 +2,311 @@ Require Export GeoCoq.Main.Tarski_dev.Ch13_6_Desargues_Hessenberg.
 
 Section T14_sum.
 
-Context `{T2D:Tarski_2D}.
-Context `{TE:@Tarski_euclidean Tn TnEQD}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {T2D  : Tarski_2D TnEQD TL2D}.
+Context {TE   : Tarski_euclidean TnEQD TL2D}.
 
+(* Unused in GeoCoq. *)
 Lemma Pj_exists : forall A B C,
- exists D, Pj A B C D.
+  exists D, Pj A B C D.
 Proof.
-    intros.
-    unfold Pj in *.
-    elim (eq_dec_points A B);intro.
-      subst.
-      exists C.
-      tauto.
-    assert (T:=parallel_existence A B C H).
-    decompose [and ex] T;clear T.
-    exists x0.
-    induction (eq_dec_points C x0).
-      tauto.
-    eauto using par_col2_par with col.
+intros A B C.
+exists C; right; reflexivity.
 Qed.
 
-Lemma sum_to_sump : forall O E E' A B C, Sum O E E' A B C -> Sump O E E' A B C.
+Lemma pj_trivial : forall A B C, Pj A B C C.
 Proof.
-    intros.
-    unfold Sum in H.
-    unfold Ar2 in H.
-    spliter.
-    repeat split; Col.
-    ex_and H0 A'.
-    ex_and H4 C'.
-    exists A'.
-    exists C'.
-    assert(O <> E /\ O <> E').
-      repeat split; intro; subst O; apply H; Col.
-    spliter.
-    assert(HH:=parallel_existence1 O E A' H8).
-    ex_and HH P'.
-    exists P'.
-    assert( E <> E').
-      intro.
-      subst E'.
-      apply H.
-      Col.
-    repeat split; Col.
-      intro.
-      induction H12.
-        apply H12.
-        exists E'.
-        split; Col.
-      spliter.
-      contradiction.
-      unfold Pj in H0.
-      induction H0.
-        left.
-        apply par_symmetry.
-        assumption.
-      right.
-      auto.
-      apply par_distincts in H10.
-      spliter.
-      auto.
-      intro.
-      assert(Par O E O E').
-        apply (par_trans _ _ A' P'); auto.
-      induction H13.
-        apply H13.
-        exists O.
-        split; Col.
-      spliter.
-      apply H.
-      Col.
-      unfold Pj in H5.
-      induction H5.
-        assert(Par A' C' A' P').
-          apply (par_trans _ _ O E).
-            apply par_symmetry.
-            auto.
-          auto.
-        induction H12.
-          apply False_ind.
-          apply H12.
-          exists A'.
-          split; Col.
-        spliter.
-        Col.
-      subst C'.
-      Col.
-      unfold Pj in H6.
-      induction H6.
-        left.
-        apply par_symmetry.
-        auto.
-      right.
-      auto.
-      intro.
-      induction H12.
-        apply H12.
-        exists E.
-        split; Col.
-      spliter.
-      contradiction.
-    unfold Pj in H7.
-    induction H7.
-      left.
-      apply par_symmetry.
-      apply par_left_comm.
-      auto.
-    tauto.
+intros A B C.
+right; reflexivity.
 Qed.
 
-
-Lemma sump_to_sum : forall O E E' A B C, Sump O E E' A B C -> Sum O E E' A B C.
+Lemma pj_right_comm : forall A B C D, Pj A B C D -> Pj A B D C.
 Proof.
-    intros.
-    unfold Sump in H.
-    spliter.
-    ex_and H1 A'.
-    ex_and H2 C'.
-    ex_and H1 P'.
-    unfold Sum.
-    split.
-      repeat split; Col.
-        intro.
-        unfold Proj in H1.
-        spliter.
-        apply H7.
-        right.
-        repeat split; Col.
-      unfold Proj in H4.
-      spliter.
-      Col.
-    exists A'.
-    exists C'.
-    unfold Pj.
-    repeat split.
-      unfold Proj in H1.
-      spliter.
-      induction H8.
-        left.
-        apply par_symmetry.
-        auto.
-      tauto.
-      unfold Proj in H1.
-      tauto.
-      induction(eq_dec_points A' C').
-        tauto.
-      left.
-      unfold Proj in H3.
-      spliter.
-      apply (par_col_par _  _ _ P'); Col.
-      unfold Proj in H3.
-      spliter.
-      induction H8.
-        left.
-        apply par_symmetry.
-        auto.
-      tauto.
-    unfold Proj in H4.
-    spliter.
-    induction H8.
-      left.
-      apply par_symmetry.
-      apply par_right_comm.
-      auto.
-    tauto.
+intros A B C D [HPar|HCD]; [left; Par|right; auto].
+Qed.
+
+Lemma pj_left_comm : forall A B C D, Pj A B C D -> Pj B A C D.
+Proof.
+intros A B C D [HPar|HCD]; [left; Par|right; assumption].
+Qed.
+
+Lemma pj_comm : forall A B C D, Pj A B C D -> Pj B A D C.
+Proof.
+intros A B C D HPj.
+apply pj_left_comm, pj_right_comm, HPj.
+Qed.
+
+Lemma pj_trans : forall A B P Q R, Pj A B P Q -> Pj A B Q R -> Pj A B P R.
+Proof.
+intros A B P Q R [HPar1|] [HPar2|]; subst; [|left; easy..|right; easy].
+destruct (eq_dec_points P R) as [|HPR]; [right; assumption|left].
+apply par_col_par with Q; [assumption..|].
+assert (HC : collinear Q P R) by (apply par_id, par_trans with A B; Par).
+Col.
+Qed.
+
+Lemma pj_col__col : forall A B P Q,
+  Pj A B P Q -> collinear A B P -> collinear A B Q.
+Proof.
+intros A B P Q [HPar|]; [|subst; easy].
+intro HP; apply (not_strict_par A B P Q P); Col.
+Qed.
+
+(** Two points of a line which are parallel projections of each other along
+    a direction which is not the one of the line are equal. *)
+
+Lemma pj_col2__eq : forall A B C D P Q,
+  C <> D -> ~ parallel A B C D -> collinear C D P -> collinear C D Q ->
+  Pj A B P Q -> P = Q.
+Proof.
+intros A B C D P Q HCD HNPar HP HQ [HPar|]; [|assumption].
+destruct (eq_dec_points P Q) as [|HPQ]; [assumption|].
+exfalso; apply HNPar, par_trans with P Q; [assumption|].
+apply (par_col2_par_bis P Q P Q); [|apply par_reflexivity|..]; assumption.
+Qed.
+
+Lemma grid_not_par : forall O E E', ~ collinear O E E' ->
+  ~ parallel O E E E' /\ ~ parallel O E O E' /\ ~ parallel O E' E E' /\
+  O <> E /\ O <> E' /\ E <> E'.
+Proof.
+intros O E E' HNC.
+repeat split; intro HPar; apply HNC; [| | |subst; Col..].
+- assert (HC : collinear E O E') by (apply par_id; Par); Col.
+- apply par_id, HPar.
+- assert (HC : collinear E' O E) by (apply par_id; Par); Col.
 Qed.
 
 (* a inclure dans project.v *)
 
+(* Unused in GeoCoq. *)
 Lemma project_col_project : forall A B C P P' X Y,
-  A <> C -> Col A B C ->
+  A <> C -> collinear A B C ->
   Proj P P' A B X Y ->
   Proj P P' A C X Y.
 Proof.
-    intros.
-    unfold Proj in *.
-    spliter.
-    repeat split; auto.
-      intro.
-      apply H3.
-      eapply (par_col_par_2 _ C); Col; Par.
-    (*perm_apply (par_col_par X Y A C).*)
-    ColR.
+intros A B C P P' X Y HAC HCol [HAB [HXY [HNPar [HCol' HPar]]]].
+repeat split; [assumption..| |ColR|assumption].
+intro HPar'; apply HNPar, par_col_par_2 with C; Col.
 Qed.
 
 Lemma project_trivial : forall P A B X Y,
   A <> B -> X <> Y ->
-  Col A B P -> ~ Par A B X Y ->
+  collinear A B P -> ~ parallel A B X Y ->
   Proj P P A B X Y.
 Proof.
-    intros.
-    unfold Proj.
-    repeat split; Col.
+intros P A B X Y HAB HXY HCol HNPar.
+repeat split; [assumption..|right; reflexivity].
 Qed.
 
 Lemma pj_col_project : forall P P' A B X Y,
- A <> B -> X <> Y ->
- Col P' A B ->
- ~ Par A B X Y ->
- Pj X Y P P' ->
- Proj P P' A B X Y.
+  A <> B -> X <> Y ->
+  collinear P' A B ->
+  ~ parallel A B X Y ->
+  Pj X Y P P' ->
+  Proj P P' A B X Y.
 Proof.
-    intros.
-    unfold Pj in H3.
-    induction H3.
-      unfold Proj.
-      repeat split; Col.
-      left.
-      apply par_symmetry.
-      assumption.
-    subst P'.
-    apply project_trivial; Col.
+intros P P' A B X Y HAB HXY HCol HNPar [HPar|].
+- repeat split; [assumption..|Col|left; Par].
+- subst; apply project_trivial; Col.
+Qed.
+
+(** Transfer of a point from the axis OE to the axis OE' of a grid. *)
+
+Lemma axisTransfer_existence : forall O E E' A,
+  ~ collinear O E E' -> exists! A', axisTransfer O E E' A A'.
+Proof.
+intros O E E' A HNCol.
+assert_diffs.
+apply project_existence; auto.
+intro HPar; apply HNCol.
+assert (collinear E' O E) by (apply par_id; Par).
+Col.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma axisTransfer_uniqueness : forall O E E' A A' A'',
+  axisTransfer O E E' A A' -> axisTransfer O E E' A A'' -> A' = A''.
+Proof.
+intros O E E' A A' A'' H1 H2.
+apply (project_uniqueness A A' A'' O E' E E'); assumption.
+Qed.
+
+(** This is the form in which the transfer appears in the definitions of
+    [Sum] and [Prod]. *)
+
+Lemma axisTransfer_char : forall O E E' A A', ~ collinear O E E' ->
+  (axisTransfer O E E' A A' <-> Pj E E' A A' /\ collinear O E' A').
+Proof.
+intros O E E' A A' HNCol.
+assert_diffs.
+split.
+- intros [_ [_ [_ [HCol HPar]]]]; split; [|assumption].
+  destruct HPar; [left; Par|right; assumption].
+- intros [HPj HCol].
+  apply pj_col_project; Col.
+  intro HPar; apply HNCol.
+  assert (collinear E' O E) by (apply par_id; Par).
+  Col.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma sum_to_sump : forall O E E' A B C,
+  Sum O E E' A B C -> Sump O E E' A B C.
+Proof.
+intros O E E' A B C
+  [[HNC [HA [HB HC]]] [A' [C' [HPj1 [HA' [HPj2 [HPj3 HPj4]]]]]]].
+destruct (grid_not_par O E E' HNC)
+  as [HNP1 [HNP2 [HNP3 [HOE [HOE' HEE']]]]].
+destruct (parallel_existence1 O E A' HOE) as [P' HPar].
+destruct (par_distincts O E A' P' HPar) as [_ [_ HA'P']].
+split; [assumption|split; [assumption|exists A', C', P']].
+split; [apply pj_col_project; Col|split; [assumption|split]].
+- apply pj_col_project;
+    [assumption..| |intro; apply HNP2, par_trans with A' P'; Par|assumption].
+  destruct (eq_dec_points A' C') as [|HA'C']; [subst; Col|].
+  destruct HPj2 as [HPar2|]; [|contradiction].
+  assert (HC1 : collinear A' C' P')
+    by (apply par_id, par_trans with O E; Par).
+  Col.
+- apply pj_col_project, pj_left_comm; Col.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma sump_to_sum : forall O E E' A B C,
+  Sump O E E' A B C -> Sum O E E' A B C.
+Proof.
+intros O E E' A B C [HA [HB [A' [C' [P' [HP1 [HPar [HP2 HP3]]]]]]]].
+destruct HP1 as [_ [_ [_ [HA' HPj1]]]].
+destruct HP2 as [HA'P' [_ [_ [HC' HPj2]]]].
+destruct HP3 as [HOE [HEE' [HNPar [HC HPj3]]]].
+assert (HNC : ~ collinear O E E')
+  by (intro; apply HNPar; right; repeat split; Col).
+split; [repeat split; assumption|].
+exists A', C'; split; [|split; [assumption|split; [|split]]].
+- destruct HPj1 as [HPar1|]; [left; Par|right; assumption].
+- destruct (eq_dec_points A' C') as [|HA'C']; [right; assumption|left].
+  apply par_col_par with P'; Col.
+- destruct HPj2 as [HPar2|]; [left; Par|right; assumption].
+- destruct HPj3 as [HPar3|]; [left; Par|right; assumption].
+Qed.
+
+Lemma sum_ar2 : forall O E E' A B C, Sum O E E' A B C -> Ar2 O E E' A B C.
+Proof.
+intros O E E' A B C [HAr2 _]; exact HAr2.
+Qed.
+
+(** C = A + B if and only if the vector OA is equal to the vector BC. *)
+
+Lemma sum__eqv : forall O E E' A B C, Sum O E E' A B C -> EqV O A B C.
+Proof.
+intros O E E' A B C
+  [[HNC [HA [HB HC]]] [A' [C' [HPj1 [HA' [HPj2 [HPj3 HPj4]]]]]]].
+destruct (grid_not_par O E E' HNC)
+  as [HNP1 [HNP2 [HNP3 [HOE [HOE' HEE']]]]].
+assert (HNP4 : ~ parallel E E' O E) by (intro; apply HNP1; Par).
+assert (HNP5 : ~ parallel E E' O E') by (intro; apply HNP3; Par).
+assert (HNP6 : ~ parallel O E' O E) by (intro; apply HNP2; Par).
+destruct (eq_dec_points A O) as [|HAO].
+- subst A.
+  assert (HA'O : O = A') by (apply (pj_col2__eq E E' O E'); Col).
+  subst A'.
+  assert (HBC' : B = C')
+    by (apply (pj_col2__eq O E' O E); Col; apply (pj_col__col O E O); Col).
+  subst C'.
+  assert (HBC : C = B) by (apply (pj_col2__eq E E' O E), pj_comm; Col).
+  subst C; right; split; reflexivity.
+- assert (HA'O : A' <> O)
+    by (intro; subst A'; apply HAO, (pj_col2__eq E E' O E); Col).
+  assert (HNC' : ~ collinear O E A') by (intro; apply HNC; ColR).
+  destruct (eq_dec_points B O) as [|HBO].
+  + subst B.
+    assert (HA'C' : A' = C')
+      by (apply (pj_col2__eq O E O E'); Col; apply (pj_col__col O E' O); Col).
+    subst C'.
+    assert (HAC : A = C)
+      by (apply (pj_col2__eq E E' O E); Col;
+          apply pj_trans with A'; [|apply pj_left_comm]; assumption).
+    subst C; apply eqv_refl.
+  + assert (HA'C' : A' <> C').
+      {
+      intro; subst C'; apply HBO, (l6_21 O E E' O); Col.
+      assert (HC1 : collinear O E' B)
+        by (apply (pj_col__col O E' A'); [apply pj_right_comm|]; assumption).
+      Col.
+      }
+    assert (HPS : parallelNonReflexive O E A' C').
+      {
+      destruct HPj2 as [HPar|]; [|contradiction].
+      apply par_not_col_strict with A'; Col.
+      }
+    assert (HNC1 : ~ collinear O E C')
+      by apply (par_strict_not_col_4 O E A' C' HPS).
+    assert (HCC' : C <> C') by (intro; subst C'; Col).
+    assert (HNC2 : ~ collinear A A' C') by (apply (par_not_col O E); Col).
+    assert (HPar1 : parallel A A' C' C).
+      {
+      destruct HPj1 as [HPar1|]; [|subst; contradiction].
+      destruct HPj4 as [HPar2|]; [|subst; contradiction].
+      apply par_trans with E E'; Par.
+      }
+    assert (HAC : A <> C) by (intro; subst C; apply HNC2, par_id; Par).
+    assert (HPlg1 : parallelogram O B C' A').
+      {
+      apply par_2_plg; [intro; apply HNC1; ColR| |].
+      - destruct HPj2 as [HPar2|]; [|contradiction].
+        apply par_col_par_2 with E; Col; Par.
+      - destruct HPj3 as [HPar3|]; [|subst; contradiction].
+        apply par_col_par_2 with E'; Col.
+      }
+    assert (HPlg2 : parallelogram A' C' C A).
+      {
+      apply par_2_plg; [intro; apply (par_not_col O E A' C' C); Col| |Par].
+      apply par_col2_par with O E;
+        [auto|apply par_symmetry, par_strict_par, HPS|Col..].
+      }
+    apply eqv_permut, eqv_trans with A' C'; left; assumption.
+Qed.
+
+Lemma eqv__sum : forall O E E' A B C,
+  Ar2 O E E' A B C -> EqV O A B C -> Sum O E E' A B C.
+Proof.
+intros O E E' A B C HAr2 HEqV; split; [assumption|].
+destruct HAr2 as [HNC [HA [HB HC]]].
+destruct (grid_not_par O E E' HNC) as [_ [_ [_ [HOE [HOE' _]]]]].
+destruct (axisTransfer_existence O E E' A HNC) as [A' [HA'1 _]].
+apply axisTransfer_char in HA'1; [destruct HA'1 as [HPj1 HA']|exact HNC].
+destruct (vector_construction O B A') as [C' HEqV1].
+exists A', C'; repeat split; [assumption..| | |].
+- destruct (eq_dec_points B O) as [|HBO];
+    [subst; right; apply null_vector with O; assumption|left].
+  apply par_col_par_2 with B; Col; apply eqv_par; auto.
+- apply eqv_permut in HEqV1.
+  destruct (eq_dec_points A' O) as [|HA'O];
+    [subst; right; apply null_vector with O; assumption|left].
+  apply par_col_par_2 with A'; Col; apply eqv_par; auto.
+- assert (HEqV2 : EqV A' A C' C)
+    by (apply eqv_permut, eqv_trans with O B;
+        [apply eqv_sym|apply eqv_permut]; assumption).
+  destruct (eq_dec_points A' A) as [|HA'A];
+    [subst; right; apply null_vector with A; assumption|left].
+  destruct HPj1 as [HPar|]; [|subst; contradiction].
+  apply par_trans with A' A; [|apply eqv_par]; Par.
+Qed.
+
+(** We are not faithful to Tarski's def because for uniqueness we do not need
+    the assumption that A and B are on line OE as it is implied by the
+    definition of sum. *)
+
+Lemma sum_uniqueness : forall O E E' A B C1 C2,
+  Sum O E E' A B C1 ->
+  Sum O E E' A B C2 ->
+  C1 = C2.
+Proof.
+intros O E E' A B C1 C2 HSum1 HSum2.
+apply (vector_construction_uniqueness O A B);
+  apply (sum__eqv O E E'); assumption.
 Qed.
 
 (** Lemma 14.6 *)
@@ -221,2675 +315,294 @@ Section Grid.
 
 Variable O E E' : Tpoint.
 
-Variable grid_ok : ~ Col O E E'.
+Variable grid_ok : ~ collinear O E E'.
 
 Lemma sum_exists : forall A B,
- Col O E A -> Col O E B ->
- exists C, Sum O E E' A B C.
+  collinear O E A -> collinear O E B ->
+  exists C, Sum O E E' A B C.
 Proof.
-    intros.
-    assert(NC:= grid_ok).
-    assert(O <> E).
-      intro.
-      subst E.
-      apply NC.
-      Col.
-    assert(O <> E').
-      intro.
-      subst E'.
-      apply NC.
-      Col.
-    induction(eq_dec_points O A).
-      subst A.
-      exists B.
-      unfold Sum.
-      split.
-        unfold Ar2.
-        split; Col.
-      exists O.
-      exists B.
-      unfold Pj.
-      repeat split.
-        right.
-        auto.
-        Col.
-        induction(eq_dec_points O B).
-          right; auto.
-        left.
-        right.
-        repeat split; Col.
-        right; auto.
-      right; auto.
-    assert(exists! A' , Proj A A' O E' E E').
-      apply(project_existence A O E' E E'); intro; try (subst E' ; apply NC; Col).
-      induction H4.
-        apply H4.
-        exists E'.
-        split; Col.
-      spliter.
-      apply NC.
-      Col.
-    ex_and H4 A'.
-    assert(HH:=parallel_existence1 O E A' H1).
-    ex_and HH P.
-    unfold unique in H5.
-    spliter.
-    assert(A <> A').
-      intro.
-      subst A'.
-      apply project_col in H5.
-      apply NC.
-      apply (col_transitivity_1 _ A); Col.
-    induction(eq_dec_points B O).
-      subst B.
-      exists A.
-      unfold Sum.
-      split.
-        unfold Ar2.
-        repeat split; Col.
-      exists A'.
-      exists A'.
-      unfold Pj.
-      unfold Proj in H5.
-      spliter.
-      repeat split.
-        spliter.
-        induction H11.
-          left.
-          apply par_symmetry.
-          auto.
-        contradiction.
-        Col.
-        right.
-        auto.
-        left.
-        right.
-        repeat split; Col.
-        intro.
-        subst A'.
-        induction H11.
-          induction H11.
-            apply H11.
-            exists E.
-            split; Col.
-          spliter.
-          contradiction.
-        contradiction.
-      induction H11.
-        left.
-        apply par_symmetry.
-        apply par_comm.
-        auto.
-      contradiction.
-    assert(exists! C', Proj B C' A' P O E').
-      apply(project_existence B A' P O E'); auto.
-      apply par_distincts in H4.
-      spliter.
-      auto.
-      intro.
-      assert(Par O E O E').
-        apply (par_trans _ _ A' P).
-          auto.
-        apply par_symmetry.
-        auto.
-      induction H10.
-        apply H10.
-        exists O.
-        split; Col.
-      spliter.
-      apply NC.
-      Col.
-    ex_and H9 C'.
-    unfold unique in H10.
-    spliter.
-    assert(exists! C : Tpoint, Proj C' C O E A A').
-      apply(project_existence C' O E A A'); auto.
-      intro.
-      induction H11.
-        apply H11.
-        exists A.
-        split; Col.
-      spliter.
-      assert(HH:=project_par_dir A A' O E' E E' H11 H5).
-      assert(Col E A A').
-        ColR.
-      induction HH.
-        apply H16.
-        exists E.
-        split; Col.
-      spliter.
-      apply NC.
-      apply col_permutation_2.
-      apply(col_transitivity_1 _ A'); Col.
-      intro.
-      subst A'.
-      clean_trivial_hyps.
-      unfold Proj in H5.
-      spliter.
-      apply NC.
-      Col.
-    ex_and H11 C.
-    unfold unique in H12.
-    spliter.
-    unfold Proj in *.
-    spliter.
-    exists C.
-    unfold Sum.
-    split.
-      unfold Ar2.
-      repeat split; Col.
-    exists A'.
-    exists C'.
-    unfold Pj.
-    repeat split.
-      left.
-      induction H24.
-        apply par_symmetry.
-        auto.
-      contradiction.
-      Col.
-      left.
-      eapply (par_col_par _ _ _ P).
-        intro.
-        subst C'.
-        induction H16.
-          induction H16.
-            apply H16.
-            exists A'.
-            split; Col.
-          spliter.
-          induction H20.
-            induction H20.
-              apply H20.
-              exists A'.
-              split; Col.
-            spliter.
-            apply NC.
-            apply (col_transitivity_1 _ B); Col.
-          subst A'.
-          apply H14.
-          right.
-          repeat split; ColR.
-        subst A'.
-        apply H14.
-        right.
-        repeat split; ColR.
-        assumption.
-      ColR.
-      induction H20.
-        left.
-        apply par_symmetry.
-        auto.
-      right; auto.
-    induction H24.
-      induction H16.
-        left.
-        apply (par_trans _ _ A A').
-          apply par_symmetry.
-          apply par_right_comm.
-          auto.
-        apply par_symmetry.
-        auto.
-      subst C'.
-      right.
-      auto.
-    contradiction.
-Qed.
-
-(** We are not faithful to Tarski's def because for uniqueness we do not need the assumption that
- A and B are on line OE as it is implied by the definition of sum. *)
-
-Lemma sum_uniqueness : forall A B C1 C2,
- Sum O E E' A B C1 ->
- Sum O E E' A B C2 ->
- C1 = C2.
-Proof.
-    intros.
-    apply sum_to_sump in H.
-    apply sum_to_sump in H0.
-    unfold Sump in H.
-    unfold Sump in H0.
-    spliter.
-    clean_duplicated_hyps.
-    ex_and H4 A'.
-    ex_and H0 C'.
-    ex_and H1 P'.
-    ex_and H2 A''.
-    ex_and H6 C''.
-    ex_and H2 P''.
-    assert(A'=A'').
-      apply(project_uniqueness A A' A'' O E' E E');auto.
-    subst A''.
-    assert(Col A' P' P'').
-      assert(Par A' P' A' P'').
-        apply (par_trans _ _ O E).
-          apply par_symmetry.
-          auto.
-        auto.
-      induction H9.
-        apply False_ind.
-        apply H9.
-        exists A'.
-        split; Col.
-      spliter.
-      Col.
-    assert(Proj B C'' A' P' O E').
-      eapply (project_col_project _ P''); Col.
-      unfold Proj in H4.
-      tauto.
-    assert(C' = C'').
-      apply(project_uniqueness B C' C'' A' P' O E');auto.
-    subst C''.
-    apply(project_uniqueness C' C1 C2 O E E E');auto.
+intros A B HA HB.
+destruct (vector_construction O A B) as [C HEqV].
+exists C; apply eqv__sum;
+  [repeat split; [exact grid_ok|assumption..|]|assumption].
+destruct (eq_dec_points A O) as [|HAO].
+- subst A; apply null_vector in HEqV; subst C; assumption.
+- apply (pj_col__col O E B); [left|assumption].
+  apply par_col_par_2 with A;
+    [intro; subst; apply grid_ok; Col|Col|apply eqv_par; auto].
 Qed.
 
 Lemma opp_exists : forall A,
- Col O E A ->
- exists MA, Opp O E E' A MA.
+  collinear O E A ->
+  exists MA, Opp O E E' A MA.
 Proof.
-    intros.
-    assert(NC:= grid_ok).
-    induction(eq_dec_points A O).
-      subst A.
-      exists O.
-      unfold Opp.
-      unfold Sum.
-      split.
-        unfold Ar2.
-        repeat split; Col.
-      exists O.
-      exists O.
-      repeat split; Col; try right; auto.
-    prolong A O MA A O.
-    exists MA.
-    unfold Opp.
-    apply sump_to_sum.
-    unfold Sump.
-    repeat split.
-      apply bet_col in H1.
-      apply (col_transitivity_1 _ A);Col.
-      Col.
-    assert(E <> E' /\ O <> E').
-      split; intro; subst E'; apply NC; Col.
-    spliter.
-    assert(exists! P' : Tpoint, Proj MA P' O E' E E').
-      apply(project_existence MA O E' E E'); auto.
-      intro.
-      induction H5.
-        apply H5.
-        exists E'.
-        split; Col.
-      spliter.
-      apply NC.
-      Col.
-    ex_and H5 A'.
-    unfold unique in H6.
-    spliter.
-    exists A'.
-    assert(O <> E).
-      intro.
-      subst E.
-      apply NC.
-      Col.
-    assert(HH:= parallel_existence1 O E A' H7).
-    ex_and HH P'.
-    assert(exists! C' : Tpoint, Proj A C' A' P' O E').
-      apply(project_existence A A' P' O E'); auto.
-      apply par_distincts in H8.
-      spliter.
-      auto.
-      intro.
-      assert(Par O E O E').
-        apply (par_trans _ _ A' P').
-          auto.
-        apply par_symmetry; auto.
-      induction H10.
-        apply H10.
-        exists O.
-        split; Col.
-      spliter.
-      apply NC.
-      Col.
-    ex_and H9 C'.
-    unfold unique in H10.
-    spliter.
-    exists C'.
-    exists P'.
-    split; auto.
-    split; auto.
-    split; auto.
-    unfold Proj in H5.
-    spliter.
-    unfold Proj.
-    repeat split; Col.
-      intro.
-      induction H15.
-        apply H15.
-        exists E.
-        split; Col.
-      apply NC.
-      tauto.
-    left.
-    unfold Proj in H9.
-    spliter.
-    assert(Par O E' O A').
-      right.
-      repeat split; Col.
-      intro.
-      subst A'.
-      clean_trivial_hyps.
-      induction H14.
-        induction H13.
-          apply H13.
-          exists E.
-          split; Col.
-          apply col_permutation_1.
-          apply bet_col in H1.
-          apply(col_transitivity_1 _ A); Col.
-        apply NC.
-        tauto.
-      subst MA.
-      apply cong_symmetry in H2.
-      apply cong_identity in H2.
-      contradiction.
-    assert(Plg A C' A' O).
-      apply pars_par_plg.
-        induction H18.
-          assert(Par A C' A' O).
-            apply (par_trans _ _ O E').
-              Par.
-            Par.
-          induction H20.
-            auto.
-          spliter.
-          apply False_ind.
-          apply NC.
-          apply (col_transitivity_1 _ A'); Col.
-          apply (col_transitivity_1 _ A); Col.
-        subst C'.
-        apply False_ind.
-        induction H8.
-          apply H8.
-          exists A.
-          split; Col.
-        spliter.
-        apply NC.
-        apply (col_transitivity_1 _ A'); Col.
-          intro.
-          subst A'.
-          apply par_distincts in H19.
-          tauto.
-        apply col_permutation_2.
-        apply (col_transitivity_1 _ P'); Col.
-      apply par_comm.
-      apply (par_col_par _ _ _ P').
-        intro.
-        subst C'.
-        induction H18.
-          induction H18.
-            apply H18.
-            exists A'.
-            split; Col.
-          spliter.
-          apply NC.
-          apply (col_transitivity_1 _ A); Col.
-        subst A'.
-        induction H19.
-          apply H18.
-          exists O.
-          split; Col.
-        spliter.
-        apply NC.
-        apply (col_transitivity_1 _ A); Col.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ E); Col.
-        apply par_symmetry.
-        Par.
-      Col.
-    assert(Parallelogram A O MA O).
-      right.
-      unfold Parallelogram_flat.
-      repeat split; Col; Cong.
-      left.
-      intro.
-      subst MA.
-      apply between_identity in H1.
-      contradiction.
-    apply plg_to_parallelogram in H20.
-    apply plg_permut in H20.
-    apply plg_comm2 in H21.
-    assert(Parallelogram C' A' MA O).
-      assert(HH:= plg_pseudo_trans C' A' O A O MA H20 H21).
-      induction HH.
-        auto.
-      spliter.
-      subst MA.
-      apply cong_symmetry in H2.
-      apply cong_identity in H2.
-      contradiction.
-    apply plg_par in H22.
-      spliter.
-      induction H14.
-        apply (par_trans _ _ A' MA).
-          auto.
-        Par.
-      subst MA.
-      apply par_distincts in H23.
-      tauto.
-      intro.
-      subst C'.
-      unfold Parallelogram in H20.
-      induction H20.
-        unfold Parallelogram_strict in H20.
-        spliter.
-        apply par_distincts in H23.
-        tauto.
-      unfold Parallelogram_flat in H20.
-      spliter.
-      apply cong_symmetry in H24.
-      apply cong_identity in H24.
-      subst A.
-      tauto.
-    intro.
-    subst MA.
-    unfold Parallelogram in H21.
-    induction H21.
-      unfold Parallelogram_strict in H21.
-      spliter.
-      unfold TS in H21; unfold Parallelogram.
-      spliter; Col.
-    unfold Parallelogram_flat in H21.
-    spliter.
-    apply NC.
-    apply (col_transitivity_1 _ A); Col.
-    apply (col_transitivity_1 _ A'); Col.
-    intro.
-    subst A'.
-    apply cong_identity in H24.
-    subst A.
-    tauto.
+intros A HA.
+destruct (symmetric_point_construction A O) as [MA HMA].
+exists MA; apply eqv__sum; [repeat split; [exact grid_ok| |assumption|Col]|].
+- destruct (eq_dec_points A O) as [|HAO];
+    [subst; apply is_midpoint_id in HMA; subst; Col|].
+  assert (HC := midpoint_col A O MA HMA).
+  ColR.
+- apply eqv_comm, mid_eqv, l7_2, HMA.
 Qed.
 
-Lemma opp0 : Opp O E E' O O.
-Proof.
-    assert(NC:=grid_ok).
-    assert(O <> E' /\ E <> E').
-      split; intro ; subst E'; apply NC; Col.
-    spliter.
-    assert(O <> E).
-      intro.
-      subst E.
-      apply NC; Col.
-    unfold Opp.
-    apply sump_to_sum.
-    unfold Sump.
-    repeat split; Col.
-    exists O.
-    exists O.
-    exists E.
-    split.
-      apply project_trivial; Col.
-      intro.
-      induction H2.
-        apply H2.
-        exists E'.
-        split; Col.
-      spliter.
-      contradiction.
-    split.
-      apply par_reflexivity; auto.
-    split.
-      apply project_trivial; Col.
-      intro.
-      induction H2.
-        apply H2.
-        exists O.
-        split; Col.
-      spliter.
-      apply NC.
-      Col.
-    apply project_trivial; Col.
-    intro.
-    induction H2.
-      apply H2.
-      exists E.
-      split; Col.
-    spliter.
-    contradiction.
-Qed.
-
-Lemma pj_trivial : forall A B C, Pj A B C C.
-Proof.
-    intros.
-    unfold Pj.
-    right.
-    auto.
-Qed.
+(** 14.10 *)
 
 Lemma sum_O_O : Sum O E E' O O O.
 Proof.
-    unfold Sum.
-    assert(O <> E' /\ E <> E').
-      split; intro ; subst E'; apply grid_ok; Col.
-    split.
-      spliter.
-      unfold Ar2.
-      repeat split; Col.
-    exists O.
-    exists O.
-    repeat split;try (apply pj_trivial).
-    Col.
+apply eqv__sum; [repeat split; [exact grid_ok|Col..]|apply eqv_trivial].
 Qed.
 
-Lemma sum_A_O : forall A, Col O E A -> Sum O E E' A O A.
+(* Unused in GeoCoq. *)
+Lemma opp0 : Opp O E E' O O.
 Proof.
-    intros.
-    unfold Sum.
-    split.
-      repeat split; Col.
-    assert(O <> E' /\ E <> E').
-      split; intro; subst E'; apply grid_ok; Col.
-    spliter.
-    induction (eq_dec_points A O).
-      exists O.
-      exists O.
-      repeat split;  Col; unfold Pj ; try auto.
-    assert(~ Par E E' O E').
-      intro.
-      induction H3.
-        apply H3.
-        exists E'.
-        split; Col.
-      spliter.
-      apply grid_ok.
-      Col.
-    assert(HH:= project_existence A O E' E E' H1 H0 H3).
-    ex_and HH A'.
-    unfold unique in H4.
-    spliter.
-    exists A'.
-    exists A'.
-    unfold Proj in H4.
-    spliter.
-    repeat split; Col.
-      unfold Pj.
-      induction H9.
-        left.
-        apply par_symmetry.
-        Par.
-      tauto.
-      unfold Pj.
-      tauto.
-      unfold Pj.
-      left.
-      right.
-      repeat split; Col.
-      intro.
-      subst A'.
-      induction H9.
-        induction H9.
-          apply H9.
-          exists E.
-          split; Col.
-        spliter.
-        contradiction.
-      contradiction.
-    unfold Pj.
-    induction H9.
-      left.
-      apply par_symmetry.
-      Par.
-    right.
-    auto.
+exact sum_O_O.
 Qed.
 
-Lemma sum_O_B : forall B, Col O E B -> Sum O E E' O B B.
+Lemma sum_A_O : forall A, collinear O E A -> Sum O E E' A O A.
 Proof.
-    intros.
-    induction(eq_dec_points B O).
-      subst B.
-      apply sum_O_O.
-    unfold Sum.
-    split.
-      repeat split; Col.
-    assert(O <> E' /\ E <> E').
-      split; intro; subst E'; apply grid_ok; Col.
-    spliter.
-    assert(~ Par E E' O E').
-      intro.
-      induction H3.
-        apply H3.
-        exists E'.
-        split; Col.
-      spliter.
-      apply grid_ok.
-      Col.
-    exists O.
-    exists B.
-    repeat split; try(apply pj_trivial).
-      Col.
-    left.
-    right.
-    repeat split; Col.
-    intro.
-    subst E.
-    apply grid_ok.
-    Col.
+intros A HA.
+apply eqv__sum; [repeat split; [exact grid_ok|Col..]|apply eqv_refl].
 Qed.
 
-Lemma opp0_uniqueness : forall M, Opp O E E' O M -> M = O.
+Lemma sum_O_B : forall B, collinear O E B -> Sum O E E' O B B.
 Proof.
-    intros.
-    assert(NC:= grid_ok).
-    unfold Opp in H.
-    apply sum_to_sump in H.
-    unfold Sump in H.
-    spliter.
-    ex_and H1 A'.
-    ex_and H2 C'.
-    ex_and H1 P'.
-    unfold Proj in *.
-    spliter.
-    induction H8.
-      induction H12.
-        assert(Par O E' E E').
-          apply (par_trans _ _ C' O).
-            apply par_symmetry.
-            Par.
-          Par.
-        apply False_ind.
-        induction H17.
-          apply H17.
-          exists E'.
-          split; Col.
-        spliter.
-        contradiction.
-      subst C'.
-      apply par_distincts in H8.
-      tauto.
-    subst C'.
-    assert( A' = O).
-      apply (l6_21 O E E' O); Col.
-      induction H2.
-        apply False_ind.
-        apply H2.
-        exists O.
-        split; Col.
-      spliter.
-      apply col_permutation_1.
-      apply(col_transitivity_1 _ P'); Col.
-    subst A'.
-    induction H16.
-      induction H8.
-        apply False_ind.
-        apply H8.
-        exists E.
-        split; Col.
-      spliter.
-      contradiction.
-    assumption.
-Qed.
-
-Lemma proj_pars : forall A A' C' , A <> O -> Col O E A -> Par O E A' C' -> Proj A A' O E' E E' -> Par_strict O E A' C'.
-Proof.
-    intros.
-    unfold Par_strict.
-    assert(HH:=grid_ok).
-    split.
-      apply all_coplanar.
-    intro.
-    ex_and H3 X.
-    unfold Proj in H2.
-    spliter.
-    induction H1.
-      apply H1.
-      exists X.
-      split; Col.
-    spliter.
-    assert(Col A' O E).
-      apply (col_transitivity_1 _ C'); Col.
-    induction(eq_dec_points A' O).
-      subst A'.
-      clean_trivial_hyps.
-      induction H8.
-        induction H7.
-          apply H7.
-          exists E.
-          split; Col.
-        spliter.
-        contradiction.
-      contradiction.
-    apply grid_ok.
-    apply(col_transitivity_1 _ A'); Col.
-Qed.
-
-Lemma proj_col : forall A A' C' , A = O -> Col O E A -> Par O E A' C' -> Proj A A' O E' E E' -> A' = O.
-Proof.
-    intros.
-    assert(HH:=grid_ok).
-    unfold Proj in H2.
-    spliter.
-    subst A.
-    induction H6.
-      apply False_ind.
-      apply H4.
-      apply par_symmetry.
-      eapply (par_col_par _ _ _ A'); Col.
-      apply par_symmetry.
-      Par.
-    auto.
-Qed.
-
-Lemma grid_not_par : ~Par O E E E' /\ ~Par O E O E' /\ ~Par O E' E E' /\ O <> E /\ O <> E' /\ E <> E'.
-Proof.
-    repeat split.
-      intro.
-      unfold Par in H.
-      induction H.
-        apply H.
-        exists E.
-        split; Col.
-      spliter.
-      contradiction.
-      intro.
-      induction H.
-        apply H.
-        exists O.
-        split; Col.
-      spliter.
-      apply grid_ok.
-      Col.
-      intro.
-      induction H.
-        apply H.
-        exists E'.
-        split; Col.
-      spliter.
-      contradiction.
-      intro.
-      subst E.
-      apply grid_ok.
-      Col.
-      intro.
-      subst E'.
-      apply grid_ok.
-      Col.
-    intro.
-    subst E'.
-    apply grid_ok.
-    Col.
-Qed.
-
-Lemma proj_id : forall A A', Proj A A' O E' E E' -> Col O E A -> Col O E A' -> A = O.
-Proof.
-    intros.
-    assert(HH:=grid_not_par).
-    spliter.
-    unfold Proj in H.
-    spliter.
-    induction H11.
-      apply(l6_21 O E E' O); Col.
-        assert(Col O A' A).
-          apply(col_transitivity_1 _ E); Col.
-        apply col_permutation_2.
-        apply (col_transitivity_1 _ A'); Col.
-        intro.
-        subst A'.
-        induction H11.
-          apply H11.
-          exists E.
-          split; Col.
-        spliter.
-        contradiction.
-    subst.
-    apply(l6_21 O E E' O); Col.
+intros B HB.
+apply eqv__sum; [repeat split; [exact grid_ok|Col..]|apply eqv_trivial].
 Qed.
 
 Lemma sum_O_B_eq : forall B C, Sum O E E' O B C -> B = C.
 Proof.
-    intros.
-    assert (HS:=H).
-    unfold Sum in H.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    assert(HH:=sum_O_B B H2).
-    apply (sum_uniqueness O B); auto.
+intros B C HSum.
+apply (sum_uniqueness O E E' O B); [apply sum_O_B|assumption].
+destruct HSum as [[_ [_ [HB _]]] _]; assumption.
 Qed.
 
 Lemma sum_A_O_eq : forall A C, Sum O E E' A O C -> A = C.
 Proof.
-    intros.
-    assert (HS:=H).
-    unfold Sum in H.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    assert(HH:=sum_A_O A H1).
-    apply (sum_uniqueness A O); auto.
+intros A C HSum.
+apply (sum_uniqueness O E E' A O); [apply sum_A_O|assumption].
+destruct HSum as [[_ [HA _]] _]; assumption.
 Qed.
 
-Lemma sum_par_strict : forall A B C A' C', Ar2 O E E' A B C -> A <> O -> Pj E E' A A' -> Col O E' A' -> Pj O E A' C' -> Pj O E' B C' -> Pj E' E C' C
-                                           -> A' <> O /\ (Par_strict O E A' C' \/ B = O).
+(* Unused in GeoCoq. *)
+Lemma opp0_uniqueness : forall M, Opp O E E' O M -> M = O.
 Proof.
-    intros.
-    assert(Sum O E E' A B C).
-      unfold Sum.
-      split.
-        auto.
-      exists A'.
-      exists C'.
-      repeat split; auto.
-    unfold Ar2 in H.
-    unfold Pj in *.
-    spliter.
-    assert(A' <> O).
-      intro.
-      subst A'.
-      induction H3.
-        induction H3.
-          apply H3.
-          exists O.
-          split; Col.
-        spliter.
-        induction H1.
-          induction H1.
-            apply H1.
-            exists E.
-            split; Col.
-          spliter.
-          apply grid_ok.
-          apply(col_transitivity_1 _ A); Col.
-        contradiction.
-      subst C'.
-      induction H1.
-        induction H1.
-          apply H1.
-          exists E.
-          split; Col.
-        spliter.
-        apply grid_ok.
-        apply(col_transitivity_1 _ A); Col.
-      contradiction.
-    split.
-      auto.
-    induction(eq_dec_points B O).
-      tauto.
-    left.
-    induction H3.
-      induction H3.
-        assumption.
-      spliter.
-      apply False_ind.
-      apply grid_ok.
-      assert(Col A' O E ).
-        apply(col_transitivity_1 _ C'); Col.
-      apply(col_transitivity_1 _ A'); Col.
-    subst C'.
-    apply False_ind.
-    induction H4.
-      induction H3.
-        apply H3.
-        exists A'.
-        split; Col.
-      spliter.
-      assert(Col O B E').
-        apply (col_transitivity_1 _ A'); Col.
-      apply grid_ok.
-      apply (col_transitivity_1 _ B); Col.
-    subst A'.
-    assert(HH:= grid_not_par).
-    spliter.
-    induction H5.
-      apply H3.
-      apply par_symmetry.
-      apply (par_col_par _ _ _ B); Col.
-      apply par_right_comm.
-      apply (par_col_par _ _ _ C); Par.
-      apply col_permutation_1.
-      apply(col_transitivity_1 _ E); Col.
-    subst C.
-    apply grid_ok.
-    apply(col_transitivity_1 _ B); Col.
+intros M HOpp.
+apply sum_A_O_eq, HOpp.
 Qed.
 
+(* Unused in GeoCoq. *)
+Lemma proj_pars : forall A A' C',
+  A <> O -> collinear O E A -> parallel O E A' C' -> Proj A A' O E' E E' ->
+  parallelNonReflexive O E A' C'.
+Proof.
+intros A A' C' HAO HA HPar HProj.
+destruct (grid_not_par O E E' grid_ok) as [HNP [_ [_ [HOE _]]]].
+apply axisTransfer_char in HProj; [destruct HProj as [HPj HA']|exact grid_ok].
+apply par_not_col_strict with A'; [assumption|Col|intro HA'1].
+assert (HA'O : A' = O)
+  by (apply (l6_21 O E E' O); Col; intro; subst; apply grid_ok; Col).
+subst A'; apply HAO, (pj_col2__eq E E' O E); Col.
+intro; apply HNP; Par.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma proj_col : forall A A' C',
+  A = O -> collinear O E A -> parallel O E A' C' -> Proj A A' O E' E E' ->
+  A' = O.
+Proof.
+intros A A' C' HAO HA HPar HProj.
+destruct (grid_not_par O E E' grid_ok) as [_ [_ [HNP [_ [HOE' _]]]]].
+apply axisTransfer_char in HProj; [destruct HProj as [HPj HA']|exact grid_ok].
+subst A; symmetry; apply (pj_col2__eq E E' O E'); Col.
+intro; apply HNP; Par.
+Qed.
+
+Lemma proj_id : forall A A',
+  Proj A A' O E' E E' -> collinear O E A -> collinear O E A' -> A = O.
+Proof.
+intros A A' HProj HA HA'1.
+destruct (grid_not_par O E E' grid_ok) as [HNP [_ [_ [HOE _]]]].
+apply axisTransfer_char in HProj; [destruct HProj as [HPj HA']|exact grid_ok].
+assert (HA'O : A' = O)
+  by (apply (l6_21 O E E' O); Col; intro; subst; apply grid_ok; Col).
+subst A'; apply (pj_col2__eq E E' O E); Col.
+intro; apply HNP; Par.
+Qed.
+
+Lemma sum_uniquenessB : forall A X Y C,
+  Sum O E E' A X C -> Sum O E E' A Y C -> X = Y.
+Proof using grid_ok TE.
+intros A X Y C HSum1 HSum2.
+apply (vector_construction_uniqueness A C O);
+  apply eqv_sym, eqv_permut, (sum__eqv O E E'); assumption.
+Qed.
+
+Lemma sum_uniquenessA : forall B X Y C,
+  Sum O E E' X B C -> Sum O E E' Y B C -> X = Y.
+Proof using grid_ok TE.
+intros B X Y C HSum1 HSum2.
+apply (vector_construction_uniqueness B C O);
+  apply eqv_sym, (sum__eqv O E E'); assumption.
+Qed.
+
+(* Unused in GeoCoq. *)
 Lemma sum_A_B_A : forall A B, Sum O E E' A B A -> B = O.
 Proof.
-    intros.
-    unfold Sum in H.
-    spliter.
-    ex_and H0 A'.
-    ex_and H1 C'.
-    assert(HH:= grid_not_par).
-    spliter.
-    induction(eq_dec_points A O).
-      subst A.
-      unfold Pj in *.
-      unfold Ar2 in H.
-      spliter.
-      induction H0.
-        induction H0.
-          apply False_ind.
-          apply H0.
-          exists E'.
-          split; Col.
-        spliter.
-        apply False_ind.
-        apply grid_ok.
-        ColR.
-      subst A'.
-      induction H2.
-        induction H4.
-          apply False_ind.
-          apply H5.
-          apply (par_trans _ _ O C') ; Par.
-        subst C'.
-        apply par_distincts in H0.
-        tauto.
-      subst C'.
-      induction H3.
-        induction H0.
-          apply False_ind.
-          apply H0.
-          exists O.
-          split; Col.
-        spliter.
-        induction(eq_dec_points B O).
-          auto.
-        apply False_ind.
-        apply grid_ok.
-        ColR.
-      assumption.
-    assert(A' <> O /\ (Par_strict O E A' C' \/ B = O)).
-      apply(sum_par_strict A B A A' C');auto.
-    spliter.
-    induction(eq_dec_points B O).
-      auto.
-    induction H13.
-      unfold Pj in *.
-      unfold Ar2 in H.
-      spliter.
-      induction H0.
-        induction H4.
-          assert(Par A A' A C').
-            apply (par_trans _ _ E E'); Par.
-          apply False_ind.
-          induction H18.
-            apply H18.
-            exists A.
-            split; Col.
-          spliter.
-          apply H13.
-          exists A.
-          split; Col.
-        subst C'.
-        apply False_ind.
-        apply H13.
-        exists A.
-        split; Col.
-      subst A'.
-      apply False_ind.
-      apply grid_ok.
-      apply(col_transitivity_1 _ A);Col.
-    contradiction.
+intros A B HSum.
+apply (sum_uniquenessB A B O A); [assumption|apply sum_A_O].
+destruct HSum as [[_ [HA _]] _]; assumption.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma sum_A_B_B : forall A B, Sum O E E' A B B -> A = O.
 Proof.
-    intros.
-    unfold Sum in H.
-    spliter.
-    ex_and H0 A'.
-    ex_and H1 C'.
-    assert(HH:= grid_not_par).
-    spliter.
-    unfold Pj in *.
-    unfold Ar2 in H.
-    spliter.
-    induction H3.
-      induction H4.
-        apply False_ind.
-        apply H7.
-        apply(par_trans _ _ B C'); Par.
-      subst C'.
-      apply par_distincts in H3.
-      tauto.
-    subst C'.
-    induction(eq_dec_points A O).
-      auto.
-    assert(A' <> O /\ (Par_strict O E A' B \/ B = O)).
-      apply(sum_par_strict A B B A' B);auto.
-        repeat split; auto.
-      unfold Pj.
-      auto.
-    spliter.
-    induction H15.
-      apply False_ind.
-      apply H15.
-      exists B.
-      split; Col.
-    subst B.
-    induction H2.
-      induction H2.
-        apply False_ind.
-        apply H2.
-        exists O.
-        split; Col.
-      spliter.
-      apply False_ind.
-      apply H.
-      ColR.
-    subst A'.
-    tauto.
+intros A B HSum.
+apply (sum_uniquenessA B A O B); [assumption|apply sum_O_B].
+destruct HSum as [[_ [_ [HB _]]] _]; assumption.
 Qed.
 
-Lemma sum_uniquenessB : forall A X Y C, Sum O E E' A X C -> Sum O E E' A Y C -> X = Y.
+Lemma sum_cong : forall A B C,
+  Sum O E E' A B C -> (A <> O \/ B <> O) -> parallelogramFlat O A C B.
 Proof.
-    intros.
-    induction (eq_dec_points A O).
-      subst A.
-      assert(X = C).
-        apply(sum_O_B_eq X C H).
-      assert(Y = C).
-        apply(sum_O_B_eq Y C H0).
-      subst X.
-      subst Y.
-      auto.
-    assert(HSx:= H).
-    assert(HSy:= H0).
-    unfold Sum in H.
-    unfold Sum in H0.
-    spliter.
-    assert(Hx:=H).
-    assert(Hy:=H0).
-    unfold Ar2 in H.
-    unfold Ar2 in H0.
-    spliter.
-    ex_and H2 A''.
-    ex_and H10 C''.
-    ex_and H3 A'.
-    ex_and H14 C'.
-    clean_duplicated_hyps.
-    assert(A' <> O /\ (Par_strict O E A' C' \/ X = O)).
-      apply(sum_par_strict A X C A' C'); auto.
-    assert(A'' <> O /\ (Par_strict O E A'' C'' \/ Y = O)).
-      apply(sum_par_strict A Y C A'' C''); auto.
-    spliter.
-    unfold Pj in *.
-    induction(eq_dec_points X O).
-      subst X.
-      assert(HH:=sum_A_O A H7).
-      assert(C = A).
-        apply (sum_uniqueness A O); auto.
-      subst C.
-      assert(Y=O).
-        apply (sum_A_B_A A ); auto.
-      subst Y.
-      auto.
-    induction H2.
-      induction H3.
-        assert(Par A A' A A'').
-          apply (par_trans _ _ E E'); Par.
-        induction H19.
-          apply False_ind.
-          apply H19.
-          exists A.
-          split; Col.
-        spliter.
-        assert(A' = A'').
-          apply (l6_21 O E' A A'); Col.
-          intro.
-          apply grid_ok.
-          apply(col_transitivity_1 _ A); Col.
-        subst A''.
-        induction H4.
-          induction H6.
-            assert(Par A' C' A' C'').
-              apply(par_trans _ _ O E); left; Par.
-            induction H23.
-              apply False_ind.
-              apply H23.
-              exists A'.
-              split; Col.
-            spliter.
-            induction H13.
-              induction H17.
-                assert(Par C C' C C'').
-                  apply(par_trans _ _ E' E); Par.
-                induction H27.
-                  apply False_ind.
-                  apply H27.
-                  exists C.
-                  split; Col.
-                spliter.
-                assert(C' = C'').
-                  apply (l6_21 A' C' C C'); Col.
-                  intro.
-                  apply H6.
-                  exists C.
-                  split; Col.
-                subst C''.
-                clean_trivial_hyps.
-                induction H12.
-                  induction H16.
-                    assert(Par Y C' X C').
-                      apply (par_trans _ _ O E'); Par.
-                    induction H21.
-                      apply False_ind.
-                      apply H21.
-                      exists C'.
-                      split; Col.
-                    spliter.
-                    apply(l6_21 O E C' X); Col.
-                    intro.
-                    apply H4.
-                    exists C'.
-                    split; Col.
-                  subst X.
-                  clean_duplicated_hyps.
-                  apply False_ind.
-                  apply H6.
-                  exists C'.
-                  split; Col.
-                subst Y.
-                apply False_ind.
-                apply H6.
-                exists C'.
-                split; Col.
-              subst C'.
-              clean_duplicated_hyps.
-              clean_trivial_hyps.
-              apply False_ind.
-              apply H6.
-              exists C.
-              split; Col.
-            subst C''.
-            apply False_ind.
-            apply H4.
-            exists C.
-            split; Col.
-          subst X.
-          tauto.
-        subst Y.
-        assert(A = C).
-          apply(sum_A_O_eq A C HSy).
-        subst C.
-        clean_duplicated_hyps.
-        clean_trivial_hyps.
-        apply(sum_A_B_A A); auto.
-      subst A'.
-      clean_duplicated_hyps.
-      induction H15.
-        induction H6.
-          apply False_ind.
-          apply H3.
-          exists A.
-          split; Col.
-        subst X.
-        tauto.
-      subst C'.
-      induction H6.
-        apply False_ind.
-        apply H.
-        exists A.
-        split; Col.
-      contradiction.
-    subst A''.
-    induction H4.
-      apply False_ind.
-      apply H2.
-      exists A.
-      split; Col.
-    subst Y.
-    assert(A = C).
-      apply (sum_A_O_eq A C HSy).
-    subst C.
-    apply (sum_A_B_A A _ HSx).
-Qed.
-
-Lemma sum_uniquenessA : forall B X Y C, Sum O E E' X B C -> Sum O E E' Y B C -> X = Y.
-Proof.
-    intros.
-    induction (eq_dec_points B O).
-      subst B.
-      assert(X = C).
-        apply(sum_A_O_eq X C H).
-      subst X.
-      assert(Y = C).
-        apply(sum_A_O_eq Y C H0).
-      subst Y.
-      auto.
-    assert(HSx:= H).
-    assert(HSy:= H0).
-    unfold Sum in H.
-    unfold Sum in H0.
-    spliter.
-    assert(Hx:=H).
-    assert(Hy:=H0).
-    unfold Ar2 in H.
-    unfold Ar2 in H0.
-    spliter.
-    ex_and H2 A''.
-    ex_and H10 C''.
-    ex_and H3 A'.
-    ex_and H14 C'.
-    clean_duplicated_hyps.
-    unfold Pj in *.
-    induction(eq_dec_points X O).
-      subst X.
-      assert(HH:=sum_O_B B H8).
-      assert(B = C).
-        apply (sum_uniqueness O B); auto.
-      subst C.
-      apply sym_equal.
-      apply (sum_A_B_B Y B); auto.
-    induction(eq_dec_points Y O).
-      subst Y.
-      assert(HH:=sum_O_B B H8).
-      assert(B = C).
-        apply (sum_uniqueness O B); auto.
-      subst C.
-      apply (sum_A_B_B X B); auto.
-    assert(A' <> O /\ (Par_strict O E A' C' \/ B = O)).
-      apply(sum_par_strict X B C A' C'); auto.
-    assert(A'' <> O /\ (Par_strict O E A'' C'' \/ B = O)).
-      apply(sum_par_strict Y B C A'' C''); auto.
-    spliter.
-    induction H12.
-      induction H16.
-        assert(Par B C' B C'').
-          apply (par_trans _ _ O E'); Par.
-        induction H20.
-          apply False_ind.
-          apply H20.
-          exists B.
-          split; Col.
-        spliter.
-        clean_trivial_hyps.
-        induction H13.
-          induction H17.
-            assert(Par C C' C C'').
-              apply (par_trans _ _ E E'); Par.
-            induction H22.
-              apply False_ind.
-              apply H22.
-              exists C.
-              split; Col.
-            spliter.
-            assert(C' = C'').
-              apply(l6_21 C C' B C'); Col.
-              intro.
-              induction H19.
-                apply H19.
-                exists C'.
-                split.
-                  assert(Col O B C).
-                    apply (col_transitivity_1 _ E); Col.
-                    intro.
-                    apply grid_ok.
-                    subst E.
-                    Col.
-                  assert(Col E B C).
-                    apply (col_transitivity_1 _ O); Col.
-                    intro.
-                    apply grid_ok.
-                    subst E.
-                    Col.
-                  apply(col3 B C); Col.
-                  intro.
-                  subst C.
-                  clean_trivial_hyps.
-                  apply(sum_A_B_B) in HSx.
-                  contradiction.
-                Col.
-              contradiction.
-            subst C''.
-            clean_trivial_hyps.
-            induction H19.
-              induction H18.
-                assert(Par A' C' A'' C').
-                  apply (par_trans _ _ O E);left; Par.
-                induction H23.
-                  apply False_ind.
-                  apply H23.
-                  exists C'.
-                  split; Col.
-                spliter.
-                assert(A'= A'').
-                  apply (l6_21 O E' C' A'); Col.
-                  intro.
-                  induction H16.
-                    apply H16.
-                    exists C'.
-                    split; Col.
-                  spliter.
-                  apply H1.
-                  apply (l6_21 O E C' O); Col.
-                    intro.
-                    apply grid_ok.
-                    ColR.
-                  intro.
-                  subst C'.
-                  clean_trivial_hyps.
-                  apply H18.
-                  exists O.
-                  split; Col.
-                subst A''.
-                clean_trivial_hyps.
-                clean_duplicated_hyps.
-                induction H2.
-                  induction H3.
-                    assert(Par Y A' X A').
-                      apply(par_trans _ _ E E'); Par.
-                    induction H6.
-                      apply False_ind.
-                      apply H6.
-                      exists A'.
-                      split; Col.
-                    spliter.
-                    apply (l6_21 O E A' X); Col.
-                    intro.
-                    apply H19.
-                    exists A'.
-                    split; Col.
-                  subst X.
-                  apply False_ind.
-                  apply H19.
-                  exists A'.
-                  split; Col.
-                subst Y.
-                apply False_ind.
-                apply H19.
-                exists A'.
-                split; Col.
-              contradiction.
-            contradiction.
-          subst C'.
-          apply False_ind.
-          induction H16.
-            apply H16.
-            exists O.
-            split.
-              Col.
-            apply(col3 O E); Col.
-            intro.
-            subst E.
-            apply grid_ok; Col.
-          spliter.
-          apply grid_ok.
-          apply(colx B C); Col.
-        subst C''.
-        apply False_ind.
-        induction H12.
-          apply H12.
-          exists O.
-          split.
-            Col.
-          apply(col3 O E); Col.
-          intro.
-          subst E.
-          apply grid_ok; Col.
-        spliter.
-        apply grid_ok.
-        apply(colx B C); Col.
-      apply False_ind.
-      subst C'.
-      induction H19.
-        apply H16.
-        exists B.
-        split; Col.
-      contradiction.
-    subst C''.
-    apply False_ind.
-    induction H18.
-      apply H12.
-      exists B.
-      split; Col.
-    contradiction.
-Qed.
-
-Lemma sum_B_null : forall A B, Sum O E E' A B A -> B = O.
-Proof.
-    intros.
-    assert(HS:=H).
-    unfold Sum in H.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    assert(HP:= sum_A_O A H1).
-    apply(sum_uniquenessB A B O A); auto.
-Qed.
-
-Lemma sum_A_null : forall A B, Sum O E E' A B B -> A = O.
-Proof.
-    intros.
-    assert(HS:=H).
-    unfold Sum in H.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    assert(HP:= sum_O_B B H2).
-    apply(sum_uniquenessA B A O B); auto.
-Qed.
-
-Lemma sum_plg : forall A B C, Sum O E E' A B C -> (A <> O ) \/ ( B <> O) -> exists A', exists C', Plg O B C' A' /\ Plg C' A' A C.
-Proof.
-    intros.
-    assert(HS:=H).
-    unfold Sum in H.
-    spliter.
-    ex_and H1 A'.
-    ex_and H2 C'.
-    exists A'.
-    exists C'.
-    unfold Pj in *.
-    unfold Ar2 in H.
-    assert(HH:= grid_not_par).
-    spliter.
-    induction(eq_dec_points O B).
-      subst B.
-      assert(HH:=sum_A_O A H12).
-      assert(HP:=sum_uniqueness A O C A HS HH).
-      subst C.
-      induction H4.
-        induction H4.
-          apply False_ind.
-          apply H4.
-          exists O.
-          split; Col.
-        spliter.
-        induction H3.
-          induction H3.
-            apply False_ind.
-            apply H3.
-            exists O.
-            split.
-              Col.
-            apply (col_transitivity_1 _ E'); Col.
-          spliter.
-          apply False_ind.
-          apply grid_ok.
-          assert(Col C' O E).
-            ColR.
-          ColR.
-        subst C'.
-        split; apply parallelogram_to_plg; apply plg_trivial1.
-          auto.
-        intro.
-        subst A'.
-        apply H.
-        ColR.
-      subst C'.
-      apply False_ind.
-      induction H5.
-        apply H6.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ A); Col; Par.
-      subst A.
-      induction H0; tauto.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(HH:=sum_O_B B H13 ).
-      assert(HP:=sum_uniqueness O B C B HS HH).
-      subst C.
-      clean_trivial_hyps.
-      induction H1.
-        induction H1.
-          apply False_ind.
-          apply H1.
-          exists E'.
-          split; Col.
-        spliter.
-        apply False_ind.
-        apply H.
-        apply (col_transitivity_1 _ A'); Col.
-      subst A'.
-      clean_trivial_hyps.
-      induction H5.
-        induction H4.
-          apply False_ind.
-          apply H8.
-          apply (par_trans _ _ B C'); Par.
-        subst C'.
-        split; apply parallelogram_to_plg; apply plg_trivial; auto.
-      subst C'.
-      split; apply parallelogram_to_plg; apply plg_trivial; auto.
-    assert(A' <> O).
-      intro.
-      subst A'.
-      induction H1.
-        apply H6.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ A); Col;Par.
-      contradiction.
-    assert(A' <> O /\ (Par_strict O E A' C' \/ B = O)).
-      apply(sum_par_strict A B C A' C');auto.
-      repeat split; auto.
-    spliter.
-    induction H19.
-      assert(Par O B C' A').
-        apply par_symmetry.
-        apply (par_col_par _ _ _ E); Par.
-      assert(Par_strict O B C' A').
-        induction H20.
-          auto.
-        spliter.
-        apply False_ind.
-        apply H19.
-        exists O.
-        split; Col.
-      (*Par O A' B C'*)
-      induction H4.
-        assert(Par O A' B C').
-          apply par_symmetry.
-          apply (par_col_par _ _ _ E'); Par; Col.
-        assert(HX:= pars_par_plg O B C' A' H21 H22).
-        assert(Par C' A' A C).
-          apply(par_col_par _ _ _ O).
-            intro.
-            subst C.
-            apply H15.
-            apply sym_equal.
-            apply(sum_A_B_A A); auto.
-            apply par_right_comm.
-            apply(par_col_par _ _ _ B).
-              auto.
-              Par.
-            ColR.
-          ColR.
-        assert(Par_strict C' A' A C).
-          induction H23.
-            auto.
-          spliter.
-          apply False_ind.
-          apply H19.
-          exists C'.
-          split.
-            ColR.
-          Col.
-        induction H1.
-          induction H5.
-            assert(Par C' C A' A).
-              apply (par_trans _ _ E E'); Par.
-            assert(HY:= pars_par_plg C' A' A C H24 H25).
-            split; auto.
-          subst C'.
-          assert_diffs;contradiction.
-        split; Col.
-        subst A'.
-        assert_diffs.
-        contradiction.
-      subst C'.
-      assert_diffs.
-      contradiction.
-    subst B.
-    tauto.
-Qed.
-
-Lemma sum_cong : forall A B C, Sum O E E' A B C -> (A <> O \/ B <> O) -> Parallelogram_flat O A C B.
-Proof.
-    intros.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(HP:= (sum_O_B_eq B C H)).
-      subst C.
-      induction H0.
-        tauto.
-      assert(Parallelogram O O B B).
-        apply plg_trivial1; auto.
-      induction H1.
-        apply False_ind.
-        unfold Parallelogram_strict in H1.
-        spliter.
-        apply par_distincts in H2.
-        tauto.
-      assumption.
-    assert(exists A' C' : Tpoint, Plg O B C' A' /\ Plg C' A' A C).
-      apply(sum_plg A B C); auto.
-    ex_and H2 A'.
-    ex_and H3 C'.
-    apply plg_to_parallelogram in H2.
-    apply plg_to_parallelogram in H3.
-    apply plgf_permut.
-    assert(HH:=plg_pseudo_trans O B C' A' A C H2 H3).
-    induction HH.
-      induction H4.
-        apply False_ind.
-        apply H4.
-        unfold Sum in H.
-        spliter.
-        unfold Ar2 in H.
-        spliter.
-        assert_diffs.
-        ColR.
-      apply plgf_comm2.
-      auto.
-    spliter.
-    subst A.
-    apply False_ind.
-    subst C.
-    tauto.
+intros A B C HSum HOr.
+destruct (grid_not_par O E E' grid_ok) as [_ [_ [_ [HOE _]]]].
+destruct (sum_ar2 O E E' A B C HSum) as [_ [HA [_ HC]]].
+destruct (sum__eqv O E E' A B C HSum) as [HPlg|[HOA HBC]].
+- split; [assumption|ColR].
+- subst A C; destruct HOr as [|HBO]; [contradiction|].
+  split; [apply plg_trivial1; auto|Col].
 Qed.
 
 Lemma sum_cong2 : forall A B C,
   Sum O E E' A B C ->
   (A <> O \/ B <> O) ->
-  (Cong O A B C /\ Cong O B A C).
+  (congruent O A B C /\ congruent O B A C).
 Proof.
-intros.
-apply sum_cong in H.
-unfold Parallelogram_flat in *.
-spliter;split;Cong.
-assumption.
+intros A B C HSum HOr.
+destruct (plgf_char O A C B) as [HPlgf _].
+destruct (HPlgf (sum_cong A B C HSum HOr)) as [_ [_ [HCong1 [HCong2 _]]]].
+split; Cong.
 Qed.
+
+(** 14.12 *)
 
 Lemma sum_comm : forall A B C, Sum O E E' A B C -> Sum O E E' B A C.
 Proof.
-    intros.
-    induction (eq_dec_points B O).
-      subst B.
-      assert(Col O E A).
-        unfold Sum in H.
-        spliter.
-        unfold Ar2 in H.
-        tauto.
-      assert(C = A).
-        apply (sum_uniqueness A O).
-          auto.
-        apply sum_A_O.
-        auto.
-      subst C.
-      apply sum_O_B.
-      auto.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(Col O E B).
-        unfold Sum in H.
-        spliter.
-        unfold Ar2 in H.
-        tauto.
-      assert(B = C).
-        apply (sum_uniqueness O B).
-          apply sum_O_B.
-          Col.
-        auto.
-      subst C.
-      apply sum_A_O.
-      Col.
-    assert(A <> O \/ B <> O).
-      left.
-      auto.
-    assert(HH:=grid_not_par).
-    spliter.
-    assert(HH := sum_plg A B C H H2).
-    ex_and HH A'.
-    ex_and H9 C'.
-    assert(exists ! P' : Tpoint, Proj B P' O E' E E').
-      apply(project_existence B O E' E E'); auto.
-      intro.
-      apply H5.
-      Par.
-    unfold unique in H11.
-    ex_and H11 B'.
-    clear H12.
-    assert(HH:= parallel_existence1 O E B' H6).
-    ex_and HH P'.
-    assert(exists! P : Tpoint, Proj A P B' P' O E').
-      apply(project_existence A B' P' O E'); auto.
-      apply par_distincts in H12.
-      spliter.
-      auto.
-      intro.
-      apply H4.
-      apply(par_trans _ _ B' P'); Par.
-    unfold unique in H13.
-    ex_and H13 D'.
-    clear H14.
-    assert( Ar2 O E E' A B C).
-      unfold Sum in H.
-      tauto.
-    assert(HH:= sum_to_sump O E E' A B C H).
-    unfold Sump in H13.
-    apply sump_to_sum.
-    unfold Sump.
-    unfold Ar2 in H14.
-    spliter.
-    repeat split; Col.
-    exists B'.
-    exists D'.
-    exists P'.
-    split; auto.
-    split; auto.
-    split; auto.
-    assert(Par_strict O E B' P').
-      induction H12.
-        auto.
-      spliter.
-      apply False_ind.
-      assert(HA:=H11).
-      unfold Proj in H11.
-      spliter.
-      assert(Col B' O E).
-        apply (col_transitivity_1 _ P'); Col.
-      assert(B' <> O).
-        intro.
-        subst B'.
-        apply project_id in HA.
-          contradiction.
-        induction H24.
-          induction H24.
-            apply False_ind.
-            apply H24.
-            exists E.
-            split; Col.
-          spliter.
-          contradiction.
-        contradiction.
-      apply grid_ok.
-      apply (col_transitivity_1 _ B'); Col.
-    assert(Par O A B' D').
-      apply (par_col_par _ _ _ P').
-        intro.
-        subst D'.
-        unfold Proj in *.
-        spliter.
-        induction H22.
-          induction H22.
-            apply H22.
-            exists B'.
-            split; Col.
-          spliter.
-          apply grid_ok.
-          apply (col_transitivity_1 _ A); Col.
-        subst B'.
-        apply H18.
-        exists A.
-        split; Col.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ E); Col; Par.
-      unfold Proj in H13.
-      spliter.
-      Col.
-    assert(Par_strict O A B' D').
-      induction H19.
-        auto.
-      spliter.
-      apply False_ind.
-      apply H18.
-      unfold Proj in H13.
-      spliter.
-      exists O.
-      split.
-        Col.
-      apply col_permutation_2.
-      apply (col_transitivity_1 _ D'); Col.
-    assert(Par O B' A D').
-      unfold Proj in H13.
-      spliter.
-      induction H24.
-        apply par_symmetry.
-        apply(par_col_par _ _ _ E'); Par.
-          intro.
-          subst B'.
-          apply H20.
-          exists O.
-          split;Col.
-        unfold Proj in H11.
-        spliter.
-        auto.
-      subst D'.
-      apply False_ind.
-      apply H20.
-      exists A.
-      split; Col.
-    assert(Plg O A D' B').
-      apply(pars_par_plg O A D' B' ); Par.
-    assert(HT:=sum_cong A B C H H2).
-    assert(Parallelogram D' B' B C \/ D' = B' /\ O = A /\ C = B /\ D' = C).
-      apply(plg_pseudo_trans D' B' O A C B).
-        apply plg_to_parallelogram in H22.
-        apply plg_permut in H22.
-        apply plg_permut in H22.
-        auto.
-      right.
-      auto.
-    induction H23.
-      repeat split; auto.
-      apply plg_permut in H23.
-      apply plg_par in H23.
-        unfold Proj in *.
-        spliter.
-        induction H32.
-          left.
-          apply (par_trans _ _ B B'); Par.
-        subst B'.
-        apply par_distincts in H23.
-        tauto.
-        intro.
-        subst B'.
-        apply H20.
-        exists B.
-        split.
-          ColR.
-        Col.
-      intro.
-      subst C.
-      assert(HN:= sum_A_null A B H).
-      contradiction.
-    spliter.
-    subst A.
-    tauto.
+intros A B C HSum.
+destruct (sum_ar2 O E E' A B C HSum) as [_ [HA [HB HC]]].
+apply eqv__sum; [repeat split; [exact grid_ok|assumption..]|].
+apply eqv_permut, (sum__eqv O E E'), HSum.
 Qed.
 
 Lemma cong_sum : forall A B C,
   O <> C \/ B <> A -> Ar2 O E E' A B C ->
-  Cong O A B C -> Cong O B A C ->
+  congruent O A B C -> congruent O B A C ->
   Sum O E E' A B C.
 Proof.
-    intros A B C.
-    intro Hor.
-    intros.
-    induction (eq_dec_points A O).
-      subst A.
-      unfold Ar2 in H.
-      spliter.
-      apply cong_symmetry in H0.
-      apply cong_identity in H0.
-      subst C.
-      apply sum_O_B; Col.
-    induction (eq_dec_points B O).
-      subst B.
-      unfold Ar2 in H.
-      spliter.
-      apply cong_symmetry in H1.
-      apply cong_identity in H1.
-      subst C.
-      apply sum_A_O; Col.
-    unfold Sum.
-    split; auto.
-    unfold Ar2 in H.
-    assert(HH:=grid_not_par).
-    spliter.
-    assert(exists ! P' : Tpoint, Proj A P' O E' E E').
-      apply(project_existence A O E' E E'); auto.
-      intro.
-      apply H6.
-      Par.
-    ex_and H13 A'.
-    unfold unique in H14.
-    spliter.
-    clear H14.
-    unfold Proj in H13.
-    spliter.
-    clean_duplicated_hyps.
-    assert(HH:=parallel_existence1 O E A' H7).
-    ex_and HH P'.
-    assert(exists ! C' : Tpoint, Proj B C' A' P' O E').
-      apply(project_existence B A' P' O E'); auto.
-      apply par_distincts in H.
-      spliter.
-      auto.
-      intro.
-      apply H5.
-      apply(par_trans _ _ A' P'); Par.
-    ex_and H13 C'.
-    unfold unique in H14.
-    spliter.
-    clear H14.
-    unfold Proj in H13.
-    spliter.
-    exists A'.
-    exists C'.
-    assert(A' <> O).
-      intro.
-      subst A'.
-      induction H17.
-        induction H17.
-          apply H17.
-          exists E.
-          split; Col.
-        spliter.
-        contradiction.
-      contradiction.
-    assert(Par_strict O E A' P').
-      unfold Par_strict.
-      repeat split; auto; try apply all_coplanar.
-      intro.
-      ex_and H21 X.
-      induction H.
-        apply H.
-        exists X.
-        split; Col.
-      spliter.
-      apply grid_ok.
-      ColR.
-    assert(A <> A').
-      intro.
-      subst A'.
-      apply H21.
-      exists A.
-      split; Col.
-    repeat split; Col.
-      induction H17.
-        left; Par.
-      right; auto.
-      left.
-      apply (par_col_par _ _ _ P').
-        intro.
-        subst C'.
-        induction H19.
-          induction H19.
-            apply H19.
-            exists A'.
-            split; Col.
-          spliter.
-          apply grid_ok.
-          ColR.
-        subst A'.
-        apply H21.
-        exists B.
-        split; Col.
-        Par.
-      Col.
-      induction H19.
-        left.
-        Par.
-      right.
-      auto.
-    assert(A' <> C').
-      intro.
-      subst C'.
-      induction H19.
-        induction H19.
-          apply H19.
-          exists A'.
-          split; Col.
-        spliter.
-        apply grid_ok.
-        ColR.
-      subst A'.
-      apply H21.
-      exists B.
-      split; Col.
-    assert(Plg O B C' A').
-      apply(pars_par_plg O B C' A').
-        apply par_strict_right_comm.
-        apply(par_strict_col_par_strict _ _ _ P').
-          auto.
-          apply par_strict_symmetry.
-          apply(par_strict_col_par_strict _ _ _ E).
-            auto.
-            Par.
-          Col.
-        Col.
-      induction H19.
-        apply par_symmetry.
-        apply(par_col_par _ _ _ E').
-          auto.
-          Par.
-        Col.
-      subst C'.
-      apply False_ind.
-      apply H21.
-      exists B.
-      split; Col.
-    assert(Plg O B C A).
-      apply(parallelogram_to_plg).
-      right.
-      unfold Parallelogram_flat.
-      repeat split; try ColR.
-        Cong.
-        Cong.
-      auto.
-    apply plg_to_parallelogram in H24.
-    apply plg_to_parallelogram in H25.
-    assert(Parallelogram A C C' A').
-      assert(Parallelogram C A A' C' \/ C = A /\ O = B /\ C' = A' /\ C = C').
-        apply(plg_pseudo_trans C A O B C' A').
-          apply plg_permut.
-          apply plg_permut.
-          assumption.
-        assumption.
-      induction H26.
-        apply plg_comm2.
-        assumption.
-      spliter.
-      subst C'.
-      subst A'.
-      tauto.
-    apply plg_par in H26.
-      spliter.
-      induction H17.
-        left.
-        apply(par_trans _ _ A A'); Par.
-      contradiction.
-      intro.
-      subst C.
-      apply cong_identity in H1.
-      subst B.
-      tauto.
-    intro.
-    subst C'.
-    apply plg_permut in H26.
-    induction H19.
-      induction H19.
-        apply H19.
-        exists O.
-        split; Col.
-        ColR.
-      spliter.
-      apply grid_ok.
-      ColR.
-    subst C.
-    apply H21.
-    exists B.
-    split; Col.
+intros A B C HOr HAr2 HCong1 HCong2.
+destruct (grid_not_par O E E' grid_ok) as [_ [_ [_ [HOE _]]]].
+apply eqv__sum; [assumption|left].
+destruct HAr2 as [_ [HA [HB HC]]].
+apply plgf__plg, plgf_char; repeat split; [ColR|ColR|Cong|Cong|].
+destruct HOr; [left|right]; auto.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma sum_iff_cong : forall A B C,
   Ar2 O E E' A B C -> (O <> C \/ B <> A) ->
- ((Cong O A B C /\ Cong O B A C) <-> Sum O E E' A B C).
+  ((congruent O A B C /\ congruent O B A C) <-> Sum O E E' A B C).
 Proof.
-intros.
-split.
-intros.
-apply cong_sum;intuition idtac.
-intros.
-apply sum_cong2.
-assumption.
-destruct H.
-elim (eq_dec_points A O); intro.
-subst.
-right.
-intro.
-subst.
-assert (T:= sum_O_O).
-destruct H0.
-apply H0.
-eauto using sum_uniqueness.
-intuition.
-intuition.
+intros A B C HAr2 HOr; split.
+- intros [HCong1 HCong2]; apply cong_sum; assumption.
+- intro HSum; apply sum_cong2; [assumption|].
+  destruct (eq_dec_points A O) as [|HAO]; [subst A; right|left; assumption].
+  intro; subst B; destruct HOr as [HOC|HOO];
+    [apply HOC, sum_O_B_eq, HSum|apply HOO; reflexivity].
 Qed.
 
 Lemma opp_comm : forall X Y, Opp O E E' X Y -> Opp O E E' Y X.
 Proof.
-    intros.
-    unfold Opp in *.
-    apply sum_comm.
-    auto.
+intros X Y HOpp.
+apply sum_comm, HOpp.
 Qed.
 
 Lemma opp_uniqueness :
- forall A MA1 MA2,
- Opp O E E' A MA1 ->
- Opp O E E' A MA2 ->
- MA1 = MA2.
+  forall A MA1 MA2,
+  Opp O E E' A MA1 ->
+  Opp O E E' A MA2 ->
+  MA1 = MA2.
 Proof.
-    intros.
-    unfold Opp in *.
-    apply sum_comm in H.
-    apply sum_comm in H0.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(HH:=sum_uniquenessB O MA1 MA2 O H H0).
-      assumption.
-    apply sum_plg in H.
-      apply sum_plg in H0.
-        ex_and H A'.
-        ex_and H2 C'.
-        ex_and H0 A''.
-        ex_and H3 C''.
-        apply plg_to_parallelogram in H.
-        apply plg_to_parallelogram in H0.
-        apply plg_to_parallelogram in H2.
-        apply plg_to_parallelogram in H3.
-        assert(Parallelogram C' A' A'' C'' \/ C' = A' /\ A = O /\ C'' = A'' /\ C' = C'').
-          apply(plg_pseudo_trans C' A' A O C'' A''); auto.
-          apply plg_permut.
-          apply plg_permut.
-          auto.
-        induction H4.
-          assert(Parallelogram O MA1 C'' A'' \/ O = MA1 /\ C' = A' /\ A'' = C'' /\ O = A'').
-            apply(plg_pseudo_trans O MA1 C' A' A'' C''); auto.
-          induction H5.
-            assert(Parallelogram O MA1 MA2 O \/ O = MA1 /\ C'' = A'' /\ O = MA2 /\ O = O).
-              apply(plg_pseudo_trans O MA1 C'' A'' O MA2); auto.
-              apply plg_permut.
-              apply plg_permut.
-              assumption.
-            induction H6.
-              unfold Parallelogram in H6.
-              induction H6.
-                unfold Parallelogram_strict in H6.
-                spliter.
-                unfold TS in H6.
-                spliter.
-                apply False_ind.
-                apply H9.
-                Col.
-              unfold Parallelogram_flat in H6.
-              spliter.
-              apply cong_symmetry in H9.
-              apply cong_identity in H9.
-              auto.
-            spliter.
-            subst MA1.
-            subst MA2.
-            auto.
-          spliter.
-          subst MA1.
-          subst C''.
-          subst A''.
-          subst C'.
-          unfold Parallelogram in H0.
-          induction H0.
-            unfold Parallelogram_strict in H0.
-            spliter.
-            apply par_distincts in H5.
-            tauto.
-          unfold Parallelogram_flat in H0.
-          spliter.
-          apply cong_identity in H6.
-          auto.
-        spliter.
-        contradiction.
-      left; auto.
-    left; auto.
+intros A MA1 MA2 HOpp1 HOpp2.
+apply (sum_uniquenessA A MA1 MA2 O); assumption.
 Qed.
 
 End Grid.
 
-Lemma pj_uniqueness : forall O E E' A A' A'', ~Col O E E' -> Col O E A -> Col O E' A' -> Col O E' A'' -> Pj E E' A A' -> Pj E E' A A'' -> A' = A''.
+Lemma pj_uniqueness : forall O E E' A A' A'',
+  ~ collinear O E E' -> collinear O E A ->
+  collinear O E' A' -> collinear O E' A'' ->
+  Pj E E' A A' -> Pj E E' A A'' -> A' = A''.
 Proof.
-    intros.
-    unfold Pj in *.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(HH:= grid_not_par O E E' H).
-      spliter.
-      induction H3.
-        apply False_ind.
-        apply H7.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ A'); Col.
-      subst A'.
-      induction H4.
-        apply False_ind.
-        apply H7.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ A''); Col.
-      auto.
-    induction H3; induction H4.
-      assert(Par A A' A A'').
-        apply (par_trans _ _ E E'); Par.
-      induction H6.
-        apply False_ind.
-        apply H6.
-        exists A.
-        split; Col.
-      spliter.
-      apply(l6_21 O E' A A'); Col.
-      intro.
-      apply H.
-      ColR.
-      auto.
-      subst A''.
-      apply False_ind.
-      apply H.
-      ColR.
-      auto.
-      subst A'.
-      apply False_ind.
-      apply H.
-      ColR.
-    congruence.
+intros O E E' A A' A'' HNC HA HA' HA'' HPj1 HPj2.
+destruct (grid_not_par O E E' HNC) as [_ [_ [HNP [_ [HOE' _]]]]].
+apply (pj_col2__eq E E' O E'); [assumption|intro; apply HNP; Par|assumption..|].
+apply pj_trans with A; [apply pj_right_comm|]; assumption.
 Qed.
 
-Lemma pj_right_comm : forall A B C D, Pj A B C D -> Pj A B D C.
-Proof.
-    intros.
-    unfold Pj in *.
-    induction H.
-      left.
-      Par.
-    right.
-    auto.
-Qed.
-
-Lemma pj_left_comm : forall A B C D, Pj A B C D -> Pj B A C D.
-Proof.
-    intros.
-    unfold Pj in *.
-    induction H.
-      left.
-      Par.
-    right.
-    auto.
-Qed.
-
-Lemma pj_comm : forall A B C D, Pj A B C D -> Pj B A D C.
-Proof.
-    intros.
-    apply pj_left_comm.
-    apply pj_right_comm.
-    auto.
-Qed.
-
-(** Lemma 14.13 *)
-(** Parallel projection on the second axis preserves sums. *)
+(** 14.13 *)
 
 Lemma proj_preserves_sum :
- forall O E E' A B C A' B' C',
- Sum O E E' A B C ->
- Ar1 O E' A' B' C' ->
- Pj E E' A A' ->
- Pj E E' B B' ->
- Pj E E' C C' ->
- Sum O E' E A' B' C'.
+  forall O E E' A B C A' B' C',
+  Sum O E E' A B C ->
+  Ar1 O E' A' B' C' ->
+  Pj E E' A A' ->
+  Pj E E' B B' ->
+  Pj E E' C C' ->
+  Sum O E' E A' B' C'.
 Proof.
-    intros.
-    assert(HH:= H).
-    unfold Sum in HH.
-    spliter.
-    ex_and H5 A0.
-    ex_and H6 C0.
-    unfold Ar2 in H4.
-    spliter.
-    assert(HH:= grid_not_par O E E' H4).
-    unfold Ar1 in H0.
-    spliter.
-    induction(eq_dec_points A O).
-      subst A.
-      unfold Pj in H1.
-      induction H1.
-        apply False_ind.
-        apply H15.
-        apply par_symmetry. (* TODO ameliorier perm apply pour gerer les _ *)
-        apply (par_col_par _ _ _ A');Col.
-      subst A'.
-      assert(B = C).
-        apply (sum_O_B_eq O E E'); auto.
-      subst C.
-      assert(B' = C').
-        apply (pj_uniqueness O E E' B); Col.
-      subst C'.
-      apply sum_O_B; Col.
-    induction(eq_dec_points B O).
-      subst B.
-      unfold Pj in H2.
-      induction H2.
-        apply False_ind.
-        apply H15.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ B'); Col.
-      subst B'.
-      assert(A = C).
-        apply (sum_A_O_eq O E E'); auto.
-      subst C.
-      assert(A' = C').
-        apply (pj_uniqueness O E E' A); Col.
-      subst C'.
-      apply sum_A_O; Col.
-    assert(A' <> O).
-      intro.
-      subst A'.
-      unfold Pj in H1.
-      induction H1.
-        apply H13.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ A); Par; Col.
-      contradiction.
-    assert(B' <> O).
-      intro.
-      subst B'.
-      unfold Pj in H2.
-      induction H2.
-        apply H13.
-        apply par_symmetry.
-        apply (par_col_par _ _ _ B); Par.
-        Col.
-      contradiction.
-    unfold Sum.
-    spliter.
-    split.
-      repeat split; Col.
-    assert(HH:=plg_existence A O B' H22).
-    ex_and HH D.
-    exists A.
-    exists D.
-    assert(HP:= H26).
-    apply plg_par in H26.
-      spliter.
-      repeat split; Col.
-        apply pj_comm; auto.
-        left.
-        apply par_symmetry.
-        apply(par_col_par _ _ _ B'); Col.
-        left.
-        apply par_symmetry.
-        apply(par_col_par _ _ _ A); Par; Col.
-      assert(Parallelogram_flat O A C B).
-        apply(sum_cong O E E' H4 A B C H).
-        left; auto.
-      assert(Parallelogram B' D C B \/ B' = D /\ A = O /\ B = C /\ B' = B).
-        apply(plg_pseudo_trans B' D A O B C).
-          apply plg_permut.
-          apply plg_permut.
-          auto.
-        apply plg_comm2.
-        right.
-        auto.
-      induction H29.
-        apply plg_par in H29.
-          spliter.
-          induction H2.
-            induction H3.
-              assert(Par B B' C C').
-                apply (par_trans _ _ E E'); Par.
-              assert(Par C D C C').
-                apply(par_trans _ _ B B'); Par.
-              induction H32.
-                apply False_ind.
-                apply H32.
-                exists C.
-                split; Col.
-              spliter.
-              left.
-              apply par_right_comm.
-              apply (par_col_par _ _ _ C); Col; Par.
-              intro.
-              subst D.
-              induction H29.
-                apply H29.
-                exists O.
-                split; ColR.
-              spliter.
-              apply H25.
-              apply(l6_21 O E E' O); ColR.
-            subst C'.
-            left.
-            apply (par_trans _ _ B B'); Par.
-          subst B'.
-          apply par_distincts in H30.
-          tauto.
-          intro.
-          subst D.
-          apply par_distincts in H26.
-          tauto.
-        intro.
-        subst D.
-        induction H27.
-          apply H27.
-          exists O.
-          split; ColR.
-        spliter.
-        apply H4.
-        apply (col_transitivity_1 _ A).
-          auto.
-          Col.
-        apply (col_transitivity_1 _ B'); Col.
-      spliter.
-      contradiction.
-      intro.
-      subst.
-      intuition.
-    intuition.
+intros O E E' A B C A' B' C' HSum [HOE' [HA' [HB' HC']]] HPjA HPjB HPjC.
+destruct (sum_ar2 O E E' A B C HSum) as [HNC _].
+destruct (grid_not_par O E E' HNC) as [_ [_ [HNP [_ [_ HEE']]]]].
+apply eqv__sum; [repeat split; [intro; apply HNC; Col|assumption..]|].
+apply (project_preserves_eqv O A B C O A' B' C' O E' E E');
+  [apply (sum__eqv O E E'), HSum
+  |apply project_trivial
+  |apply pj_col_project..]; Col.
 Qed.
 
-(** Lemma 14.14 *)
+(** 14.14 *)
+
 Lemma sum_assoc_1 : forall O E E' A B C AB BC ABC,
   Sum O E E' A B AB -> Sum O E E' B C BC -> Sum O E E' A BC ABC ->
   Sum O E E' AB C ABC.
 Proof.
-    intros.
-    assert(HS1:=H).
-    assert(HS2:=H0).
-    assert(HS3:=H1).
-    unfold Sum in H.
-    unfold Sum in H0.
-    unfold Sum in H1.
-    spliter.
-    assert(HA1:= H).
-    assert(HA2:= H0).
-    assert(HA3 := H1).
-    unfold Ar2 in H.
-    unfold Ar2 in H0.
-    unfold Ar2 in H1.
-    clear H2.
-    clear H3.
-    clear H4.
-    spliter.
-    clean_duplicated_hyps.
-    induction (eq_dec_points A O).
-      subst A.
-      assert(HH:= sum_O_B_eq O E E' H B AB HS1).
-      subst AB.
-      assert(HH:= sum_O_B_eq O E E' H BC ABC HS3).
-      subst BC.
-      auto.
-    induction (eq_dec_points B O).
-      subst B.
-      assert(HH:= sum_A_O_eq O E E' H A AB HS1).
-      subst AB.
-      assert(HH:= sum_O_B_eq O E E' H C BC HS2).
-      subst BC.
-      auto.
-    induction (eq_dec_points C O).
-      subst C.
-      assert(HH:= sum_A_O_eq O E E' H B BC HS2).
-      subst BC.
-      assert(HH:=sum_uniqueness O E E' A B AB ABC HS1 HS3).
-      subst AB.
-      apply sum_A_O; Col.
-    assert(HH:= grid_not_par O E E' H).
-    spliter.
-    apply sum_comm in HS1; auto.
-    apply sum_comm in HS3; auto.
-    assert(S1:=HS1).
-    assert(S2:=HS2).
-    assert(S3:=HS3).
-    unfold Sum in HS1.
-    unfold Sum in HS2.
-    unfold Sum in HS3.
-    spliter.
-    ex_and H20 B1'.
-    ex_and H21 A1.
-    ex_and H18 B1''.
-    ex_and H25 C1.
-    ex_and H16 BC3'.
-    ex_and H29 A3.
-    assert(B1'=B1'').
-      apply (pj_uniqueness O E E' B B1' B1''); Col.
-    subst B1''.
-    clean_duplicated_hyps.
-    assert(HH:=sum_par_strict O E E' H B A AB B1' A1 H19 H1 H20 H21 H22 H23 H24).
-    spliter.
-    assert(Par_strict O E B1' A1).
-      induction H25.
-        auto.
-      contradiction.
-    clear H25.
-    clear H22.
-    assert(HH:=grid_not_par O E E' H).
-    spliter.
-    assert(exists ! P' : Tpoint, Proj AB P' O E' E E').
-      apply(project_existence AB O E' E E' H37 H36).
-      intro.
-      apply H34.
-      Par.
-    ex_and H38 AB2'.
-    unfold unique in H39.
-    spliter.
-    clear H39.
-    unfold Proj in H38.
-    spliter.
-    clean_duplicated_hyps.
-    assert(A <> AB).
-      intro.
-      subst AB.
-      apply sum_A_B_B in S1.
-        contradiction.
-      auto.
-    assert(ABC <> AB).
-      intro.
-      subst ABC.
-      assert(HP := sum_uniquenessA O E E' H A BC B AB S3 S1).
-      subst BC.
-      apply sum_A_B_A in S2; auto.
-    assert(HH:=plg_existence C O AB2' H2).
-    ex_and HH C2.
-    induction H42.
-      assert(AB <> AB2').
-        intro.
-        subst AB2'.
-        apply par_distincts in H35.
-        tauto.
-      assert(Pl:=H34).
-      assert(O <> AB2').
-        intro.
-        subst AB2'.
-        assert(HH:=plg_trivial C O H2).
-        assert(HP:= plg_uniqueness C O O C C2 HH Pl).
-        subst C2.
-        induction H35.
-          apply H35.
-          exists E.
-          split; Col.
-        spliter.
-        contradiction.
-      apply plg_par in H34; auto.
-      spliter.
-      repeat split; Col.
-      exists AB2'.
-      exists C2.
-      repeat split.
-        left; Par.
-        Col.
-        left.
-        apply (par_trans _ _ O C);Par.
-        right.
-        repeat split; Col.
-        left.
-        apply (par_trans _ _ O AB2'); Par.
-        right.
-        repeat split; Col.
-      assert(Parallelogram O BC ABC A).
-        right.
-        apply(sum_cong O E E' H BC A ABC S3);auto.
-      assert(Parallelogram O B AB A).
-        right.
-        apply(sum_cong O E E' H B A AB S1); auto.
-      assert(Parallelogram O B BC C ).
-        right.
-        apply(sum_cong O E E' H B C BC); auto.
-      assert( Parallelogram B AB ABC BC \/ B = AB /\ A = O /\ BC = ABC /\ B = BC).
-        apply(plg_pseudo_trans B AB A O BC ABC).
-          apply plg_permut.
-          assumption.
-        apply plg_permut.
-        apply plg_permut.
-        apply plg_permut.
-        assumption.
-      assert(Parallelogram B AB ABC BC).
-        induction H43.
-          assumption.
-        spliter.
-        contradiction.
-      clear H43.
-      assert(Parallelogram O C ABC AB \/ O = C /\ BC = B /\ AB = ABC /\ O = AB).
-        apply(plg_pseudo_trans O C BC B AB ABC).
-          apply plg_permut.
-          apply plg_comm2.
-          assumption.
-        apply plg_permut.
-        apply plg_permut.
-        apply plg_permut.
-        assumption.
-      assert(Parallelogram O C ABC AB).
-        induction H43.
-          assumption.
-        spliter.
-        subst C.
-        tauto.
-      clear H43.
-      assert(Parallelogram ABC AB AB2' C2 \/ ABC = AB /\ O = C /\ C2 = AB2' /\ ABC = C2).
-        apply(plg_pseudo_trans ABC AB O C C2 AB2').
-          apply plg_permut.
-          apply plg_permut.
-          assumption.
-        apply plg_comm2.
-        assumption.
-      assert(Parallelogram ABC AB AB2' C2).
-        induction H43.
-          assumption.
-        spliter.
-        subst C.
-        tauto.
-      clear H43.
-      apply plg_par in H46; auto.
-      spliter.
-      left.
-      apply(par_trans _ _ AB AB2'); Par.
-    subst AB2'.
-    assert(AB = O).
-      apply(l6_21 O E E' O); Col.
-    subst AB.
-    assert(HH:= plg_trivial C O H2).
-    assert(Hp:= plg_uniqueness C O O C C2 HH H34).
-    subst C2.
-    assert(Parallelogram_flat O B BC C).
-      apply(sum_cong O E E' H B C BC);auto.
-    assert(Parallelogram_flat O BC ABC A).
-      apply(sum_cong O E E' H BC A ABC);auto.
-    assert(Parallelogram_flat O B O A).
-      apply(sum_cong O E E' H B A O); auto.
-    assert(Parallelogram BC C A O \/ BC = C /\ O = B /\ O = A /\ BC = O).
-      apply(plg_pseudo_trans BC C O B O A).
-        apply plg_permut.
-        apply plg_permut.
-        right; assumption.
-      right; assumption.
-    assert(Parallelogram BC C A O).
-      induction H38.
-        assumption.
-      spliter.
-      subst A.
-      tauto.
-    clear H38.
-    assert(Parallelogram O BC ABC A).
-      right; assumption.
-    apply plg_permut in H38.
-    apply plg_permut in H38.
-    apply plg_permut in H38.
-    apply plg_permut in H39.
-    apply plg_permut in H39.
-    assert(HP:=plg_uniqueness A O BC C ABC H39 H38).
-    subst ABC.
-    apply sum_O_B; Col.
+intros O E E' A B C AB BC ABC HSum1 HSum2 HSum3.
+destruct (sum_ar2 O E E' A B AB HSum1) as [HNC [_ [_ HAB]]].
+destruct (sum_ar2 O E E' B C BC HSum2) as [_ [_ [HC _]]].
+destruct (sum_ar2 O E E' A BC ABC HSum3) as [_ [_ [_ HABC]]].
+apply (sum__eqv O E E') in HSum1, HSum2, HSum3.
+apply eqv__sum; [repeat split; assumption|].
+apply eqv_permut, eqv_trans with B BC; [apply eqv_permut; assumption|].
+apply eqv_permut, eqv_trans with O A; [apply eqv_sym|]; assumption.
 Qed.
 
 Lemma sum_assoc_2 : forall O E E' A B C AB BC ABC,
- Sum O E E' A B AB ->
- Sum O E E' B C BC ->
- Sum O E E' AB C ABC ->
- Sum O E E' A BC ABC.
+  Sum O E E' A B AB ->
+  Sum O E E' B C BC ->
+  Sum O E E' AB C ABC ->
+  Sum O E E' A BC ABC.
 Proof.
-    intros.
-    assert(HS1:=H).
-    assert(HS2:=H0).
-    assert(HS3:=H1).
-    unfold Sum in H.
-    unfold Sum in H0.
-    unfold Sum in H1.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    clean_duplicated_hyps.
-    apply sum_comm; auto.
-    apply(sum_assoc_1 O E E' C B A BC AB ABC ).
-      apply sum_comm; auto.
-      apply sum_comm; auto.
-    apply sum_comm; auto.
+intros O E E' A B C AB BC ABC HSum1 HSum2 HSum3.
+destruct (sum_ar2 O E E' A B AB HSum1) as [HNC [HA _]].
+destruct (sum_ar2 O E E' B C BC HSum2) as [_ [_ [_ HBC]]].
+destruct (sum_ar2 O E E' AB C ABC HSum3) as [_ [_ [_ HABC]]].
+apply (sum__eqv O E E') in HSum1, HSum2, HSum3.
+apply eqv__sum; [repeat split; assumption|].
+apply eqv_trans with B AB; [assumption|].
+apply eqv_permut, eqv_trans with O C; [apply eqv_sym|]; apply eqv_permut;
+  assumption.
 Qed.
 
 Lemma sum_assoc : forall O E E' A B C AB BC ABC,
@@ -2897,374 +610,78 @@ Lemma sum_assoc : forall O E E' A B C AB BC ABC,
   Sum O E E' B C BC ->
   (Sum O E E' A BC ABC <-> Sum O E E' AB C ABC).
 Proof.
-    intros.
-    split; intro.
-      apply(sum_assoc_1 O E E' A B C AB BC ABC); auto.
-    apply(sum_assoc_2 O E E' A B C AB BC ABC); auto.
+intros O E E' A B C AB BC ABC HSum1 HSum2.
+split; [apply (sum_assoc_1 O E E' A B C AB BC ABC)
+       |apply (sum_assoc_2 O E E' A B C AB BC ABC)]; assumption.
 Qed.
 
-(** Lemma 14.15 *)
-(** The choice of E' does not affect sum. *)
+(** 14.15 *)
+
 Lemma sum_y_axis_change :
- forall O E E' E'' A B C,
+  forall O E E' E'' A B C,
   Sum O E E' A B C ->
-  ~ Col O E E'' ->
+  ~ collinear O E E'' ->
   Sum O E E'' A B C.
 Proof.
-    intros.
-    assert(HS:= H).
-    assert(Ar2 O E E' A B C).
-      unfold Sum in H.
-      tauto.
-    assert(HA:=H1).
-    unfold Ar2 in H1.
-    spliter.
-    assert(HH:=grid_not_par O E E' H1).
-    spliter.
-    induction(eq_dec_points A O).
-      subst A.
-      apply sum_O_B_eq in H; Col.
-      subst C.
-      apply sum_O_B; Col.
-    induction(eq_dec_points B O).
-      subst B.
-      apply sum_A_O_eq in H; Col.
-      subst C.
-      apply sum_A_O; Col.
-    apply sum_plg in H; auto.
-    ex_and H A'.
-    ex_and H13 C'.
-    assert(exists ! P' : Tpoint, Proj A P' O E'' E E'').
-      apply(project_existence A O E'' E E''); intro; try (subst E''; apply H0; Col).
-      induction H14.
-        apply H14.
-        exists E''.
-        split; Col.
-      spliter.
-      apply H0.
-      Col.
-    ex_and H14 A''.
-    unfold unique in H15.
-    spliter.
-    clear H15.
-    unfold Proj in H14.
-    spliter.
-    assert(Par A A'' E E'').
-      induction H18; auto.
-      subst A''.
-      apply False_ind.
-      apply H0.
-      ColR.
-    clear H18.
-    assert(HH:= plg_existence B O A'' H12).
-    ex_and HH C''.
-    apply plg_to_parallelogram in H.
-    apply plg_to_parallelogram in H13.
-    assert(A'' <> O).
-      intro.
-      subst A''.
-      induction H19.
-        apply H19.
-        exists E.
-        split; Col.
-      spliter.
-      contradiction.
-    repeat split; Col.
-    exists A''.
-    exists C''.
-    repeat split.
-      left.
-      Par.
-      Col.
-      apply plg_par in H18; auto.
-      spliter.
-      left.
-      apply par_symmetry.
-      apply (par_col_par _ _ _ B); Par; Col.
-      apply plg_par in H18; auto.
-      spliter.
-      left.
-      apply par_symmetry.
-      apply (par_col_par _ _ _ A''); Par; Col.
-    left.
-    assert(Parallelogram_flat O A C B).
-      apply(sum_cong O E E' H1 A B C HS).
-      left; auto.
-    assert(Parallelogram O A C B).
-      right; auto.
-    assert(Parallelogram C'' A'' A C \/ C'' = A'' /\ O = B /\ C = A /\ C'' = C).
-      apply(plg_pseudo_trans C'' A'' O B C A).
-        apply plg_comm2.
-        apply plg_permut.
-        apply plg_permut.
-        assumption.
-      apply plg_permut in H22.
-      apply plg_comm2.
-      apply plg_permut.
-      apply plg_permut.
-      assumption.
-    assert(Parallelogram C'' A'' A C).
-      induction H23.
-        assumption.
-      spliter.
-      subst B.
-      tauto.
-    clear H23.
-    assert(A <> C).
-      intro.
-      subst C.
-      assert(Parallelogram O A A O).
-        apply(plg_trivial O A); auto.
-      assert(HH:=plg_uniqueness O A A O B H23 H22).
-      subst B.
-      tauto.
-    assert(A <> A'').
-      intro.
-      subst A''.
-      apply par_distincts in H19.
-      tauto.
-    assert(A'' <> C'').
-      intro.
-      subst C''.
-      assert(Parallelogram A'' A'' A A).
-        apply(plg_trivial1); auto.
-      assert(HH:= plg_uniqueness A'' A'' A A C H26 H24).
-      contradiction.
-    apply plg_par in H24; auto.
-    spliter.
-    apply(par_trans _ _ A'' A); Par.
+intros O E E' E'' A B C HSum HNC.
+destruct (sum_ar2 O E E' A B C HSum) as [_ [HA [HB HC]]].
+apply eqv__sum; [repeat split; assumption|apply (sum__eqv O E E'), HSum].
 Qed.
 
-(** Lemma 14.16 *)
-(** The choice of E does not affect sum. *)
+(** 14.16 *)
+
 Lemma sum_x_axis_unit_change :
- forall O E E' U A B C,
- Sum O E E' A B C ->
- Col O E U ->
- U <> O ->
- Sum O U E' A B C.
+  forall O E E' U A B C,
+  Sum O E E' A B C ->
+  collinear O E U ->
+  U <> O ->
+  Sum O U E' A B C.
 Proof.
-    intros.
-    induction (eq_dec_points U E).
-      subst U.
-      assumption.
-    assert(HS:= H).
-    assert(Ar2 O E E' A B C).
-      unfold Sum in H.
-      tauto.
-    assert(HA:=H3).
-    unfold Ar2 in H3.
-    spliter.
-    assert(HH:=grid_not_par O E E' H3).
-    spliter.
-    assert(~Col O U E').
-      intro.
-      apply H3.
-      ColR.
-    assert(HH:=grid_not_par O U E' H13).
-    spliter.
-    induction(eq_dec_points A O).
-      subst A.
-      apply sum_O_B_eq in H; Col.
-      subst C.
-      apply sum_O_B; Col.
-      ColR.
-    induction(eq_dec_points B O).
-      subst B.
-      apply sum_A_O_eq in H; Col.
-      subst C.
-      apply sum_A_O; Col.
-      ColR.
-    apply sum_plg in H; auto.
-    ex_and H A'.
-    ex_and H22 C'.
-    apply plg_to_parallelogram in H.
-    apply plg_to_parallelogram in H22.
-    assert(Ar2 O U E' A B C).
-      repeat split ; auto; ColR.
-    assert(HB:= H23).
-    unfold Ar2 in H23.
-    spliter.
-    clean_duplicated_hyps.
-    assert(exists ! P' : Tpoint, Proj A P' O E' U E').
-      apply(project_existence A O E' U E' H19 H11 ).
-      intro.
-      apply H16.
-      Par.
-    ex_and H18 A''.
-    unfold unique in H23.
-    spliter.
-    clear H23.
-    unfold Proj in H18.
-    spliter.
-    clean_duplicated_hyps.
-    assert(Par A A'' U E').
-      induction H29.
-        assumption.
-      subst A''.
-      apply False_ind.
-      apply H3.
-      ColR.
-    clear H29.
-    assert(HH:= plg_existence B O A'' H21).
-    ex_and HH C''.
-    assert(O <> A'').
-      intro.
-      subst A''.
-      assert(HH:=plg_trivial B O H21).
-      assert(B = C'').
-        apply (plg_uniqueness B O O B C''); auto.
-      subst C''.
-      induction H18.
-        apply H18.
-        exists U.
-        split; Col.
-      spliter.
-      apply H3.
-      ColR.
-    assert(HP1:=H23).
-    apply plg_par in H23; auto.
-    spliter.
-    repeat split; auto.
-    exists A''.
-    exists C''.
-    repeat split.
-      left.
-      Par.
-      Col.
-      left.
-      assert(Par O U B O).
-        right.
-        repeat split; Col.
-      apply (par_trans _ _ B O); Par.
-      left.
-      assert(Par O E' O A'').
-        right.
-        repeat split; Col.
-      apply(par_trans _ _ O A''); Par.
-    assert(Parallelogram_flat O A C B).
-      apply(sum_cong O E E' H3 A B C HS); auto.
-    assert(Parallelogram O A C B).
-      right.
-      assumption.
-    assert(Parallelogram A C C'' A'' \/ A = C /\ B = O /\ A'' = C'' /\ A = A'').
-      apply(plg_pseudo_trans A C B O A'' C'').
-        apply plg_permut.
-        assumption.
-      assumption.
-    assert(Parallelogram A C C'' A'').
-      induction H32.
-        assumption.
-      spliter.
-      contradiction.
-    clear H32.
-    apply plg_par in H33.
-      left.
-      spliter.
-      apply(par_trans _ _ A A''); Par.
-      intro.
-      subst C.
-      apply sum_B_null in HS.
-        contradiction.
-      auto.
-    intro.
-    subst C''.
-    induction H23.
-      apply H23.
-      exists C.
-      split; Col.
-      ColR.
-    spliter.
-    apply H3.
-    ColR.
+intros O E E' U A B C HSum HU HUO.
+destruct (sum_ar2 O E E' A B C HSum) as [HNC [HA [HB HC]]].
+assert (HOE : O <> E) by (intro; subst; apply HNC; Col).
+apply eqv__sum; [repeat split; [intro; apply HNC; ColR|ColR..]|].
+apply (sum__eqv O E E'), HSum.
 Qed.
 
-Lemma change_grid_sum_0 :
- forall O E E' A B C O' A' B' C',
-  Par_strict O E O' E' ->
-  Ar1 O E A B C ->
-  Ar1 O' E' A' B' C' ->
-  Pj O O' E E' ->
-  Pj O O' A A' ->
-  Pj O O' B B' ->
-  Pj O O' C C' ->
-  Sum O E E' A B C ->
-  A = O ->
-  Sum O' E' E A' B' C'.
+(** The parallel projection between two parallel lines along a direction
+    which is not the one of the lines is a translation. *)
+
+Lemma pars_pj__eqv : forall O E O' E' X X',
+  parallelNonReflexive O E O' E' -> collinear O E X -> collinear O' E' X' ->
+  Pj O O' X X' -> EqV O O' X X'.
 Proof.
-    intros.
-    assert(HS:= H6).
-    induction H6.
-    ex_and H8 A1.
-    ex_and H9 C1.
-    unfold Ar1 in *.
-    unfold Ar2 in H6.
-    spliter.
-    subst A.
-    clean_duplicated_hyps.
-    assert(A' = O').
-      apply(l6_21 O' E' O O');Col.
-        intro.
-        apply H.
-        exists O.
-        split; Col.
-        intro.
-        apply H.
-        subst O'.
-        exists O.
-        split; Col.
-      unfold Pj in H3.
-      induction H3.
-        induction H3.
-          apply False_ind.
-          apply H3.
-          exists O.
-          split; Col.
-        spliter.
-        Col.
-      subst A'.
+intros O E O' E' X X' HPS HX HX' HPj.
+assert (HNC1 := par_strict_not_col_3 O E O' E' HPS).
+assert (HOO' : O <> O') by (intro; subst; Col).
+destruct (eq_dec_points X O) as [|HXO].
+- subst X.
+  assert (HX'O' : X' = O')
+    by (apply (l6_21 O' E' O O'); Col; apply (pj_col__col O O' O); Col).
+  subst X'; apply eqv_refl.
+- assert (HNC2 : ~ collinear O X X').
+    {
+    intro HC; apply (par_not_col O' E' O E X'); Par; ColR.
+    }
+  assert (HXX' : X <> X') by (intro; subst; apply HNC2; Col).
+  destruct HPj as [HPar|]; [|contradiction].
+  left; apply plg_permut, plg_comm2, par_2_plg; [assumption| |Par].
+  destruct (eq_dec_points X' O') as [|HX'O'].
+    {
+    subst X'; exfalso; apply HXO, (l6_21 O E O' O); Col.
+    - apply (par_strict_not_col_1 O E O' E' HPS).
+    - assert (HC : collinear O' O X) by (apply par_id; Par).
       Col.
-    subst A'.
-    assert(Sum O E E' O B B).
-      apply sum_O_B. assumption. Col.
-    unfold Sum in H7.
-      assert(B = C).
-        apply(sum_uniqueness O E E' O B); auto.
-      subst C.
-      assert(B' = C').
-        apply(l6_21 O' E' B B'); Col.
-          intro.
-          apply H.
-          exists B.
-          split; Col.
-          intro.
-          subst B'.
-          apply H.
-          exists B.
-          split; Col.
-        induction H5.
-          induction H4.
-            assert(Par B C' B B').
-              apply(par_trans _ _ O O'); Par.
-            induction H13.
-              apply False_ind.
-              apply H13.
-              exists B.
-              split; Col.
-            spliter.
-            Col.
-          subst B'.
-          Col.
-        subst C'.
-        Col.
-      subst C'.
-      apply sum_O_B;Col.
-      assert_ncols; Col.
+    }
+  apply par_col2_par with O' E'; [assumption| |Col..].
+  apply par_symmetry, par_col2_par with O E; [auto|Par|Col..].
 Qed.
+
+(** 14.27 (sums) *)
 
 Lemma change_grid_sum :
- forall O E E' A B C O' A' B' C',
-  Par_strict O E O' E' ->
+  forall O E E' A B C O' A' B' C',
+  parallelNonReflexive O E O' E' ->
   Ar1 O E A B C ->
   Ar1 O' E' A' B' C' ->
   Pj O O' E E' ->
@@ -3274,1235 +691,467 @@ Lemma change_grid_sum :
   Sum O E E' A B C ->
   Sum O' E' E A' B' C'.
 Proof.
-    intros.
-    induction(eq_dec_points A O).
-      subst A.
-      apply(change_grid_sum_0 O E E' O B C); auto.
-    assert(HS:= H6).
-    induction H6.
-    ex_and H8 A1.
-    ex_and H9 C1.
-    unfold Ar1 in *.
-    unfold Ar2 in H6.
-    spliter.
-    assert(HG:=grid_not_par O E E' H6).
-    spliter.
-    assert(~Col O' E' E).
-      intro.
-      apply H.
-      exists E.
-      split; Col.
-    assert(HG:=grid_not_par O' E' E H28).
-    spliter.
-    clean_duplicated_hyps.
-    induction(eq_dec_points B O).
-      subst B.
-      apply sum_comm; Col.
-      apply sum_comm in HS; Col.
-      apply(change_grid_sum_0 O E E' O A C); auto.
-        repeat split; auto.
-      repeat split; auto.
-    assert(A' <> O).
-      intro.
-      subst A'.
-      induction H3.
-        induction H3.
-          apply H3.
-          exists O.
-          split; Col.
-        spliter.
-        apply H.
-        exists O'.
-        split; Col.
-        ColR.
-      contradiction.
-    assert(~Col O A A').
-      intro.
-      apply H.
-      exists A'.
-      split; Col.
-      ColR.
-    assert(A' <> O').
-      intro.
-      subst A'.
-      induction H3.
-        induction H3.
-          apply H3.
-          exists O'.
-          split; Col.
-        spliter.
-        contradiction.
-      subst A.
-      apply H15.
-      Col.
-    assert(Parallelogram_flat O A C B).
-      apply(sum_cong O E E' H6 A B C HS).
-      left.
-      auto.
-    unfold Parallelogram_flat in H32.
-    spliter.
-    assert(Proj O O' O' E' E E').
-      unfold Proj.
-      repeat split; Col.
-        intro.
-        apply H29.
-        Par.
-      induction H2.
-        left; Par.
-      subst E'.
-      tauto.
-    assert(Proj A A' O' E' E E').
-      unfold Proj.
-      repeat split; Col.
-        intro.
-        apply H29.
-        Par.
-      induction H3.
-        left.
-        induction H2.
-          apply (par_trans _ _ O O'); Par.
-        subst E'.
-        tauto.
-      subst A'.
-      right.
-      auto.
-    assert(Proj C C' O' E' E E').
-      unfold Proj.
-      repeat split; Col.
-        intro.
-        apply H29.
-        Par.
-      induction H5.
-        left.
-        induction H2.
-          apply (par_trans _ _ O O'); Par.
-        subst E'.
-        tauto.
-      right.
-      auto.
-    assert(Proj B B' O' E' E E').
-      unfold Proj.
-      repeat split; Col.
-        intro.
-        apply H29.
-        Par.
-      induction H4.
-        left.
-        induction H2.
-          apply (par_trans _ _ O O'); Par.
-        subst E'.
-        tauto.
-      right.
-      auto.
-    assert(EqV O A B C).
-      unfold EqV.
-      left.
-      right.
-      apply plgf_permut.
-      unfold Parallelogram_flat.
-      repeat split; Col; Cong.
-        ColR.
-      induction H38.
-        right.
-        auto.
-      left.
-      auto.
-    assert(HH:=project_preserves_eqv O A B C O' A' B' C' O' E' E E' H43 H39 H40 H42 H41).
-    unfold EqV in HH.
-    induction HH.
-      assert(Parallelogram_flat O' A' C' B').
-        induction H44.
-          induction H44.
-          unfold TS in H44.
-          spliter.
-          apply False_ind.
-          apply H47.
-          ColR.
-        assumption.
-      unfold Parallelogram_flat in H45.
-      spliter.
-      apply cong_sum; auto.
-        induction H49.
-          left; auto.
-        right; auto.
-        repeat split; Col.
-        Cong.
-      Cong.
-    spliter.
-    subst A'.
-    tauto.
+intros O E E' A B C O' A' B' C' HPS [_ [HA [HB HC]]] [_ [HA' [HB' HC']]]
+  _ HPjA HPjB HPjC HSum.
+apply eqv__sum;
+  [repeat split; [intro; apply (par_not_col O E O' E' E); Col|assumption..]|].
+apply eqv_trans with O A;
+  [apply eqv_sym, eqv_permut, (pars_pj__eqv O E O' E'); assumption|].
+apply eqv_trans with B C; [apply (sum__eqv O E E'), HSum|].
+apply eqv_permut, eqv_trans with O O'; [apply eqv_sym|];
+  apply (pars_pj__eqv O E O' E'); assumption.
 Qed.
 
 Lemma double_null_null : forall O E E' A, Sum O E E' A A O -> A = O.
 Proof.
-    intros.
-    induction (eq_dec_points A O).
-      assumption.
-    assert(HS:= H).
-    unfold Sum in H.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    assert(Parallelogram_flat O A O A).
-      apply(sum_cong O E E' H A A O HS).
-      left; auto.
-    unfold Parallelogram_flat in H5.
-    tauto.
+intros O E E' A HSum.
+symmetry; apply eqv_opp_null, (sum__eqv O E E'), HSum.
 Qed.
 
-Lemma not_null_double_not_null : forall O E E' A C, Sum O E E' A A C -> A <> O -> C <> O.
+(* Unused in GeoCoq. *)
+Lemma not_null_double_not_null : forall O E E' A C,
+  Sum O E E' A A C -> A <> O -> C <> O.
 Proof.
-    intros.
-    intro.
-    subst C.
-    apply double_null_null in H.
-    contradiction.
+intros O E E' A C HSum HAO HCO.
+subst C; apply HAO, (double_null_null O E E'), HSum.
 Qed.
 
-Lemma double_not_null_not_nul : forall O E E' A C, Sum O E E' A A C -> C <> O -> A <> O.
+(* Unused in GeoCoq. *)
+Lemma double_not_null_not_nul : forall O E E' A C,
+  Sum O E E' A A C -> C <> O -> A <> O.
 Proof.
-    intros.
-    intro.
-    subst A.
-    assert(HS:= H).
-    unfold Sum in H.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    assert(HH:= sum_O_O O E E' H).
-    apply H0.
-    apply (sum_uniqueness O E E' O O); assumption.
+intros O E E' A C HSum HCO HAO.
+subst A; apply HCO, eq_sym, (null_vector O O C), (sum__eqv O E E'), HSum.
 Qed.
 
-Lemma diff_ar2 : forall O E E' A B AMB, Diff O E E' A B AMB -> Ar2 O E E' A B AMB.
+Lemma diff_ar2 : forall O E E' A B AMB,
+  Diff O E E' A B AMB -> Ar2 O E E' A B AMB.
 Proof.
-    intros.
-    unfold Diff in H.
-    ex_and H MA.
-    unfold Opp in H.
-    unfold Sum in *.
-    spliter.
-    unfold Ar2 in *.
-    spliter.
-    repeat split; auto.
+intros O E E' A B AMB [MB [HOpp HSum]].
+destruct (sum_ar2 O E E' MB B O HOpp) as [HNC [_ [HB _]]].
+destruct (sum_ar2 O E E' A MB AMB HSum) as [_ [HA [_ HAMB]]].
+repeat split; assumption.
 Qed.
 
-Lemma diff_null : forall O E E' A, ~Col O E E' -> Col O E A -> Diff O E E' A A O.
+(** D = A - B if and only if the vector OD is equal to the vector BA. *)
+
+Lemma diff__eqv : forall O E E' A B D, Diff O E E' A B D -> EqV O D B A.
 Proof.
-    intros.
-    unfold Diff.
-    assert(Hop:=opp_exists O E E' H A H0).
-    ex_and Hop MB.
-    exists MB.
-    split; auto.
-    unfold Opp in H1.
-    apply sum_comm; auto.
+intros O E E' A B D [B' [HOpp HSum]].
+apply (sum__eqv O E E') in HOpp, HSum.
+apply eqv_sym, eqv_comm, eqv_permut, eqv_trans with O B';
+  [apply eqv_sym, eqv_permut|]; assumption.
 Qed.
 
-Lemma diff_exists : forall O E E' A B, ~Col O E E' -> Col O E A -> Col O E B ->  exists D, Diff O E E' A B D.
+Lemma eqv__diff : forall O E E' A B D,
+  Ar2 O E E' A B D -> EqV O D B A -> Diff O E E' A B D.
 Proof.
-    intros.
-    assert(Hop:=opp_exists O E E' H B H1).
-    ex_and Hop MB.
-    assert(Col O E MB).
-      unfold Opp in H2.
-      unfold Sum in H2.
-      spliter.
-      unfold Ar2 in H2.
-      tauto.
-    assert(HS:=sum_exists O E E' H A MB H0 H3).
-    ex_and HS C.
-    exists C.
-    unfold Diff.
-    exists MB.
-    split; assumption.
+intros O E E' A B D [HNC [HA [HB HD]]] HEqV.
+destruct (opp_exists O E E' HNC B HB) as [B' HOpp].
+exists B'; split; [assumption|].
+destruct (sum_ar2 O E E' B' B O HOpp) as [_ [HB' _]].
+apply eqv__sum; [repeat split; assumption|].
+apply (sum__eqv O E E') in HOpp.
+apply eqv_permut, eqv_trans with B O; [assumption|].
+apply eqv_permut, eqv_sym, HEqV.
 Qed.
 
-Lemma diff_uniqueness : forall O E E' A B D1 D2, Diff O E E' A B D1 -> Diff O E E' A B D2 -> D1 = D2.
+Lemma diff_null : forall O E E' A,
+  ~ collinear O E E' -> collinear O E A -> Diff O E E' A A O.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B D1).
-      apply (diff_ar2); assumption.
-    unfold Ar2 in H1.
-    spliter.
-    unfold Diff in *.
-    ex_and H MB1.
-    ex_and H0 MB2.
-    assert(MB1 = MB2).
-      apply (opp_uniqueness O E E' H1 B); assumption.
-    subst MB2.
-    apply(sum_uniqueness O E E'  A MB1); assumption.
+intros O E E' A HNC HA.
+apply eqv__diff; [repeat split; [assumption..|Col]|apply eqv_trivial].
 Qed.
 
-Lemma sum_ar2 : forall O E E' A B C, Sum O E E' A B C -> Ar2 O E E' A B C.
+Lemma diff_exists : forall O E E' A B,
+  ~ collinear O E E' -> collinear O E A -> collinear O E B ->
+  exists D, Diff O E E' A B D.
 Proof.
-    intros.
-    unfold Sum in H.
-    tauto.
+intros O E E' A B HNC HA HB.
+destruct (opp_exists O E E' HNC B HB) as [MB HOpp].
+destruct (sum_ar2 O E E' MB B O HOpp) as [_ [HMB _]].
+destruct (sum_exists O E E' HNC A MB HA HMB) as [C HSum].
+exists C, MB; split; assumption.
 Qed.
 
-Lemma diff_A_O : forall O E E' A, ~Col O E E' -> Col O E A ->  Diff O E E' A O A.
+Lemma diff_uniqueness : forall O E E' A B D1 D2,
+  Diff O E E' A B D1 -> Diff O E E' A B D2 -> D1 = D2.
 Proof.
-    intros.
-    unfold Diff.
-    exists O.
-    split.
-      unfold Opp.
-      apply sum_O_O; auto.
-    apply sum_A_O;auto.
+intros O E E' A B D1 D2 HDiff1 HDiff2.
+apply (vector_construction_uniqueness B A O);
+  apply eqv_sym, (diff__eqv O E E' A B); assumption.
+Qed.
+
+Lemma diff_A_O : forall O E E' A,
+  ~ collinear O E E' -> collinear O E A -> Diff O E E' A O A.
+Proof.
+intros O E E' A HNC HA.
+apply eqv__diff; [repeat split; Col|apply eqv_refl].
 Qed.
 
 Lemma diff_O_A : forall O E E' A mA,
-  ~ Col O E E' -> Opp O E E' A mA -> Diff O E E' O A mA.
+  ~ collinear O E E' -> Opp O E E' A mA -> Diff O E E' O A mA.
 Proof.
-    intros.
-    assert (Col O E A) by (unfold Opp, Sum, Ar2 in *; spliter; auto).
-    assert (Col O E mA) by (unfold Opp, Sum, Ar2 in *; spliter; auto).
-    revert H0; revert H1; revert H2; intros.
-    unfold Diff.
-    exists mA.
-    split.
-      assumption.
-    apply sum_O_B; auto.
+intros O E E' A mA HNC HOpp.
+exists mA; split; [assumption|apply (sum_O_B O E E' HNC)].
+destruct (sum_ar2 O E E' mA A O HOpp) as [_ [HmA _]]; assumption.
 Qed.
 
-Lemma diff_O_A_opp : forall O E E' A mA, Diff O E E' O A mA -> Opp O E E' A mA.
+Lemma diff_O_A_opp : forall O E E' A mA,
+  Diff O E E' O A mA -> Opp O E E' A mA.
 Proof.
-    intros.
-    assert(Ar2 O E E' O A mA).
-      apply diff_ar2;auto.
-    unfold Diff in H.
-    ex_and H A'.
-    assert(Ar2 O E E' O A' mA).
-      apply sum_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    assert(Sum O E E' O A' A').
-      apply (sum_O_B); auto.
-    assert(mA = A').
-      apply(sum_uniqueness O E E' O A'); auto.
-    subst A'.
-    assumption.
+intros O E E' A mA [A' [HOpp HSum]].
+destruct (sum_ar2 O E E' O A' mA HSum) as [HNC _].
+rewrite <- (sum_O_B_eq O E E' HNC A' mA HSum); assumption.
 Qed.
 
 Lemma diff_uniquenessA : forall O E E' A A' B C,
   Diff O E E' A B C -> Diff O E E' A' B C -> A = A'.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B C).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' A' B C).
-      apply diff_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    unfold Diff in *.
-    ex_and H mB.
-    ex_and H0 mB'.
-    assert(mB = mB').
-      apply(opp_uniqueness O E E' H1 B); auto.
-    subst mB'.
-    apply (sum_uniquenessA O E E' H1 mB A A' C); auto.
+intros O E E' A A' B C HDiff1 HDiff2.
+apply (vector_construction_uniqueness O C B);
+  apply (diff__eqv O E E'); assumption.
 Qed.
 
 Lemma diff_uniquenessB : forall O E E' A B B' C,
   Diff O E E' A B C -> Diff O E E' A B' C -> B = B'.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B C).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' A B' C).
-      apply diff_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    unfold Diff in *.
-    ex_and H mB.
-    ex_and H0 mB'.
-    assert(mB = mB').
-      apply (sum_uniquenessA O E E' H1 A mB mB' C); apply sum_comm; auto.
-    subst mB'.
-    apply (opp_uniqueness O E E' H1 mB); apply opp_comm; auto.
+intros O E E' A B B' C HDiff1 HDiff2.
+apply (vector_construction_uniqueness C A O);
+  apply eqv_sym, eqv_permut, (diff__eqv O E E' A); assumption.
 Qed.
 
 Lemma diff_null_eq : forall O E E' A B, Diff O E E' A B O -> A = B.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B O).
-      apply diff_ar2; auto.
-    unfold Ar2 in H0.
-    spliter.
-    clear H3.
-    assert(Diff O E E' A A O).
-      apply diff_null; Col.
-    apply (diff_uniquenessB O E E' A _ _ O); auto.
+intros O E E' A B HDiff.
+symmetry; apply (null_vector O), (diff__eqv O E E'), HDiff.
 Qed.
 
 Lemma midpoint_opp: forall O E E' A B,
-  Ar2 O E E' O A B -> Midpoint O A B -> Opp O E E' A B.
+  Ar2 O E E' O A B -> midpoint O A B -> Opp O E E' A B.
 Proof.
-    intros.
-    unfold Ar2.
-    unfold Ar2 in H.
-    spliter.
-    clear H1.
-    unfold Midpoint in H0.
-    spliter.
-    induction (eq_dec_points A B).
-      subst B.
-      apply between_identity in H0.
-      subst A.
-      apply opp0; auto.
-    unfold Opp.
-    apply cong_sum; auto.
-      unfold Ar2.
-      repeat split; Col.
-      Cong.
-    Cong.
+intros O E E' A B [HNC [_ [HA HB]]] HM.
+apply eqv__sum; [repeat split; [assumption..|Col]|].
+apply eqv_permut, eqv_comm, mid_eqv, HM.
 Qed.
 
 Lemma sum_diff : forall O E E' A B S, Sum O E E' A B S -> Diff O E E' S A B.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B S).
-      apply sum_ar2; auto.
-    unfold Ar2 in H0.
-    spliter.
-    assert(HH:=opp_exists O E E' H0 A H1).
-    ex_and HH mA.
-    exists mA.
-    split; auto.
-    unfold Opp in H4.
-    assert(Ar2 O E E' mA A O).
-      apply sum_ar2; auto.
-    unfold Ar2 in H5.
-    spliter.
-    clean_duplicated_hyps.
-    clear H8.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(B = S).
-        apply (sum_uniqueness O E E' O B); auto.
-        apply sum_O_B; auto.
-      subst S.
-      assert(mA = O).
-        apply (sum_uniqueness O E E' mA O); auto.
-        apply sum_A_O; auto.
-      subst mA.
-      apply sum_A_O; auto.
-    induction(eq_dec_points B O).
-      subst B.
-      assert(A = S).
-        apply (sum_uniqueness O E E' A O); auto.
-        apply sum_A_O; auto.
-      subst S.
-      apply sum_comm; auto.
-    apply sum_cong in H; auto.
-    apply sum_cong in H4; auto.
-    assert(E <> O).
-      intro.
-      subst E.
-      apply H0.
-      Col.
-    assert(Parallelogram O mA B S \/ O = mA /\ O = A /\ S = B /\ O = S).
-      apply(plg_pseudo_trans O mA O A S B); auto.
-        right; auto.
-      right; auto.
-    induction H9.
-      induction H9.
-        apply False_ind.
-        unfold Parallelogram_strict in H9.
-        spliter.
-        unfold TS in H9.
-        spliter.
-        apply H12.
-        ColR.
-      unfold Parallelogram_flat in H.
-      unfold Parallelogram_flat in H4.
-      unfold Parallelogram_flat in H9.
-      spliter.
-      apply cong_sum; auto.
-        repeat split; Col.
-        Cong.
-      Cong.
-    spliter.
-    subst A.
-    tauto.
+intros O E E' A B S HSum.
+destruct (sum_ar2 O E E' A B S HSum) as [HNC [HA [HB HS]]].
+apply eqv__diff; [repeat split; assumption|].
+apply eqv_permut, (sum__eqv O E E'), HSum.
 Qed.
 
 Lemma diff_sum : forall O E E' A B S, Diff O E E' S A B -> Sum O E E' A B S.
 Proof.
-intros.
-assert(Ar2 O E E' S A B).
-apply diff_ar2; auto.
-unfold Ar2 in H0.
-spliter.
-induction(eq_dec_points A O).
-subst A.
-assert(HH:=diff_A_O O E E' S H0 H1).
-assert(S = B).
-apply (diff_uniqueness O E E' S O); auto.
-subst B.
-apply sum_O_B; auto.
-unfold Diff in H.
-ex_and H mA.
-assert(mA <> O).
-intro.
-subst mA.
-assert(HH:=opp0 O E E' H0).
-apply H4.
-apply (opp_uniqueness O E E' H0 O); auto.
-apply opp_comm; auto.
-unfold Opp in H.
-induction(eq_dec_points S O).
-subst S.
-assert(mA = B).
-apply (sum_O_B_eq O E E'); auto.
-subst mA.
-apply sum_comm; auto.
-apply sum_cong in H; auto.
-apply sum_cong in H5; auto.
-assert(E <> O).
-intro.
-subst E.
-apply H0.
-Col.
-assert(Parallelogram O A S B \/ O = A /\ O = mA /\ B = S /\ O = B).
-apply(plg_pseudo_trans O A O mA B S).
-apply plg_permut.
-apply plg_permut.
-right.
-assumption.
-apply plg_comm2.
-apply plg_permut.
-apply plg_permut.
-apply plg_permut.
-right.
-auto.
-induction H9.
-induction H9.
-apply False_ind.
-unfold Parallelogram_strict in H9.
-spliter.
-unfold TS in H9.
-spliter.
-apply H12.
-ColR.
-unfold Parallelogram_flat in H.
-unfold Parallelogram_flat in H5.
-unfold Parallelogram_flat in H9.
-spliter.
-apply cong_sum; Cong.
-repeat split; Col.
-spliter.
-subst A.
-tauto.
+intros O E E' A B S HDiff.
+destruct (diff_ar2 O E E' S A B HDiff) as [HNC [HS [HA HB]]].
+apply eqv__sum; [repeat split; assumption|].
+apply eqv_permut, (diff__eqv O E E'), HDiff.
 Qed.
 
 Lemma diff_opp : forall O E E' A B AmB BmA,
   Diff O E E' A B AmB -> Diff O E E' B A BmA -> Opp O E E' AmB BmA.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B AmB).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' B A BmA).
-      apply diff_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    apply diff_sum in H.
-    apply diff_sum in H0.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(BmA = B).
-        apply(sum_O_B_eq O E E'); auto.
-      subst BmA.
-      unfold Opp.
-      assumption.
-    induction(eq_dec_points B O).
-      subst B.
-      assert(AmB = A).
-        apply(sum_O_B_eq O E E'); auto.
-      subst AmB.
-      unfold Opp.
-      apply sum_comm; auto.
-    apply sum_cong in H0; auto.
-    apply sum_cong in H; auto.
-    assert(Parallelogram A O BmA B).
-      apply plg_comm2.
-      right.
-      assumption.
-    apply plg_permut in H4.
-    apply plg_permut in H4.
-    apply plg_permut in H4.
-    assert(Parallelogram AmB O BmA O \/ AmB = O /\ B = A /\ O = BmA /\ AmB = O).
-      apply(plg_pseudo_trans AmB O  B A O BmA).
-        apply plg_permut.
-        apply plg_permut.
-        apply plg_permut.
-        right; assumption.
-      assumption.
-    assert(E <> O).
-      intro.
-      subst E.
-      apply H1.
-      Col.
-    induction H9.
-      induction H9.
-        apply False_ind.
-        unfold Parallelogram_strict in H9.
-        unfold TS in H9.
-        spliter.
-        apply H13.
-        ColR.
-      unfold Parallelogram_flat in H.
-      unfold Parallelogram_flat in H0.
-      unfold Parallelogram_flat in H9.
-      spliter.
-      unfold Opp.
-      apply cong_sum; Cong.
-        right.
-        intro.
-        subst BmA.
-        tauto.
-      repeat split; Col.
-    spliter.
-    subst AmB.
-    subst BmA.
-    unfold Opp.
-    apply sum_O_O; auto.
+intros O E E' A B AmB BmA HDiff1 HDiff2.
+destruct (diff_ar2 O E E' A B AmB HDiff1) as [HNC [_ [_ HAmB]]].
+destruct (diff_ar2 O E E' B A BmA HDiff2) as [_ [_ [_ HBmA]]].
+apply eqv__sum; [repeat split; [assumption..|Col]|].
+apply eqv_trans with A B; [apply (diff__eqv O E E'), HDiff2|].
+apply eqv_sym, eqv_comm, (diff__eqv O E E'), HDiff1.
 Qed.
 
-Lemma sum_stable : forall O E E' A B C S1 S2 , A = B -> Sum O E E' A C S1 -> Sum O E E' B C S2 -> S1 = S2.
+(* Unused in GeoCoq. *)
+Lemma sum_stable : forall O E E' A B C S1 S2,
+  A = B -> Sum O E E' A C S1 -> Sum O E E' B C S2 -> S1 = S2.
 Proof.
-    intros.
-    subst B.
-    apply (sum_uniqueness O E E' A C); auto.
+intros O E E' A B C S1 S2 HAB HSum1 HSum2.
+subst B; apply (sum_uniqueness O E E' A C); assumption.
 Qed.
 
-Lemma diff_stable : forall O E E' A B C D1 D2 , A = B -> Diff O E E' A C D1 -> Diff O E E' B C D2 -> D1 = D2.
+(* Unused in GeoCoq. *)
+Lemma diff_stable : forall O E E' A B C D1 D2,
+  A = B -> Diff O E E' A C D1 -> Diff O E E' B C D2 -> D1 = D2.
 Proof.
-    intros.
-    subst B.
-    apply(diff_uniqueness O E E' A C); auto.
+intros O E E' A B C D1 D2 HAB HDiff1 HDiff2.
+subst B; apply (diff_uniqueness O E E' A C); assumption.
 Qed.
 
-Lemma plg_to_sum : forall O E E' A B C, Ar2 O E E' A B C ->Parallelogram_flat O A C B -> Sum O E E' A B C.
+(* Unused in GeoCoq. *)
+Lemma plg_to_sum : forall O E E' A B C,
+  Ar2 O E E' A B C -> parallelogramFlat O A C B -> Sum O E E' A B C.
 Proof.
-    intros.
-    induction(eq_dec_points A B).
-      subst B.
-      unfold Parallelogram_flat in H0.
-      spliter.
-      assert(O = C \/ Midpoint A O C).
-        apply(l7_20 A O C H0).
-        Cong.
-      induction H5.
-        subst C.
-        tauto.
-      apply cong_sum; auto.
-        unfold Ar2 in H.
-        tauto.
-        unfold Midpoint in H5.
-        tauto.
-      unfold Midpoint in H5.
-      tauto.
-    unfold Ar2 in H.
-    unfold Parallelogram_flat in H0.
-    spliter.
-    apply cong_sum; auto.
-      repeat split; auto.
-      Cong.
-    Cong.
+intros O E E' A B C HAr2 HPlgf.
+apply eqv__sum; [|left; apply plgf__plg]; assumption.
 Qed.
 
 Lemma opp_midpoint :
- forall O E E' A MA,
- Opp O E E' A MA ->
- Midpoint O A MA.
+  forall O E E' A MA,
+  Opp O E E' A MA ->
+  midpoint O A MA.
 Proof.
-    intros.
-    unfold Opp in H.
-    assert(HS:=H).
-    unfold Sum in H.
-    spliter.
-    unfold Ar2 in H.
-    spliter.
-    induction (eq_dec_points A O).
-      subst A.
-      assert(HH:= sum_A_O_eq O E E' H MA O HS).
-      subst MA.
-      unfold Midpoint.
-      split; Cong.
-      apply between_trivial.
-    assert(Parallelogram_flat O MA O A).
-      apply(sum_cong O E E' H MA A O HS).
-      tauto.
-    unfold Parallelogram_flat in H5.
-    spliter.
-    assert(A = MA \/ Midpoint O A MA).
-      apply(l7_20 O A MA).
-        Col.
-      Cong.
-    induction H10.
-      subst MA.
-      tauto.
-    assumption.
+intros O E E' A MA HOpp.
+apply l7_2, eqv_mid, eqv_comm, (sum__eqv O E E'), HOpp.
 Qed.
 
-Lemma diff_to_plg : forall O E E' A B dBA, A <> O \/ B <> O -> Diff O E E' B A dBA -> Parallelogram_flat O A B dBA.
+Lemma diff_to_plg : forall O E E' A B dBA,
+  A <> O \/ B <> O -> Diff O E E' B A dBA -> parallelogramFlat O A B dBA.
 Proof.
-    intros.
-    assert(Ar2 O E E' B A dBA).
-      apply diff_ar2; auto.
-    unfold Ar2 in H1.
-    spliter.
-    apply diff_sum in H0.
-    induction(eq_dec_points A O).
-      subst A.
-      assert(dBA = B).
-        apply(sum_O_B_eq O E E'); auto.
-      subst dBA.
-      apply plgf_permut.
-      apply plgf_trivial.
-      induction H; tauto.
-    assert(E <> O).
-      intro.
-      subst E.
-      apply H1.
-      Col.
-    induction(eq_dec_points B O).
-      subst B.
-      assert(Opp O E E' dBA A).
-        unfold Opp.
-        auto.
-      apply opp_midpoint in H7.
-      unfold Midpoint in H7.
-      spliter.
-      unfold Parallelogram_flat.
-      repeat split; Col.
-        Cong.
-        Cong.
-        assert_diffs; auto.
-    apply sum_cong in H0; auto.
+intros O E E' A B dBA HOr HDiff.
+apply diff_sum in HDiff.
+destruct (sum_ar2 O E E' A dBA B HDiff) as [HNC _].
+apply (sum_cong O E E' HNC); [assumption|].
+destruct (eq_dec_points A O) as [|HAO]; [subst A; right|left; assumption].
+rewrite (sum_O_B_eq O E E' HNC dBA B HDiff).
+destruct HOr as [HOO|HBO]; [exfalso; apply HOO; reflexivity|assumption].
 Qed.
 
-Lemma sum3_col : forall O E E' A B C S, sum3 O E E' A B C S -> ~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E S.
+Lemma sum3_col : forall O E E' A B C S,
+  sum3 O E E' A B C S ->
+  ~ collinear O E E' /\ collinear O E A /\ collinear O E B /\
+  collinear O E C /\ collinear O E S.
 Proof.
-    intros.
-    unfold sum3 in H.
-    ex_and H AB.
-    assert(Ar2 O E E' A B AB).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' AB C S).
-      apply sum_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    repeat split; auto.
+intros O E E' A B C S [AB [HSum1 HSum2]].
+destruct (sum_ar2 O E E' A B AB HSum1) as [HNC [HA [HB _]]].
+destruct (sum_ar2 O E E' AB C S HSum2) as [_ [_ [HC HS]]].
+repeat split; assumption.
 Qed.
 
-Lemma sum3_permut : forall O E E' A B C S, sum3 O E E' A B C S -> sum3 O E E' C A B S.
+Lemma sum3_permut : forall O E E' A B C S,
+  sum3 O E E' A B C S -> sum3 O E E' C A B S.
 Proof.
-    intros.
-    assert(~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E S).
-      apply sum3_col; auto.
-    spliter.
-    unfold sum3 in H.
-    ex_and H AB.
-    assert(HH:= sum_exists O E E' H0 A C H1 H3).
-    ex_and HH AC.
-    unfold sum3.
-    exists AC.
-    split.
-      apply sum_comm; auto.
-    apply sum_comm in H5; auto.
-    apply sum_comm in H6; auto.
-    assert(HH:=sum_assoc O E E' C A B AC AB S H6 H).
-    destruct HH.
-    apply H7; auto.
+intros O E E' A B C S HSum3.
+destruct (sum3_col O E E' A B C S HSum3) as [HNC [HA [_ [HC _]]]].
+destruct HSum3 as [AB [HSum1 HSum2]].
+destruct (sum_exists O E E' HNC C A HC HA) as [CA HSum3].
+exists CA; split; [assumption|].
+apply (sum_assoc_1 O E E' C A B CA AB S);
+  [assumption..|apply (sum_comm O E E' HNC), HSum2].
 Qed.
 
-Lemma sum3_comm_1_2 : forall O E E' A B C S, sum3 O E E' A B C S -> sum3 O E E' B A C S.
+Lemma sum3_comm_1_2 : forall O E E' A B C S,
+  sum3 O E E' A B C S -> sum3 O E E' B A C S.
 Proof.
-    intros.
-    assert(~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E S).
-      apply sum3_col; auto.
-    spliter.
-    unfold sum3 in H.
-    ex_and H AB.
-    unfold sum3.
-    exists AB.
-    split.
-      apply sum_comm; auto.
-    auto.
+intros O E E' A B C S HSum3.
+destruct (sum3_col O E E' A B C S HSum3) as [HNC _].
+destruct HSum3 as [AB [HSum1 HSum2]].
+exists AB; split; [apply (sum_comm O E E' HNC)|]; assumption.
 Qed.
 
-Lemma sum3_comm_2_3 : forall O E E' A B C S, sum3 O E E' A B C S -> sum3 O E E' A C B S.
+(* Unused in GeoCoq. *)
+Lemma sum3_comm_2_3 : forall O E E' A B C S,
+  sum3 O E E' A B C S -> sum3 O E E' A C B S.
 Proof.
-    intros.
-    apply sum3_permut in H.
-    apply sum3_comm_1_2 in H.
-    assumption.
+intros O E E' A B C S HSum3.
+apply sum3_comm_1_2, sum3_permut, HSum3.
 Qed.
 
-Lemma sum3_exists : forall O E E' A B C, Ar2 O E E' A B C -> exists S, sum3 O E E' A B C S.
+(* Unused in GeoCoq. *)
+Lemma sum3_exists : forall O E E' A B C,
+  Ar2 O E E' A B C -> exists S, sum3 O E E' A B C S.
 Proof.
-    intros.
-    unfold Ar2 in *.
-    spliter.
-    assert(HH:=sum_exists O E E' H A B H0 H1).
-    ex_and HH AB.
-    assert(Ar2 O E E' A B AB).
-      apply sum_ar2; auto.
-    unfold Ar2 in H4.
-    spliter.
-    clean_duplicated_hyps.
-    assert(HH:=sum_exists O E E' H AB C H7 H2).
-    ex_and HH ABC.
-    exists ABC.
-    unfold sum3.
-    exists AB.
-    split; auto.
+intros O E E' A B C [HNC [HA [HB HC]]].
+destruct (sum_exists O E E' HNC A B HA HB) as [AB HSum1].
+destruct (sum_ar2 O E E' A B AB HSum1) as [_ [_ [_ HAB]]].
+destruct (sum_exists O E E' HNC AB C HAB HC) as [S HSum2].
+exists S, AB; split; assumption.
 Qed.
 
-Lemma sum3_uniqueness : forall O E E' A B C S1 S2, sum3 O E E' A B C S1 -> sum3 O E E' A B C S2 -> S1 = S2.
+(* Unused in GeoCoq. *)
+Lemma sum3_uniqueness : forall O E E' A B C S1 S2,
+  sum3 O E E' A B C S1 -> sum3 O E E' A B C S2 -> S1 = S2.
 Proof.
-    intros.
-    unfold sum3 in H.
-    unfold sum3 in H0.
-    ex_and H AB1.
-    ex_and H0 AB2.
-    assert(AB1 = AB2).
-      apply(sum_uniqueness O E E' A B); auto.
-    subst AB2.
-    apply (sum_uniqueness O E E' AB1 C); auto.
+intros O E E' A B C S1 S2 [AB1 [HSum1 HSum2]] [AB2 [HSum3 HSum4]].
+assert (HAB : AB1 = AB2)
+  by (apply (sum_uniqueness O E E' A B); assumption).
+subst AB2; apply (sum_uniqueness O E E' AB1 C); assumption.
 Qed.
 
-Lemma sum4_col : forall O E E' A B C D S, Sum4 O E E' A B C D S ->  ~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E D /\ Col O E S.
+Lemma sum4_col : forall O E E' A B C D S,
+  Sum4 O E E' A B C D S ->
+  ~ collinear O E E' /\ collinear O E A /\ collinear O E B /\
+  collinear O E C /\ collinear O E D /\ collinear O E S.
 Proof.
-    intros.
-    unfold Sum4 in H.
-    ex_and H ABC.
-    assert(HH:=sum3_col O E E' A B C ABC H).
-    assert(Ar2 O E E' ABC D S).
-      apply sum_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    repeat split; auto.
+intros O E E' A B C D S [ABC [HSum3 HSum]].
+destruct (sum3_col O E E' A B C ABC HSum3) as [HNC [HA [HB [HC _]]]].
+destruct (sum_ar2 O E E' ABC D S HSum) as [_ [_ [HD HS]]].
+repeat split; assumption.
 Qed.
 
-Lemma sum22_col : forall O E E' A B C D S, sum22 O E E' A B C D S ->  ~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E D /\ Col O E S.
+Lemma sum22_col : forall O E E' A B C D S,
+  sum22 O E E' A B C D S ->
+  ~ collinear O E E' /\ collinear O E A /\ collinear O E B /\
+  collinear O E C /\ collinear O E D /\ collinear O E S.
 Proof.
-    intros.
-    unfold sum22 in H.
-    ex_and H AB.
-    ex_and H0 CD.
-    assert(Ar2 O E E' A B AB).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' C D CD).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' AB CD S).
-      apply sum_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    repeat split; auto.
+intros O E E' A B C D S [AB [CD [HSum1 [HSum2 HSum3]]]].
+destruct (sum_ar2 O E E' A B AB HSum1) as [HNC [HA [HB _]]].
+destruct (sum_ar2 O E E' C D CD HSum2) as [_ [HC [HD _]]].
+destruct (sum_ar2 O E E' AB CD S HSum3) as [_ [_ [_ HS]]].
+repeat split; assumption.
 Qed.
 
-Lemma sum_to_sum3 : forall O E E' A B AB X S, Sum O E E' A B AB -> Sum O E E' AB X S -> sum3 O E E' A B X S.
+(* Unused in GeoCoq. *)
+Lemma sum_to_sum3 : forall O E E' A B AB X S,
+  Sum O E E' A B AB -> Sum O E E' AB X S -> sum3 O E E' A B X S.
 Proof.
-    intros.
-    unfold sum3.
-    exists AB.
-    split; auto.
+intros O E E' A B AB X S HSum1 HSum2.
+exists AB; split; assumption.
 Qed.
 
-Lemma sum3_to_sum4 : forall O E E' A B C X ABC S , sum3 O E E' A B C ABC -> Sum O E E' ABC X S -> Sum4 O E E' A B C X S.
+(* Unused in GeoCoq. *)
+Lemma sum3_to_sum4 : forall O E E' A B C X ABC S,
+  sum3 O E E' A B C ABC -> Sum O E E' ABC X S -> Sum4 O E E' A B C X S.
 Proof.
-    intros.
-    assert(~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E ABC).
-      apply sum3_col; auto.
-    assert(Ar2 O E E' ABC X S).
-      apply sum_ar2; auto.
-    unfold Ar2 in H2.
-    spliter.
-    clean_duplicated_hyps.
-    unfold Sum4.
-    exists ABC.
-    split; auto.
+intros O E E' A B C X ABC S HSum3 HSum.
+exists ABC; split; assumption.
 Qed.
 
-Lemma sum_A_exists : forall O E E' A AB, Ar2 O E E' A AB O -> exists B, Sum O E E' A B AB.
+(* Unused in GeoCoq. *)
+Lemma sum_A_exists : forall O E E' A AB,
+  Ar2 O E E' A AB O -> exists B, Sum O E E' A B AB.
 Proof.
-    intros.
-    unfold Ar2 in *.
-    spliter.
-    assert(HH:=diff_exists O E E' AB A H H1 H0).
-    ex_and HH B.
-    exists B.
-    apply diff_sum in H3.
-    assumption.
+intros O E E' A AB [HNC [HA [HAB _]]].
+destruct (diff_exists O E E' AB A HNC HAB HA) as [B HDiff].
+exists B; apply diff_sum, HDiff.
 Qed.
 
-Lemma sum_B_exists : forall O E E' B AB, Ar2 O E E' B AB O -> exists A, Sum O E E' A B AB.
+(* Unused in GeoCoq. *)
+Lemma sum_B_exists : forall O E E' B AB,
+  Ar2 O E E' B AB O -> exists A, Sum O E E' A B AB.
 Proof.
-    intros.
-    unfold Ar2 in *.
-    spliter.
-    assert(HH:=diff_exists O E E' AB B H H1 H0).
-    ex_and HH A.
-    exists A.
-    apply diff_sum in H3.
-    apply sum_comm; auto.
+intros O E E' B AB [HNC [HB [HAB _]]].
+destruct (diff_exists O E E' AB B HNC HAB HB) as [A HDiff].
+exists A; apply (sum_comm O E E' HNC), diff_sum, HDiff.
 Qed.
 
-Lemma sum4_equiv : forall O E E' A B C D S, Sum4 O E E' A B C D S <-> sum22 O E E' A B C D S.
+Lemma sum4_equiv : forall O E E' A B C D S,
+  Sum4 O E E' A B C D S <-> sum22 O E E' A B C D S.
 Proof.
-    intros.
-    split.
-      intro.
-      assert(~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E D /\ Col O E S).
-        apply sum4_col; auto.
-      spliter.
-      assert(HS1:= sum_exists O E E' H0 A B H1 H2).
-      assert(HS2:= sum_exists O E E' H0 C D H3 H4).
-      ex_and HS1 AB.
-      ex_and HS2 CD.
-      unfold sum22.
-      exists AB.
-      exists CD.
-      assert(Ar2 O E E' A B AB).
-        apply sum_ar2; auto.
-      assert(Ar2 O E E' C D CD).
-        apply sum_ar2; auto.
-      unfold Ar2 in *.
-      spliter.
-      clean_duplicated_hyps.
-      split; auto.
-      split; auto.
-      unfold Sum4 in H.
-      ex_and H ABC.
-      unfold sum3 in H.
-      ex_and H AB'.
-      assert(AB' = AB).
-        apply(sum_uniqueness O E E' A B); auto.
-      subst AB'.
-      assert(HH:= sum_assoc O E E' AB C D ABC CD S H9 H7).
-      destruct HH.
-      apply H11.
-      assumption.
-    intro.
-    unfold sum22 in H.
-    ex_and H AB.
-    ex_and H0 CD.
-    assert(Ar2 O E E' A B AB).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' C D CD).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' AB CD S).
-      apply sum_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    unfold Sum4.
-    assert(HS:=sum_exists O E E' H2 AB C H13 H8).
-    ex_and HS ABC.
-    exists ABC.
-    split.
-      unfold sum3.
-      exists AB.
-      split; auto.
-    assert(HH:= sum_assoc O E E' AB C D ABC CD S H3 H0).
-    destruct HH.
-    apply H4.
-    assumption.
+intros O E E' A B C D S; split.
+- intro HSum4.
+  destruct (sum4_col O E E' A B C D S HSum4)
+    as [HNC [_ [_ [HC [HD _]]]]].
+  destruct HSum4 as [ABC [[AB [HSum1 HSum2]] HSum3]].
+  destruct (sum_exists O E E' HNC C D HC HD) as [CD HSum4].
+  exists AB, CD; split; [assumption|split; [assumption|]].
+  apply (sum_assoc_2 O E E' AB C D ABC CD S); assumption.
+- intro HSum22.
+  destruct (sum22_col O E E' A B C D S HSum22) as [HNC [_ [_ [HC _]]]].
+  destruct HSum22 as [AB [CD [HSum1 [HSum2 HSum3]]]].
+  destruct (sum_ar2 O E E' A B AB HSum1) as [_ [_ [_ HAB]]].
+  destruct (sum_exists O E E' HNC AB C HAB HC) as [ABC HSum4].
+  exists ABC; split; [exists AB; split; assumption|].
+  apply (sum_assoc_1 O E E' AB C D ABC CD S); assumption.
 Qed.
 
-Lemma sum4_permut: forall O E E' A B C D S, Sum4 O E E' A B C D S -> Sum4 O E E' D A B C S.
+Lemma sum4_permut: forall O E E' A B C D S,
+  Sum4 O E E' A B C D S -> Sum4 O E E' D A B C S.
 Proof.
-    intros.
-    assert( ~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E D /\ Col O E S).
-      apply sum4_col; auto.
-    spliter.
-    assert(HH:=sum4_equiv O E E' A B C D S).
-    destruct HH.
-    assert(sum22 O E E' A B C D S).
-      apply H6; auto.
-    unfold sum22 in H8.
-    ex_and H8 AB.
-    ex_and H9 CD.
-    apply sum_comm in H9; auto.
-    apply sum_comm in H10; auto.
-    unfold Sum4 in H.
-    ex_and H ABC.
-    assert(HH:= sum_assoc O E E' D C AB CD ABC S H9).
-    assert(HP:=sum3_permut O E E' A B C ABC H).
-    unfold sum3 in HP.
-    ex_and HP AC.
-    assert(HP:= sum_assoc O E E' C A B AC AB ABC H12 H8).
-    destruct HP.
-    assert(Sum O E E' C AB ABC).
-      apply H15; auto.
-    apply HH in H16.
-    destruct H16.
-    assert(Sum O E E' D ABC S).
-      apply H17; auto.
-    assert(HP:= sum_exists O E E' H0 D A H4 H1); auto.
-    ex_and HP AD.
-    assert(Ar2 O E E' D A AD).
-      apply sum_ar2; auto.
-    unfold Ar2 in H20.
-    spliter.
-    clean_trivial_hyps.
-    assert(HP:= sum_exists O E E' H0 AD B H23 H2); auto.
-    ex_and HP ABD.
-    assert(HP:= sum_assoc O E E' D A B  AD AB ABD H19 H8).
-    destruct HP.
-    apply H26 in H24.
-    unfold Sum4.
-    exists ABD.
-    split.
-      unfold sum3.
-      exists AD.
-      split; auto.
-    unfold sum3 in H.
-    ex_and H AB'.
-    assert(AB'=AB).
-      apply (sum_uniqueness O E E' A B); auto.
-    subst AB'.
-    assert(HP:= sum_assoc O E E' D AB C ABD ABC S H24 H27).
-    destruct HP.
-    apply H28.
-    auto.
+intros O E E' A B C D S HSum4.
+destruct (sum4_col O E E' A B C D S HSum4) as [HNC [HA [HB [_ [HD _]]]]].
+destruct HSum4 as [ABC [[AB [HSum1 HSum2]] HSum3]].
+destruct (sum_exists O E E' HNC D A HD HA) as [DA HSum4].
+destruct (sum_ar2 O E E' D A DA HSum4) as [_ [_ [_ HDA]]].
+destruct (sum_exists O E E' HNC DA B HDA HB) as [DAB HSum5].
+exists DAB; split; [exists DA; split; assumption|].
+apply (sum_assoc_1 O E E' D AB C DAB ABC S);
+  [apply (sum_assoc_2 O E E' D A B DA AB DAB)
+  |assumption
+  |apply (sum_comm O E E' HNC)]; assumption.
 Qed.
 
-(* a + b + c + d = d + a + b + c *)
-Lemma sum22_permut : forall O E E' A B C D S, sum22 O E E' A B C D S -> sum22 O E E' D A B C S.
+Lemma sum22_permut : forall O E E' A B C D S,
+  sum22 O E E' A B C D S -> sum22 O E E' D A B C S.
 Proof.
-    intros.
-    assert(HH:= sum4_equiv O E E' A B C D S).
-    destruct HH.
-    assert(Sum4 O E E' A B C D S).
-      apply H1; auto.
-    assert(Sum4 O E E' D A B C S).
-      apply sum4_permut; auto.
-    assert(HH:= sum4_equiv O E E' D A B C S).
-    destruct HH.
-    apply H4.
-    auto.
+intros O E E' A B C D S HSum22.
+apply sum4_equiv, sum4_permut, sum4_equiv, HSum22.
 Qed.
 
-Lemma sum4_comm : forall O E E' A B C D S, Sum4 O E E' A B C D S -> Sum4 O E E' B A C D S.
+(* Unused in GeoCoq. *)
+Lemma sum4_comm : forall O E E' A B C D S,
+  Sum4 O E E' A B C D S -> Sum4 O E E' B A C D S.
 Proof.
-    intros.
-    assert(~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E D /\ Col O E S).
-      apply sum4_col; auto.
-    spliter.
-    assert(HH:= sum4_equiv O E E' A B C D S).
-    destruct HH.
-    apply H6 in H.
-    unfold sum22 in H.
-    ex_and H AB.
-    ex_and H8 CD.
-    apply sum_comm in H; auto.
-    assert(sum22 O E E' B A C D S).
-      unfold sum22.
-      exists AB.
-      exists CD.
-      split; auto.
-    assert(HH:= sum4_equiv O E E'  B A C D S).
-    destruct HH.
-    apply H12; auto.
+intros O E E' A B C D S [ABC [HSum3 HSum]].
+exists ABC; split; [apply sum3_comm_1_2|]; assumption.
 Qed.
 
-(* a + b + c + d = b + a + c + d *)
-Lemma sum22_comm : forall O E E' A B C D S, sum22 O E E' A B C D S -> sum22 O E E' B A C D S.
+Lemma sum22_comm : forall O E E' A B C D S,
+  sum22 O E E' A B C D S -> sum22 O E E' B A C D S.
 Proof.
-    intros.
-    assert(~Col O E E' /\ Col O E A /\ Col O E B /\ Col O E C /\ Col O E D /\ Col O E S).
-      apply sum22_col; auto.
-    spliter.
-    unfold sum22 in H.
-    ex_and H AB.
-    ex_and H6 CD.
-    unfold sum22.
-    exists AB.
-    exists CD.
-    split; auto.
-    apply sum_comm; auto.
+intros O E E' A B C D S HSum22.
+destruct (sum22_col O E E' A B C D S HSum22) as [HNC _].
+destruct HSum22 as [AB [CD [HSum1 [HSum2 HSum3]]]].
+exists AB, CD; split; [apply (sum_comm O E E' HNC)|split]; assumption.
 Qed.
 
-(* a + b + c + d = b  c + a + d *)
+(* Unused in GeoCoq. *)
 Lemma sum_abcd : forall O E E' A B C D AB CD BC AD S,
   Sum O E E' A B AB -> Sum O E E' C D CD -> Sum O E E' B C BC ->
   Sum O E E' A D AD -> Sum O E E' AB CD S ->
   Sum O E E' BC AD S.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B AB).
-      apply sum_ar2;auto.
-    assert(Ar2 O E E' C D CD).
-      apply sum_ar2;auto.
-    assert(Ar2 O E E' B C BC).
-      apply sum_ar2;auto.
-    assert(Ar2 O E E' A D AD).
-      apply sum_ar2;auto.
-    assert(Ar2 O E E' AB CD S).
-      apply sum_ar2;auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    assert(sum22 O E E' A B C D S).
-      unfold sum22.
-      exists AB.
-      exists CD.
-      split; auto.
-    apply sum22_permut in H5.
-    unfold sum22 in H5.
-    ex_and H5 AD'.
-    ex_and H6 BC'.
-    assert(AD' = AD).
-      apply sum_comm in H2; auto.
-      apply (sum_uniqueness O E E' D A); auto.
-    subst AD'.
-    assert(BC' = BC).
-      apply (sum_uniqueness O E E' B C); auto.
-    subst BC'.
-    apply sum_comm; auto.
+intros O E E' A B C D AB CD BC AD S HSum1 HSum2 HSum3 HSum4 HSum5.
+destruct (sum_ar2 O E E' A B AB HSum1) as [HNC _].
+assert (HSum22 : sum22 O E E' B C D A S)
+  by (apply sum22_permut, sum22_permut, sum22_permut;
+      exists AB, CD; split; [|split]; assumption).
+destruct HSum22 as [BC' [DA [HSum6 [HSum7 HSum8]]]].
+assert (HBC : BC' = BC) by (apply (sum_uniqueness O E E' B C); assumption).
+assert (HAD : DA = AD)
+  by (apply (sum_uniqueness O E E' D A);
+      [|apply (sum_comm O E E' HNC)]; assumption).
+subst; assumption.
 Qed.
 
-(* (b - a) + (c - b) = (c - a) *)
 Lemma sum_diff_diff_a : forall O E E' A B C dBA dCB dCA,
   Diff O E E' B A dBA -> Diff O E E' C B dCB -> Diff O E E' C A dCA ->
   Sum O E E' dCB dBA dCA.
 Proof.
-    intros.
-    assert(Ar2 O E E' B A dBA).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' C B dCB).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' C A dCA).
-      apply diff_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    unfold Diff in H.
-    ex_and H mA.
-    unfold Diff in H0.
-    ex_and H0 mB.
-    unfold Diff in H1.
-    ex_and H1 mA'.
-    assert(mA' = mA).
-      apply (opp_uniqueness O E E' H2 A); auto.
-    subst mA'.
-    assert(HH:=sum_exists O E E' H2 dBA dCB H13 H10).
-    ex_and HH Sd.
-    assert(sum22 O E E' B mA C mB Sd).
-      unfold sum22.
-      exists dBA.
-      exists dCB.
-      split; auto.
-    apply sum22_permut in H9.
-    unfold sum22 in H9.
-    ex_and H9 O'.
-    ex_and H14 dCA'.
-    assert(O' = O).
-      apply (sum_uniqueness O E E' mB B); auto.
-    subst O'.
-    assert(dCA'=dCA).
-      apply (sum_uniqueness O E E' C mA); auto.
-      apply sum_comm; auto.
-    subst dCA'.
-    assert(dCA=Sd).
-      apply (sum_O_B_eq O E E'); auto.
-    subst Sd.
-    apply sum_comm; auto.
+intros O E E' A B C dBA dCB dCA HDiff1 HDiff2 HDiff3.
+destruct (diff_ar2 O E E' B A dBA HDiff1) as [HNC [_ [_ HdBA]]].
+destruct (diff_ar2 O E E' C B dCB HDiff2) as [_ [_ [_ HdCB]]].
+destruct (diff_ar2 O E E' C A dCA HDiff3) as [_ [_ [_ HdCA]]].
+apply eqv__sum; [repeat split; assumption|].
+apply eqv_trans with B C; [apply (diff__eqv O E E'), HDiff2|].
+apply eqv_sym, eqv_permut, eqv_trans with O A; [apply eqv_sym|];
+  apply eqv_permut, (diff__eqv O E E'); assumption.
 Qed.
 
 Lemma sum_diff_diff_b : forall O E E' A B C dBA dCB dCA,
   Diff O E E' B A dBA -> Diff O E E' C B dCB -> Sum O E E' dCB dBA dCA ->
   Diff O E E' C A dCA.
 Proof.
-    intros.
-    assert(Ar2 O E E' B A dBA).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' C B dCB).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' dCB dBA dCA).
-      apply sum_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    unfold Diff in H.
-    ex_and H mA.
-    unfold Diff in H0.
-    ex_and H0 mB.
-    assert(sum22 O E E' B mA C mB dCA).
-      unfold sum22.
-      exists dBA.
-      exists dCB.
-      split; auto.
-      split; auto.
-      apply sum_comm; auto.
-    apply sum22_permut in H5.
-    unfold sum22 in H5.
-    ex_and H5 O'.
-    ex_and H6 dCA'.
-    assert(O'=O).
-      apply (sum_uniqueness O E E' mB B); auto.
-    subst O'.
-    assert(dCA' = dCA).
-      apply(sum_O_B_eq O E E'); auto.
-    subst dCA'.
-    unfold Diff.
-    exists mA.
-    split; auto.
-    apply sum_comm; auto.
+intros O E E' A B C dBA dCB dCA HDiff1 HDiff2 HSum.
+destruct (diff_ar2 O E E' B A dBA HDiff1) as [HNC [_ [HA _]]].
+destruct (diff_ar2 O E E' C B dCB HDiff2) as [_ [HC _]].
+destruct (diff_exists O E E' C A HNC HC HA) as [D HDiff3].
+rewrite (sum_uniqueness O E E' dCB dBA dCA D);
+  [assumption..|apply (sum_diff_diff_a O E E' A B C); assumption].
 Qed.
 
-(* (x + y) - (a + b) = (x - a) + (y - b) *)
 Lemma sum_diff2_diff_sum2_a : forall O E E' A B C X Y Z dXA dYB dZC,
   Sum O E E' A B C -> Sum O E E' X Y Z -> Diff O E E' X A dXA ->
   Diff O E E' Y B dYB -> Sum O E E' dXA dYB dZC ->
   Diff O E E' Z C dZC.
 Proof.
-    intros.
-    assert(Ar2 O E E' A B C).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' X Y Z).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' dXA dYB dZC).
-      apply sum_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    apply diff_sum in H1.
-    apply diff_sum in H2.
-    apply sum_diff.
-    assert(HH:=sum_exists O E E' H4 C dZC H15 H9); auto.
-    ex_and HH Z'.
-    assert(sum22 O E E' A B dXA dYB Z').
-      unfold sum22.
-      exists C.
-      exists dZC.
-      auto.
-    apply sum22_comm in H6.
-    apply sum22_permut in H6.
-    apply sum22_comm in H6.
-    unfold sum22 in H6.
-    ex_and H6 Y'.
-    ex_and H16 X'.
-    assert(X' = X).
-      apply(sum_uniqueness O E E' A dXA); auto.
-    subst X'.
-    assert(Y'=Y).
-      apply(sum_uniqueness O E E' B dYB); auto.
-    subst Y'.
-    assert( Z'= Z).
-      apply(sum_uniqueness O E E' X Y); auto.
-      apply sum_comm; auto.
-    subst Z'.
-    assumption.
+intros O E E' A B C X Y Z dXA dYB dZC HSum1 HSum2 HDiff1 HDiff2 HSum3.
+destruct (sum_ar2 O E E' A B C HSum1) as [HNC [_ [_ HC]]].
+destruct (sum_ar2 O E E' dXA dYB dZC HSum3) as [_ [_ [_ HdZC]]].
+destruct (sum_exists O E E' HNC C dZC HC HdZC) as [Z' HSum4].
+assert (HSum22 : sum22 O E E' B dYB A dXA Z')
+  by (apply sum22_comm, sum22_permut, sum22_comm;
+      exists C, dZC; split; [|split]; assumption).
+destruct HSum22 as [Y' [X' [HSum5 [HSum6 HSum7]]]].
+assert (HY : Y' = Y)
+  by (apply (sum_uniqueness O E E' B dYB); [|apply diff_sum]; assumption).
+assert (HX : X' = X)
+  by (apply (sum_uniqueness O E E' A dXA); [|apply diff_sum]; assumption).
+subst X' Y'.
+assert (HZ : Z' = Z)
+  by (apply (sum_uniqueness O E E' Y X);
+      [|apply (sum_comm O E E' HNC)]; assumption).
+subst Z'; apply sum_diff, HSum4.
 Qed.
 
 Lemma sum_diff2_diff_sum2_b : forall O E E' A B C X Y Z dXA dYB dZC,
@@ -4510,78 +1159,39 @@ Lemma sum_diff2_diff_sum2_b : forall O E E' A B C X Y Z dXA dYB dZC,
   Diff O E E' Y B dYB -> Diff O E E' Z C dZC ->
   Sum O E E' dXA dYB dZC .
 Proof.
-    intros.
-    assert(Ar2 O E E' A B C).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' X Y Z).
-      apply sum_ar2; auto.
-    assert(Ar2 O E E' X A dXA).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' Y B dYB).
-      apply diff_ar2; auto.
-    assert(Ar2 O E E' Z C dZC).
-      apply diff_ar2; auto.
-    unfold Ar2 in *.
-    spliter.
-    clean_duplicated_hyps.
-    assert(HH:=sum_exists O E E' H4 dXA dYB H17 H14).
-    ex_and HH dZC'.
-    assert(HH:=sum_diff2_diff_sum2_a O E E' A B C X Y Z dXA dYB dZC' H H0 H1 H2 H5).
-    assert( dZC' = dZC).
-      apply(diff_uniqueness O E E' Z C); auto.
-    subst dZC'.
-    assumption.
+intros O E E' A B C X Y Z dXA dYB dZC HSum1 HSum2 HDiff1 HDiff2 HDiff3.
+destruct (diff_ar2 O E E' X A dXA HDiff1) as [HNC [_ [_ HdXA]]].
+destruct (diff_ar2 O E E' Y B dYB HDiff2) as [_ [_ [_ HdYB]]].
+destruct (sum_exists O E E' HNC dXA dYB HdXA HdYB) as [D HSum3].
+rewrite (diff_uniqueness O E E' Z C dZC D);
+  [assumption..|apply (sum_diff2_diff_sum2_a O E E' A B C X Y Z dXA dYB);
+                assumption].
 Qed.
 
 Lemma sum_opp : forall O E E' X MX, Sum O E E' X MX O -> Opp O E E' X MX.
 Proof.
 intros O E E' X MX HSum.
-apply diff_O_A_opp; apply sum_diff; auto.
+apply diff_O_A_opp, sum_diff, HSum.
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma sum_diff_diff : forall O E E' AX BX CX AXMBX AXMCX BXMCX,
   Diff O E E' AX BX AXMBX -> Diff O E E' AX CX AXMCX ->
   Diff O E E' BX CX BXMCX ->
   Sum O E E' AXMBX BXMCX AXMCX.
 Proof.
-intros O E E' AX BX CX AXMBX AXMCX BXMCX HAXMBX HAXMCX HBXMCX.
-assert (HNC : ~ Col O E E')
-  by (unfold Diff, Sum, Ar2 in *; destruct HAXMBX; spliter; auto).
-assert (HColAX : Col O E AX)
-  by (unfold Diff, Sum, Ar2 in *; destruct HAXMBX; spliter; auto).
-assert (HColBX : Col O E BX)
-  by (unfold Diff, Sum, Ar2 in *; destruct HBXMCX; spliter; auto).
-assert (HColCX : Col O E CX)
-  by (unfold Diff, Opp, Sum, Ar2 in *; destruct HBXMCX; spliter; auto).
-assert (HColAXMBX : Col O E AXMBX)
-  by (unfold Diff, Sum, Ar2 in *; destruct HAXMBX; spliter; auto).
-assert (HColAXMCX : Col O E AXMCX)
-  by (unfold Diff, Sum, Ar2 in *; destruct HAXMCX; spliter; auto).
-assert (HColBXMCX : Col O E BXMCX)
-  by (unfold Diff, Sum, Ar2 in *; destruct HBXMCX; spliter; auto).
-destruct (opp_exists O E E' HNC BX) as [MBX HMBX]; Col.
-assert (HSum1 : Sum O E E' AX MBX AXMBX).
-  {
-  apply diff_sum in HAXMBX; apply sum_assoc_1 with AXMBX BX O;
-  apply sum_comm; auto; apply sum_O_B; Col.
-  }
-destruct (opp_exists O E E' HNC CX) as [MCX HMCX]; Col.
-assert (HSum2 : Sum O E E' BX MCX BXMCX).
-  {
-  apply diff_sum in HBXMCX; apply sum_assoc_1 with BXMCX CX O;
-  apply sum_comm; auto; apply sum_O_B; Col.
-  }
-apply sum_assoc_1 with AX MBX MCX; auto.
-
-  {
-  apply sum_assoc_2 with BX MCX O; auto; apply sum_O_B; Col.
-  unfold Opp, Sum, Ar2 in *; spliter; Col.
-  }
-
-  {
-  apply diff_sum in HAXMCX; apply sum_assoc_1 with AXMCX CX O;
-  apply sum_comm; auto; apply sum_O_B; Col.
-  }
+intros O E E' AX BX CX AXMBX AXMCX BXMCX HDiff1 HDiff2 HDiff3.
+apply (sum_diff_diff_a O E E' CX BX AX); assumption.
 Qed.
 
 End T14_sum.
+
+(** Every point involved in a sum or a difference lies on the axis OE of a
+    non degenerate grid OEE'; [Ar2] proves such facts. *)
+
+Ltac Ar2 :=
+  repeat match goal with
+  | H : Sum _ _ _ _ _ _ |- _ => apply sum_ar2 in H
+  | H : Diff _ _ _ _ _ _ |- _ => apply diff_ar2 in H
+  | H : Ar2 _ _ _ _ _ _ |- _ => destruct H as [? [? [? ?]]]
+  end; finish.

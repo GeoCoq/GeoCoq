@@ -1,4 +1,4 @@
-Require Import GeoCoq.Main.Tarski_dev.Ch12_parallel.
+Require Import GeoCoq.Main.Annexes.parallel.
 Require Import GeoCoq.Axioms.euclidean_axioms.
 Require Import GeoCoq.Axioms.continuity_axioms.
 Require Import GeoCoq.Main.Meta_theory.Continuity.elementary_continuity_props.
@@ -9,13 +9,15 @@ Import euclidean_axioms.
 
 Section Tarski_neutral_to_Euclid_neutral.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Definition Tcircle : Type := Tpoint*Tpoint*Tpoint %type.
 
 Definition OnCirc P (C:Tcircle) :=
   match C with
-  (X,A,B) => tarski_axioms.Cong X P A B
+  (X,A,B) => tarski_axioms.congruent X P A B
   end.
 
 Definition CI (J:Tcircle) A C D := J=(A,C,D) /\ C<>D.
@@ -23,200 +25,130 @@ Definition CI (J:Tcircle) A C D := J=(A,C,D) /\ C<>D.
 Definition InCirc P (J:Tcircle) :=
    match J with
   (C,A,B) =>
-   exists X Y, Definitions.BetS X C Y /\ tarski_axioms.Cong C Y A B /\
-               tarski_axioms.Cong C X A B /\ Definitions.BetS X P Y
+   exists X Y, Definitions.between X C Y /\ tarski_axioms.congruent C Y A B /\
+               tarski_axioms.congruent C X A B /\ Definitions.between X P Y
   end.
 
 Definition OutCirc P (J:Tcircle) :=
    match J with
   (C,A,B) =>
-      exists X, Definitions.BetS C X P /\ tarski_axioms.Cong C X A B
+      exists X, Definitions.between C X P /\ tarski_axioms.congruent C X A B
  end.
 
 Lemma on :
  forall A B C D J, CI J A C D /\ OnCirc B J ->
-                   tarski_axioms.Cong A B C D.
+                   tarski_axioms.congruent A B C D.
 Proof.
-intros.
-unfold CI,OnCirc in *.
-destruct J.
-destruct p.
-spliter.
-congruence.
+intros A B C D J [[HJ HCD] HB]; subst J; exact HB.
 Qed.
 
 Lemma inside : forall A B C J P,
   CI J C A B /\ InCirc P J <->
   exists X Y, CI J C A B /\
-   Definitions.BetS X C Y /\
-   tarski_axioms.Cong C Y A B /\
-   tarski_axioms.Cong C X A B /\
-   Definitions.BetS X P Y.
+   Definitions.between X C Y /\
+   tarski_axioms.congruent C Y A B /\
+   tarski_axioms.congruent C X A B /\
+   Definitions.between X P Y.
 Proof.
-intros.
-unfold InCirc, CI.
-destruct J;destruct p.
-split.
-intros;spliter.
-decompose [ex and] H0;clear H0.
-exists x. exists x0.
-inversion H; subst; auto.
-intros.
-decompose [ex and] H;clear H.
-inversion H1; subst;split; auto.
-exists x; exists x0;auto.
+intros A B C J P; unfold InCirc, CI; split.
+- intros [[HJ HAB] HP]; subst J; destruct HP as [X [Y HXY]].
+  exists X, Y; split; [split; auto|exact HXY].
+- intros [X [Y [[HJ HAB] HXY]]]; subst J.
+  split; [split; auto|exists X, Y; exact HXY].
 Qed.
 
 Lemma outside : forall A B C J P,
   CI J C A B /\ OutCirc P J <->
-  exists X, CI J C A B /\ Definitions.BetS C X P /\
-   tarski_axioms.Cong C X A B.
+  exists X, CI J C A B /\ Definitions.between C X P /\
+   tarski_axioms.congruent C X A B.
 Proof.
-intros.
-unfold OutCirc, CI.
-destruct J;destruct p.
-split.
-intros;spliter.
-decompose [ex and] H0;clear H0.
-exists x.
-inversion H; subst; auto.
-intros.
-decompose [ex and] H;clear H.
-inversion H0; subst;split; auto.
-exists x;auto.
+intros A B C J P; unfold OutCirc, CI; split.
+- intros [[HJ HAB] HP]; subst J; destruct HP as [X HX].
+  exists X; split; [split; auto|exact HX].
+- intros [X [[HJ HAB] HX]]; subst J.
+  split; [split; auto|exists X; exact HX].
+Qed.
+
+(** Three distinct points none of which is strictly between the two others
+    are not collinear (nCol of the euclidean axioms). *)
+
+Lemma between3_ncol : forall A B C,
+  A <> B -> A <> C -> B <> C ->
+  ~ Definitions.between A B C -> ~ Definitions.between A C B ->
+  ~ Definitions.between B A C -> ~ Definitions.collinear A B C.
+Proof.
+intros A B C HAB HAC HBC HN1 HN2 HN3 [HCol|[HCol|HCol]].
+- apply HN1; split; [Between|split; auto].
+- apply HN2; split; [Between|split; auto].
+- apply HN3; split; [Between|split; auto].
 Qed.
 
 End Tarski_neutral_to_Euclid_neutral.
 
 Section circle_continuity.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Lemma bet_cases : forall B C D1 D2,
  C<>B ->
- Definitions.BetS D1 B D2 ->
- Definitions.BetS D1 C D2 ->
- Definitions.BetS D1 B C \/ Definitions.BetS C B D2.
+ Definitions.between D1 B D2 ->
+ Definitions.between D1 C D2 ->
+ Definitions.between D1 B C \/ Definitions.between C B D2.
 Proof.
-intros.
-assert (T:Bet D1 C B \/ Bet D1 B C).
-  apply (l5_3 D1 C B D2);unfold Definitions.BetS in *;spliter;Between.
- destruct T.
- right.
- unfold Definitions.BetS in *;spliter.
- assert (Bet C B D2)
-  by (eBetween).
- unfold Definitions.BetS.
- repeat split;auto.
- left.
- unfold Definitions.BetS.
- unfold Definitions.BetS in *;spliter;repeat split;auto.
+intros B C D1 D2 HCB [HB1 [HD1B HBD2]] [HB2 _].
+destruct (l5_3 D1 C B D2 HB2 HB1) as [HB3|HB3].
+- right; split; [eBetween|split; auto].
+- left; split; [assumption|split; auto].
+Qed.
+
+(** The line through A and a point B of a radius C D cuts the circle of
+    center C through D in two points on each side of B. *)
+
+Lemma circle_line_aux :
+  two_points_line_circle -> forall A B C D,
+  A <> B -> betweenNonStrict C B D -> B <> D ->
+  exists X Y, Definitions.collinear A B X /\ Definitions.collinear A B Y /\
+              onCircle X C D /\ onCircle Y C D /\ Definitions.between X B Y.
+Proof.
+intros HTP A B C D HAB HBet HBD.
+destruct (HTP C D A B B) as [Z1 [Z2 [HCol1 [HOn1 [HCol2 [HOn2 [HBet' HNE]]]]]]];
+[Col|assumption|assumption|].
+assert (HZ1B : Z1 <> B)
+  by (intro; subst; apply HBD, (between_cong C); assumption).
+assert (HZ2B : B <> Z2)
+  by (intro; subst; apply HBD, (between_cong C); assumption).
+exists Z1, Z2; repeat split; auto.
 Qed.
 
 Lemma circle_line :
  circle_circle ->
  forall A B C K P Q,
     CI K C P Q -> InCirc B K ->  A <> B ->
-    exists X Y, Definitions.Col A B X /\ Definitions.Col A B Y /\
-  OnCirc X K /\ OnCirc Y K /\ Definitions.BetS X B Y.
+    exists X Y, Definitions.collinear A B X /\ Definitions.collinear A B Y /\
+  OnCirc X K /\ OnCirc Y K /\ Definitions.between X B Y.
 Proof.
-intros.
-apply circle_circle__circle_circle_bis in H.
-apply circle_circle_bis__one_point_line_circle in H.
-apply one_point_line_circle__two_points_line_circle in H.
-unfold CI in *.
-destruct K.
-destruct p.
-spliter.
-injection H0.
-intros;subst.
-unfold InCirc in *.
-unfold two_points_line_circle in H.
-
-destruct H1 as [D1 [D2 [HBetS [HCongA [HCongB HBetSB]]]]].
-destruct (eq_dec_points B C).
-subst.
-assert (HColD: Definitions.Col A C C)
-   by (unfold Definitions.Col;Between).
-assert (HBet: Bet C C D2) by Between.
-destruct (H C D2 A C C HColD H2 HBet) as [Z1 [Z2 HZ]].
-spliter.
-exists Z1, Z2.
-assert (C<>D2)
- by (unfold Definitions.BetS in *;spliter;auto).
-repeat split;try assumption; try (intro; treat_equalities; auto); unfold OnCirc;CongR.
-
-assert (TwoCases:Definitions.BetS D1 B C \/ Definitions.BetS C B D2)
- by (apply bet_cases;auto).
-destruct TwoCases.
-- assert (HColD: Definitions.Col A B B)
-   by (unfold Definitions.Col;Between).
-assert (HBet:Bet C B D1)
- by (unfold Definitions.BetS in *;spliter;Between).
-destruct (H C D1 A B B HColD H2 HBet)
- as [Z1 [Z2 HZ]].
-exists Z1.
-exists Z2.
-spliter.
-assert (B<>D1)
- by (unfold Definitions.BetS in *;spliter;auto).
-assert (Z1<>Z2) by auto.
-assert (Z1<>B).
-{
- intro. subst.
- unfold OnCircle in *.
- assert (B=D1) by (apply between_cong with C;auto).
- subst. intuition.
-}
-assert_diffs.
-assert (B<>Z2).
-{
- intro. subst.
- assert (Bet C Z2 D1)
-  by (unfold BetS in *;spliter;auto).
- unfold OnCircle in *.
- assert (Z2=D1)
-  by (apply between_cong with C;auto).
- intuition.
-}
-assert (Definitions.BetS Z1 B Z2)
- by (unfold Definitions.BetS;auto).
-unfold OnCirc.
-repeat split; CongR.
-- assert (HColD: Definitions.Col A B B)
-   by (unfold Definitions.Col;Between).
-assert (HBet:Bet C B D2)
- by (unfold Definitions.BetS in *;spliter;auto).
-destruct (H C D2 A B B HColD H2 HBet)
- as [Z1 [Z2 HZ]].
-exists Z1.
-exists Z2.
-spliter.
-assert (B<>D2)
- by (unfold Definitions.BetS in *;spliter;auto).
-assert (Z1<>Z2) by auto.
-assert (Z1<>B).
-{
- intro. subst.
- unfold OnCircle in *.
- assert (B=D2) by (apply between_cong with C;auto).
- subst. intuition.
-}
-assert_diffs.
-assert (B<>Z2).
-{
- intro. subst.
- assert (Bet C Z2 D2)
-  by (unfold BetS in *;spliter;auto).
- unfold OnCircle in *.
- assert (Z2=D2)
-  by (apply between_cong with C;auto).
- intuition.
-}
-assert (Definitions.BetS Z1 B Z2)
- by (unfold Definitions.BetS;auto).
-unfold OnCirc.
-repeat split; CongR.
+intros HCC A B C K P Q [HK HPQ] HIn HAB; subst K.
+apply circle_circle__circle_circle_bis,
+      circle_circle_bis__one_point_line_circle,
+      one_point_line_circle__two_points_line_circle in HCC.
+destruct HIn as [D1 [D2 [HB [HC2 [HC1 HBB]]]]].
+assert (HD : exists D, betweenNonStrict C B D /\ B <> D /\ congruent C D P Q).
+  {
+  destruct (eq_dec_points B C) as [HBC|HBC].
+  - subst; exists D2; destruct HB as [_ [_ HCD2]].
+    split; [Between|split; assumption].
+  - destruct (bet_cases B C D1 D2) as [[HB' [HD1B _]]|[HB' [_ HBD2]]];
+    [auto|assumption|assumption|..].
+    + exists D1; split; [Between|split; auto].
+    + exists D2; split; [assumption|split; assumption].
+  }
+destruct HD as [D [HBet [HBD HCD]]].
+destruct (circle_line_aux HCC A B C D HAB HBet HBD)
+  as [X [Y [HX [HY [HOX [HOY HXY]]]]]].
+exists X, Y; split; [|split; [|split; [|split]]]; try assumption;
+unfold OnCirc, onCircle in *; CongR.
 Qed.
 
 Lemma circle_circle' :
@@ -227,186 +159,110 @@ Lemma circle_circle' :
     OnCirc P K -> OnCirc Q K ->
     exists X, OnCirc X J /\ OnCirc X K.
 Proof.
-intros.
-unfold circle_circle in H.
-destruct J.
-destruct p.
-destruct K.
-destruct p.
-unfold CI in *.
-spliter.
-injection H0;intros;subst.
-injection H3;intros;subst.
-clear H0 H3.
-unfold OnCirc in *.
-unfold InCirc in *.
-destruct H1 as [D1 [D2 HD]].
-spliter.
-unfold OutCirc in *.
-destruct H2 as [X HX].
-spliter.
-assert (OnCircle P D Q) by CongR.
-assert (OnCircle Q D Q) by CongR.
-assert (InCircle P C D1).
-{
- unfold InCircle.
- destruct (eq_dec_points C P).
- subst. apply le_trivial.
- assert (TwoCases:Definitions.BetS D1 P C \/ Definitions.BetS C P D2)
-  by (apply bet_cases;auto).
- destruct TwoCases.
- exists P.
- split; Cong; unfold Definitions.BetS in *;spliter; Between.
- apply l5_6 with C P C D2.
- exists P.
- split; Cong; unfold Definitions.BetS in *;spliter; auto.
- Cong.
- apply cong_transitivity with R S; Cong.
-}
-assert (OutCircle Q C D1).
-{
- unfold OutCircle.
- exists X.
- split; [unfold Definitions.BetS in *;spliter; auto|CongR].
-}
-assert (Hex: exists Z : Tpoint, OnCircle Z C D1 /\ OnCircle Z D Q) by eauto.
-destruct Hex as [Z []].
-exists Z.
-split; CongR.
+intros HCC C D F G J K P Q R S [HJ HRS] HIn HOut [HK HFG] HOP HOQ.
+subst J K; unfold OnCirc in *.
+destruct HIn as [D1 [D2 [HB [HC2 [HC1 HBP]]]]].
+destruct HOut as [X [[HBX _] HCX]].
+assert (HIn : insideCircle P C D1).
+  {
+  unfold insideCircle.
+  destruct (eq_dec_points C P) as [HCP|HCP]; [subst; apply le_trivial|].
+  destruct (bet_cases P C D1 D2) as [[HB' _]|[HB' _]];
+  [auto|assumption|assumption|..].
+  - exists P; split; [Between|Cong].
+  - apply l5_6 with C P C D2; [exists P; split; [assumption|Cong]|Cong|CongR].
+  }
+assert (HOutC : outsideCircle Q C D1) by (exists X; split; [assumption|CongR]).
+destruct (HCC C D1 D Q P Q) as [Z [HZ1 HZ2]];
+[unfold onCircle; CongR|unfold onCircle; Cong|assumption|assumption|].
+exists Z; unfold onCircle in *; split; CongR.
 Qed.
 
 End circle_continuity.
 
 Section Neutral.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Global Instance Euclid_neutral_follows_from_Tarski_neutral : euclidean_neutral.
 Proof.
-eapply (Build_euclidean_neutral Tpoint Tcircle tarski_axioms.Cong Axioms.Definitions.BetS (* InCirc OnCirc OutCirc*) tarski_axioms.PA tarski_axioms.PB tarski_axioms.PC CI).
-- intros;apply cong_transitivity with P Q;Cong.
-- intro;Cong.
-- intro;Cong.
-- intros;apply (l2_11 A B C a b c); unfold Definitions.BetS in *;intuition.
-- intros.
-  destruct (eq_dec_points A B);intuition.
-- intros.
-  decompose [ex and] H0.
-  unfold CI in *.
-  spliter.
-  congruence.
-- assert (T:=lower_dim).
-  split.
-  intro H;rewrite H in *;apply T;Between.
-  split.
-  intro H;rewrite H in *;apply T;Between.
-  split.
-  intro H;rewrite H in *;apply T;Between.
-  split.
-  unfold Definitions.BetS in *;intuition.
-  unfold Definitions.BetS in *; intuition auto with between.
-- intros; unfold Definitions.BetS;
-intro;spliter;treat_equalities;intuition.
-- intros;unfold Definitions.BetS in *;
-intros;spliter;Between.
-- intros;unfold Definitions.BetS in *;
-intros;spliter;try assumption;eBetween.
-- intros;unfold Definitions.BetS in *;
-intros;spliter .
-assert (Bet A B C \/ Bet A C B) by (apply l5_3 with D;auto).
-assert (~ (Bet A C B /\ A <> C /\ B <> C)) by intuition.
-assert (T3:=eq_dec_points A B).
-assert (T4:=eq_dec_points A C).
-assert (T5:=eq_dec_points B C).
-tauto.
-- intros;intro;treat_equalities;auto.
-- intros.
-assert (tarski_axioms.Cong C D c d)
- by (apply (five_segment A a B b C c D d);
-unfold Definitions.BetS in *;spliter;auto).
-Cong.
-- intros;unfold Definitions.BetS in *;spliter.
-  destruct (inner_pasch A B C P Q H H0) as [X [HXa HXb]].
-  exists X.
-  assert_diffs.
-  assert (~ Bet A C B) by tauto.
-  assert (B<>C) by auto.
-  assert (~ Bet A B C) by tauto.
-  assert (C<>A) by auto.
-  assert (~ Bet C A B) by tauto.
-  assert (~ Bet B C A) by Between.
-  repeat split;Between.
-
- all:intro;treat_equalities;assert_cols;
- assert (HCol:Definitions.Col A B C) by ColR;
- unfold Definitions.Col in HCol;
- tauto.
-- intros;unfold Definitions.BetS in *;spliter.
-  assert (~ Bet B Q A) by tauto.
-  assert (A<>Q) by auto.
-  assert (~ Bet B A Q) by tauto.
-  assert (B<>A) by auto.
-  assert (Q<>B) by auto.
-  assert (~ Bet Q B A) by tauto.
- assert (~ Bet A Q B) by Between.
-  assert (Bet Q C B) by Between.
-  destruct (outer_pasch Q A C B P H18 H) as [X [HXa HXb]].
-  exists X.
-   assert_diffs.
-  repeat split;Between.
-  intro;treat_equalities;assert_cols;
- assert (HCol:Definitions.Col B A Q) by ColR;
- unfold Definitions.Col in HCol;tauto.
-  intro;treat_equalities;assert_cols;
- assert (HCol:Definitions.Col B A X) by ColR;
- unfold Definitions.Col in HCol;tauto.
-  intro;treat_equalities;assert_cols;
-  assert (HCol:Definitions.Col A Q B) by ColR;
-  unfold Definitions.Col in HCol;tauto.
-  intro;treat_equalities;assert_cols;
-  assert (HCol:Definitions.Col A Q B) by ColR;
-  unfold Definitions.Col in HCol;tauto.
-- intros. destruct (segment_construction A B A B) as [X [HXa HXb]].
-  exists X; unfold Definitions.BetS;assert_diffs;auto.
-- intros.
-  unfold CI;exists (A,A,B);auto.
+eapply (Build_euclidean_neutral Tpoint Tcircle tarski_axioms.congruent
+          Axioms.Definitions.between tarski_axioms.PA tarski_axioms.PB
+          tarski_axioms.PC CI).
+- intros B C D E P Q HC1 HC2; CongR.
+- intros A B; Cong.
+- intros A B; Cong.
+- intros A B C a b c HC1 HC2 [HB1 _] [HB2 _].
+  apply (l2_11 A B C a b c); assumption.
+- intros A B HNN; destruct (eq_dec_points A B); tauto.
+- intros A B C J P [HJ HBC] [X [Y [U [[HJ' HXY] HC]]]]; subst J.
+  injection HJ'; intros; subst; assumption.
+- assert (HN : ~ collinear tarski_axioms.PA tarski_axioms.PB tarski_axioms.PC)
+    by exact lower_dim.
+  unfold nCol, neq; simpl.
+  repeat split; intro HF; apply HN;
+  first [rewrite HF; Col|destruct HF as [HF _]; Col].
+- intros A B [HB [HAB _]]; apply HAB, between_identity, HB.
+- intros A B C [HB [HAB HBC]]; split; [Between|split; auto].
+- intros A B C D [HB1 [HAB HBD]] [HB2 [HBC HCD]].
+  split; [eBetween|split; assumption].
+- intros A B C D [HB1 [HAB HBD]] [HB2 [HAC HCD]] HNB1 HNB2.
+  destruct (eq_dec_points B C) as [|HBC]; [assumption|exfalso].
+  destruct (l5_3 A B C D HB1 HB2) as [HB|HB];
+  [apply HNB1|apply HNB2]; repeat split; auto.
+- intros A B C D HAB HC HCD; treat_equalities; auto.
+- intros A B C D a b c d HC1 HC2 HC3 [HB1 [HAB _]] [HB2 _] HC4.
+  assert (HC : congruent C D c d)
+    by (apply (five_segment A a B b C c D d); auto).
+  Cong.
+- intros A B C P Q [HB1 [HAP HPC]] [HB2 [HBQ HQC]]
+         [HAC [HAB [HCB [HN1 [HN2 HN3]]]]].
+  assert (HNCol : ~ collinear A C B) by (apply between3_ncol; auto).
+  destruct (inner_pasch A B C P Q HB1 HB2) as [X [HXa HXb]].
+  exists X; split; split; try Between; split; intro; treat_equalities;
+  apply HNCol; ColR.
+- intros A B C P Q [HB1 [HAP HPC]] [HB2 [HBC HCQ]]
+         [HBQ [HBA [HQA [HN1 [HN2 HN3]]]]].
+  assert (HNCol : ~ collinear B Q A) by (apply between3_ncol; auto).
+  destruct (outer_pasch Q A C B P) as [X [HXa HXb]]; [Between|assumption|].
+  exists X; split; split; try Between; split; intro; treat_equalities;
+  apply HNCol; ColR.
+- intros A B HAB; destruct (segment_construction A B A B) as [X [HB HC]].
+  exists X; split; [assumption|split; [assumption|]].
+  intro; treat_equalities; auto.
+- intros A B HAB; exists (A, A, B); split; auto.
 Defined.
 
 End Neutral.
 
 Section RulerAndCompass.
 
-Context `{TRC:Tarski_ruler_and_compass}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TRC  : Tarski_ruler_and_compass TnEQD TL2D}.
 
 Lemma BetS_BetS : forall A B C,
- Definitions.BetS A B C <-> BetS A B C.
-Proof.
-intros.
-unfold BetS;simpl.
-intuition.
-Qed.
+ Definitions.between A B C <-> BetS A B C.
+Proof. intros A B C; split; auto. Qed.
 
 Lemma Col_Col : forall A B C,
- Definitions.Col A B C <-> Col A B C.
+ Definitions.collinear A B C <-> Col A B C.
 Proof.
-intros.
-unfold Definitions.Col, Col, BetS.
-simpl.
-unfold Definitions.BetS,eq.
-split.
-intros.
-destruct (eq_dec_points A B).
-left;auto.
-destruct (eq_dec_points A C).
-right;left;auto.
-destruct (eq_dec_points B C).
-right;right;left;auto.
-decompose [or] H.
-right;right;right;right;left;auto.
-right;right;right;right;right;Between.
-right;right;right;left;Between.
-intros.
-decompose [or] H;subst;spliter;Between.
+intros A B C; unfold Definitions.collinear, Col, BetS, eq; simpl; split.
+- intro HCol.
+  destruct (eq_dec_points A B) as [|HAB]; [left; assumption|].
+  destruct (eq_dec_points A C) as [|HAC]; [right; left; assumption|].
+  destruct (eq_dec_points B C) as [|HBC]; [do 2 right; left; assumption|].
+  destruct HCol as [HB|[HB|HB]].
+  + do 4 right; left; split; [Between|split; auto].
+  + do 5 right; split; [Between|split; auto].
+  + do 3 right; left; split; [Between|split; auto].
+- intro HE; change (Definitions.collinear A B C).
+  destruct HE as [HE|[HE|[HE|[HB|[HB|HB]]]]];
+  first [solve [subst; Col]|destruct HB as [HB _]; Col].
 Qed.
 
 Lemma nCol_not_Col : forall A B C,
@@ -420,119 +276,56 @@ Qed.
 Lemma InCirc_not_OnCirc: forall J A,
  InCirc J A -> ~ OnCirc J A.
 Proof.
-unfold InCirc, OnCirc in *.
-intros A J.
-destruct J as [[X C] D].
-intros.
-destruct H as [U [V HUV]];spliter.
-intro.
-unfold Definitions.BetS in *;spliter.
-assert (tarski_axioms.Cong X U X V) by CongR.
-assert (Midpoint X U V) by (split;Cong).
-assert (Midpoint X A V).
-apply (cong_col_mid A X V).
-assumption.
-ColR.
-CongR.
-treat_equalities;intuition.
+intros J A; destruct A as [[X C] D]; simpl.
+intros [U [V [[HB1 [HUX HXV]] [HC1 [HC2 [HB2 [HUJ HJV]]]]]]] HC3.
+assert (HM1 : midpoint X U V) by (split; [assumption|CongR]).
+assert (HM2 : midpoint X J V)
+  by (apply (cong_col_mid J X V); [assumption|ColR|CongR]).
+treat_equalities; intuition.
+Qed.
+
+Lemma InCircCenter: forall U V W, V<>W -> InCirc U (U, V, W).
+Proof.
+intros U V W HVW; simpl.
+destruct (eq_dec_points U V) as [HUV|HUV].
+- subst; destruct (symmetric_point_construction W V) as [Y HY].
+  exists W, Y; assert_diffs; repeat split; Between; Cong.
+- destruct (segment_construction_3 U V V W HUV HVW) as [X [HX HCX]].
+  destruct (symmetric_point_construction X U) as [Y HY].
+  assert_diffs; assert_bets.
+  exists X, Y; split; [repeat split; auto|].
+  split; [apply cong_transitivity with U X; Cong|].
+  split; [Cong|repeat split; auto].
 Qed.
 
 Lemma InCirc_InCirc : forall A K, euclidean_axioms.InCirc A K -> InCirc A K.
 Proof.
-intros.
-unfold euclidean_axioms.InCirc in *.
-destruct K as [[C U] V].
-unfold euclidean_axioms.InCirc in *.
-destruct H as [X [Y [C0 [V [W [HW1 HW2]]]]]].
-destruct HW2.
-- unfold eq in *;subst.
-unfold euclidean_axioms.CI in *;simpl in *.
-unfold CI in *.
-spliter.
-inversion H;subst.
-destruct (eq_dec_points C0 V).
-subst.
-destruct (symmetric_point_construction W V) as [X0 HX].
-exists X0.
-exists W.
-assert_bets.
-assert_diffs.
-split.
-unfold Definitions.BetS;Between.
-split;Cong.
-split;Cong.
-unfold Definitions.BetS;Between.
-destruct (segment_construction_3 C0 V V W H1 H0) as [X0 [HX0 HX1]].
-destruct (symmetric_point_construction X0 C0) as [Y0 HY0].
-exists X0.
-exists Y0.
-assert_bets.
-assert_diffs.
-unfold Definitions.BetS;split;auto.
-split.
-apply cong_transitivity with C0 X0; Cong.
-split.
-auto.
-split;auto.
-- spliter.
-unfold euclidean_axioms.CI in *;simpl in *;unfold CI in *;spliter.
-inversion H2;subst.
-assert (C0 <> A).
- {
-  intro;treat_equalities.
-  unfold Definitions.BetS in *;intuition.
- }
-
-destruct (segment_construction_3 C0 A V W H4 H3) as [X0 [HX0 HX1]].
-assert (A <> X0).
- {
-  intro.
-  subst.
-  assert (HCong: tarski_axioms.Cong C0 Y C0 X) by CongR.
-  unfold Definitions.BetS in *;spliter.
-  assert (eq:= between_cong C0 X Y H HCong).
-  contradiction.
- }
-
-destruct (symmetric_point_construction X0 C0) as [Y0 HY0].
-assert (A <> Y0).
- {
-  intro.
-  subst.
-  unfold Definitions.BetS in *;spliter.
-  assert (HCong: tarski_axioms.Cong C0 Y C0 X) by CongR.
-  assert (eq:= between_cong C0 X Y H HCong).
-  contradiction.
- }
-destruct HX0 as [HA [ HB [HC | HC]]].
-exists X0.
-exists Y0.
-assert_diffs.
-split;unfold Definitions.BetS;Between.
-split.
-apply cong_transitivity with C0 X0; Cong.
-split.
-Cong.
-split;auto.
-assert_bets; eBetween.
-
-assert (Lt C0 Y C0 X)
- by (unfold Definitions.BetS in *;spliter;apply (bet__lt1213);auto).
-assert (Le C0 X0 C0 A)
- by (apply (bet__le1213);auto).
-assert (HCong: tarski_axioms.Cong C0 X0 C0 X) by CongR.
-assert (Lt C0 X C0 A)
- by (apply (cong2_lt__lt C0 X0 C0 A);finish).
-assert (Lt C0 Y C0 A)
- by (apply (le3456_lt__lt) with C0 X;auto using lt__le).
-assert (Hc : tarski_axioms.Cong C0 Y C0 A) by Cong.
-apply cong__nlt in Hc.
-intuition.
+intros A K [X [Y [C0 [V [W [[HK HVW] HW]]]]]]; subst K; simpl in *.
+destruct HW as [HE|[[HB [HC0Y HYX]] [HC1 HC2]]].
+- unfold eq in HE; subst A; apply InCircCenter; assumption.
+- assert (HC0A : C0 <> A) by (intro; treat_equalities; auto).
+  destruct (segment_construction_3 C0 A V W HC0A HVW) as [X0 [HX0 HX1]].
+  destruct (symmetric_point_construction X0 C0) as [Y0 HY0].
+  assert (HLt : lessThan C0 A C0 X0)
+    by (apply (cong2_lt__lt C0 Y C0 X); [apply bet__lt1213; auto|Cong|CongR]).
+  assert (HB' : betweenNonStrict C0 A X0).
+    {
+    destruct HX0 as [_ [_ [HB'|HB']]]; [assumption|exfalso].
+    apply (lt__nle C0 A C0 X0 HLt), bet__le1213; assumption.
+    }
+  assert (HAX0 : A <> X0)
+    by (intro; subst; destruct HLt as [_ HF]; apply HF; Cong).
+  assert (HC0X0 : C0 <> X0) by (intro; treat_equalities; auto).
+  exists X0, Y0; split; [split; [Between|split; assert_diffs; auto]|].
+  split; [CongR|split; [Cong|]].
+  split; [eBetween|split; [auto|intro; subst Y0]].
+  apply HC0A, (between_equality C0 A X0); [assumption|destruct HY0; Between].
 Qed.
 
-Lemma OnCirc_OnCirc : forall A P Q R, Q<>R -> OnCirc A (P,Q,R) -> euclidean_axioms.OnCirc A (P,Q,R).
+Lemma OnCirc_OnCirc : forall A P Q R,
+  Q <> R -> OnCirc A (P,Q,R) -> euclidean_axioms.OnCirc A (P,Q,R).
 Proof.
-intros.
+intros A P Q R H H0.
 unfold OnCirc in *.
 unfold euclidean_axioms.OnCirc.
 exists Q.
@@ -542,180 +335,72 @@ unfold euclidean_axioms.CI;simpl;unfold CI.
 auto.
 Qed.
 
+Lemma CI_OnCirc_OnCirc : forall A K C P Q,
+  CI K C P Q -> OnCirc A K -> euclidean_axioms.OnCirc A K.
+Proof.
+intros A K C P Q [HK HPQ] HA; subst K; apply OnCirc_OnCirc; assumption.
+Qed.
+
 Lemma eOnCirc_OnCirc : forall A K, euclidean_axioms.OnCirc A K -> OnCirc A K.
 Proof.
-intros.
-unfold OnCirc.
-destruct K.
-destruct p.
-unfold euclidean_axioms.OnCirc in *.
-destruct H as [X [Y [U HXY]]].
-spliter.
-unfold euclidean_axioms.CI in *;simpl in *;unfold CI in *.
-spliter.
-inversion H;subst; auto.
+intros A K [X [Y [U [[HK HXY] HC]]]]; subst K; exact HC.
 Qed.
 
-Lemma eOutCirc_OutCirc : forall A K, euclidean_axioms.OutCirc A K -> OutCirc A K.
+Lemma eOutCirc_OutCirc : forall A K,
+  euclidean_axioms.OutCirc A K -> OutCirc A K.
 Proof.
-intros.
-destruct K.
-destruct p.
-unfold euclidean_axioms.OutCirc in *.
-destruct H as [X [Y [U [V HV]]]].
-spliter.
-unfold euclidean_axioms.CI in *;simpl in *;unfold CI in *.
-spliter.
-inversion H;subst.
-exists X;auto.
+intros A K [X [U [V [W [[HK HVW] [HB HC]]]]]]; subst K.
+exists X; split; assumption.
 Qed.
 
-Lemma InCircCenter: forall U V W, V<>W -> InCirc U (U, V, W).
-Proof.
-intros.
-
-unfold InCirc.
-destruct (eq_dec_points U V).
-subst.
-exists W.
-destruct (symmetric_point_construction W V) as [Y HY].
-exists Y.
-assert_diffs.
-unfold Definitions.BetS.
-repeat split;Between;Cong.
-destruct (segment_construction_3 U V V W H0 H) as [X HX].
-destruct (symmetric_point_construction X U) as [Y HY].
-spliter.
-assert_diffs.
-assert_bets.
-exists X. exists Y.
-split.
-unfold Definitions.BetS;auto.
-split.
-apply cong_transitivity with U X; Cong.
-split.
-Cong.
-unfold Definitions.BetS;auto.
-Qed.
-
-Global Instance Euclid_neutral_ruler_compass_follows_from_Tarski_ruler_and_compass :
+Global Instance
+  Euclid_neutral_ruler_compass_follows_from_Tarski_ruler_and_compass :
   euclidean_neutral_ruler_compass Euclid_neutral_follows_from_Tarski_neutral.
 Proof.
 assert (cc : circle_circle).
-cut (circle_circle_axiom).
-apply equivalent_variants_of_circle_circle; simpl; tauto.
-unfold circle_circle_axiom.
-exact circle_circle_continuity.
+  {
+  cut (circle_circle_axiom);
+  [apply equivalent_variants_of_circle_circle; simpl; tauto|
+   unfold circle_circle_axiom; exact circle_circle_continuity].
+  }
 split.
-- intros.
-  apply InCirc_InCirc in H0.
-  destruct (circle_line cc A B C K P Q H H0 H1) as [X [Y HXY]].
-  spliter.
-  destruct (bet_dec A B Y).
-  exists X.
-  exists Y.
-  split.
-  apply (Col_Col A B X); auto.
-  split.
-  unfold BetS;simpl.
-  unfold Definitions.BetS.
-  split.
+- intros A B C K P Q HK HIn HAB.
+  apply InCirc_InCirc in HIn.
+  destruct (circle_line cc A B C K P Q HK HIn HAB)
+    as [X [Y [HX [HY [HOX [HOY HXY]]]]]].
+  assert (HOX' := CI_OnCirc_OnCirc X K C P Q HK HOX).
+  assert (HOY' := CI_OnCirc_OnCirc Y K C P Q HK HOY).
+  destruct HXY as [HBXY [HXB HBY]].
+  destruct (bet_dec A B Y) as [HABY|HNABY].
+  + exists X, Y; split; [apply Col_Col; assumption|].
+    split; [split; [assumption|split; assumption]|].
+    split; [assumption|split; [assumption|split; [assumption|auto]]].
+  + exists Y, X; split; [apply Col_Col; assumption|].
+    split.
+    * split; [|split; auto].
+      destruct HX as [HX|[HX|HX]]; [assumption|exfalso; apply HNABY..].
+      -- apply outer_transitivity_between2 with X; Between.
+      -- apply (between_exchange3 X); Between.
+    * split; [assumption|split; [assumption|split; [Between|auto]]].
+- intros C D F G J K P Q R S HJ HIn HOut HK HOP HOQ.
+  apply InCirc_InCirc in HIn; apply eOutCirc_OutCirc in HOut.
+  apply eOnCirc_OnCirc in HOP; apply eOnCirc_OnCirc in HOQ.
+  destruct (circle_circle' cc C D F G J K P Q R S HJ HIn HOut HK HOP HOQ)
+    as [X [HXJ HXK]].
+  exists X; split;
+  [apply (CI_OnCirc_OnCirc X J C R S)|apply (CI_OnCirc_OnCirc X K D F G)];
   assumption.
-  split.
-  assumption.
-  unfold Definitions.BetS in *;spliter;auto.
-
-
-  split.
-  destruct K as [p q].
-  destruct p.
-  apply OnCirc_OnCirc.
-  {
-   unfold euclidean_axioms.CI in *;simpl in *;unfold CI in *.
-   spliter.
-   inversion H;subst;auto.
-  }
-  assumption.
-  split.
-  destruct K as [p q].
-  destruct p.
-  apply OnCirc_OnCirc.
-  {
-  unfold euclidean_axioms.CI in *;simpl in *;unfold CI in *.
-   spliter.
-   inversion H;subst;auto.
-  }
-  assumption.
-
-  unfold BetS;simpl;auto.
-
- exists Y.
- exists X.
- split.
- apply (Col_Col A B Y); auto.
- split.
- unfold Definitions.BetS in *;spliter;assert_diffs.
- unfold Definitions.Col in H2.
- destruct H2.
- unfold BetS;simpl;unfold Definitions.BetS.
- split;auto.
- destruct H2.
- exfalso;apply H7.
- apply outer_transitivity_between2 with X; Between.
- exfalso;apply H7.
- apply (between_exchange3 X); auto.
- split.
-  destruct K as [p q].
-  destruct p.
-  apply OnCirc_OnCirc.
-  {
-   unfold euclidean_axioms.CI in *;simpl in *;unfold CI in *.
-   spliter.
-   inversion H;subst;auto.
-  }
-  assumption.
-  split.
-    destruct K as [p q].
-  destruct p.
-  apply OnCirc_OnCirc.
-  {
-   unfold euclidean_axioms.CI in *;simpl in *;unfold CI in *.
-   spliter.
-   inversion H;subst;auto.
-  }
-  assumption.
-  unfold BetS;simpl;unfold Definitions.BetS in *;spliter;Between.
-
-- simpl.
-  intros.
-  apply InCirc_InCirc in H0.
-  apply eOnCirc_OnCirc in H3.
-  apply eOnCirc_OnCirc in H4.
-  apply eOutCirc_OutCirc in H1.
-  destruct (circle_circle' cc C D F G J K P Q R S H) as [X HX];auto.
-  spliter.
-  exists X.
-  split.
-  destruct J.
-  destruct p.
-  unfold CI in *.
-  spliter.
-  inversion H;subst.
-  apply OnCirc_OnCirc;auto.
-  destruct K.
-  destruct p.
-  unfold CI in *.
-  spliter.
-  inversion H2;subst.
-  apply OnCirc_OnCirc;auto.
 Defined.
 
 End RulerAndCompass.
 
 Section Euclidean.
 
-Context `{TRC:Tarski_ruler_and_compass}.
-Context `{TE:@Tarski_euclidean Tn TnEQD}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TRC  : Tarski_ruler_and_compass TnEQD TL2D}.
+Context {TE   : Tarski_euclidean TnEQD TL2D}.
 
 Lemma Euclid5 :
    forall a p q r s t,
@@ -723,38 +408,28 @@ Lemma Euclid5 :
     Cong p t q t -> Cong t r t s -> nCol p q s ->
     exists X, BetS p a X /\ BetS s q X.
 Proof.
-intros.
-assert (T:tarski_s_parallel_postulate ->
-        euclid_5).
-{
- assert (T:=equivalent_postulates_without_decidability_of_intersection_of_lines_bis).
- unfold all_equiv.all_equiv in *.
- apply T;simpl;auto 10.
-}
-assert (T2:euclid_5).
-apply T.
-unfold tarski_s_parallel_postulate.
-apply euclid.
-unfold euclid_5 in *.
-assert (T3:exists I : Tpoint, Definitions.BetS s q I /\ Definitions.BetS p a I).
-apply (T2 p q r s t a);
-auto using BetS_BetS.
-unfold BetS in *;simpl in *;
-unfold Definitions.BetS in *;spliter;Between.
-intro HnCol.
-apply Col_Col in HnCol.
-apply nCol_not_Col in H4;intuition.
-Cong.
-destruct T3 as [X HX].
-exists X;spliter;auto.
+intros a p q r s t HB1 HB2 HB3 HC1 HC2 HNC.
+assert (HE5 : euclid_5).
+  {
+  assert (HPP :=
+    equivalent_postulates_without_decidability_of_intersection_of_lines_bis).
+  unfold all_equiv.all_equiv in HPP.
+  apply (HPP tarski_s_parallel_postulate); simpl; auto 10.
+  unfold tarski_s_parallel_postulate; apply euclid.
+  }
+destruct (HE5 p q r s t a) as [X [HX1 HX2]].
+- exact HB2.
+- exact HB1.
+- destruct HB3 as [HB3 [HRA HAQ]]; split; [Between|split; auto].
+- intro HCol; apply Col_Col in HCol; apply nCol_not_Col in HNC; auto.
+- exact HC1.
+- simpl in HC2; Cong.
+- exists X; split; assumption.
 Qed.
 
 Global Instance Euclid_follows_from_Tarski_euclidean :
- euclidean_euclidean Euclid_neutral_ruler_compass_follows_from_Tarski_ruler_and_compass.
-Proof.
-intros.
-split.
-apply Euclid5.
-Qed.
+  euclidean_euclidean
+    Euclid_neutral_ruler_compass_follows_from_Tarski_ruler_and_compass.
+Proof. split; apply Euclid5. Qed.
 
 End Euclidean.

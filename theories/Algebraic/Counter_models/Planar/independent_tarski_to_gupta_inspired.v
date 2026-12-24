@@ -7,14 +7,14 @@ Section Neutral_2D.
 
 Variable Tpoint : Type.
 
-Context `{IT : independent_Tarski_neutral_dimensionless(Tpoint)}.
+Context {IT : independent_Tarski_neutral Tpoint}.
 Context {ED : Eq_decidability(IT)}.
 Context {IT2D : independent_Tarski_2D(IT)}.
 
-Global Instance IT_to_GI : Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality.
+Global Instance IT_to_GI : Gupta_neutral_dec.
 Proof.
-exact (Build_Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality
-         Tpoint Bet Cong
+exact (Build_Gupta_neutral_dec
+         Tpoint betweenNonStrict congruent
          point_equality_decidability
          cong_pseudo_reflexivity cong_inner_transitivity cong_identity
          segment_construction five_segment
@@ -22,7 +22,7 @@ exact (Build_Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidab
          PA PB PC lower_dim).
 Defined.
 
-Global Instance IT2D_to_GI2D : Gupta_inspired_variant_of_Tarski_2D IT_to_GI.
+Global Instance IT2D_to_GI2D : Gupta_2D IT_to_GI.
 Proof.
 split; intros A B C P Q HPQ HAB HAC HBC HC1 HC2 HC3.
 apply (upper_dim A B C P Q); auto.
@@ -34,13 +34,13 @@ Section Euclidean.
 
 Variable Tpoint : Type.
 
-Context `{IT : independent_Tarski_neutral_dimensionless(Tpoint)}.
+Context {IT : independent_Tarski_neutral Tpoint}.
 Context {ED : Eq_decidability(IT)}.
 Context {IT2D : independent_Tarski_2D(IT)}.
 Context {ITE : independent_Tarski_euclidean(IT)}.
 
 Global Instance IT_euclidean_to_GI_euclidean :
-  Gupta_inspired_variant_of_Tarski_euclidean (@IT_to_GI Tpoint IT ED IT2D).
+  Gupta_euclidean (@IT_to_GI Tpoint IT ED IT2D).
 Proof.
 assert (HP : @tarski_s_parallel_postulate
                 (@GI_to_T (@IT_to_GI Tpoint IT ED IT2D))).

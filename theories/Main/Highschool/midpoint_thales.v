@@ -1,92 +1,55 @@
-(* Exercise done by David Braun under the supervision of Nicolas Magaud, cleaned up by Julien Narboux. *)
+(* Exercise done by David Braun under the supervision of Nicolas Magaud,
+   cleaned up by Julien Narboux. *)
 
 Require Export GeoCoq.Main.Annexes.midpoint_theorems.
+
 Section T_42.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
+
+(** If D is the symmetric point of C with respect to the midpoint O of A B,
+    then A C B D is a parallelogram whose diagonals are congruent if and only
+    if it is a rectangle. *)
 
 Lemma midpoint_thales : forall O A B C : Tpoint,
-   ~ Col A B C ->
-   Midpoint O A B ->
-   Cong O A O C ->
-   Per A C B.
+  ~ collinear A B C -> midpoint O A B -> congruent O A O C ->
+  rightAngle A C B.
 Proof.
-intros.
-Name X the midpoint of C and A.
-assert (Par_strict O X B C).
-  {
-  cut (Par_strict C B X O); [Par|].
-  apply (triangle_mid_par_strict_cong_simp C B A O X); finish.
-  }
-assert(Per O X A)
- by (exists C;split;finish).
-assert_diffs.
-assert_cols.
-assert(Hid2 : Perp O X C A).
-  {
-  cut (Perp A C O X); [Perp|].
-  apply (col_per_perp O X A C); finish.
-  }
-assert (Perp B C C A).
- apply (cop_par_perp__perp O X B C C A); finish.
-apply perp_per_1;Perp.
+intros O A B C HNCol HO HCong.
+destruct (symmetric_point_construction C O) as [D HD].
+assert (HAB : A <> B) by (intro; subst; Col).
+assert (HAC : A <> C) by (intro; subst; Col).
+assert (HBC : B <> C) by (intro; subst; Col).
+apply (rect_per2 A C B D), plg_cong_rectangle; [|..|assumption|auto].
+- apply mid_plg with O; [left|..]; assumption.
+- destruct HO as [HBet1 HCong1]; destruct HD as [HBet2 HCong2].
+  apply l2_11 with O O; [assumption|assumption|Cong|CongR].
 Qed.
 
-(* TODO cleanup *)
-
-Lemma midpoint_thales_reci :
-  forall a b c o: Tpoint,
-   Per a c b ->
-   Midpoint o a b ->
-   Cong o a o b /\ Cong o b o c.
+Lemma midpoint_thales_reci : forall A B C O,
+  rightAngle A C B -> midpoint O A B ->
+  congruent O A O B /\ congruent O B O C.
 Proof.
-intros.
-
-induction (col_dec a b c).
-
-induction (l8_9 a c b H);
-treat_equalities;assert_congs_perm;try split;finish.
-assert_diffs.
-(* Demonstration Cong o a o b *)
-assert_congs_perm.
-split.
-Cong.
-(* Demonstration Cong o b o c *)
-assert(Hmid := midpoint_existence a c).
-(* Soit x Le milieu de a c *)
-destruct Hmid.
-(* Demonstration o x parallele à b c *)
-assert(Hpar : Par c b x o).
-apply (triangle_mid_par c b a o x);finish.
-(* On doit effectuer Le changement d'angle perpendiculaire en appliquant par_perp_perp*)
-(* Demonstration du sous but Perp pour appliquer par_perp_perp *)
-assert(Hper : Perp c b c a)
- by (apply perp_left_comm;apply per_perp;Perp).
-(* Demonstratin du sous but Cop pour appliquer par_perp_perp *)
-assert(Hcop : Coplanar x o c a) by Cop.
-(* Application de par_perp_perp *)
-assert(HH := cop_par_perp__perp c b x o c a Hpar Hper).
-assert(Hper2 : Perp c x o x).
-  apply (perp_col c a o x x).
-  assert_diffs.
-  finish.
-  Perp.
-  Col.
-(*Transformation de Perp c x o x en Per *)
-assert_diffs.
-assert (Per o x c)
- by (apply perp_per_2;Perp).
-
-(* Depliage de Per pour obtenir Cong o b o c *)
-unfold Per in H8.
-destruct H8.
-spliter.
-apply l7_2 in H8.
-assert(HmidU := l7_9 a x0 x c H2 H8).
-subst.
-unfold Midpoint in H2.
-spliter.
-eCong.
+intros A B C O HPer HO.
+split; [destruct HO; Cong|].
+destruct (col_dec A B C) as [HCol|HNCol].
+- destruct (l8_9 A C B HPer) as [|];
+  [Col|subst; destruct HO; Cong|subst; treat_equalities; Cong].
+- destruct (symmetric_point_construction C O) as [D HD].
+  assert (HAB : A <> B) by (intro; subst; Col).
+  assert (HRect : rectangle A C B D).
+    {
+    apply plg_per_rect;
+    [split; [apply mid_plg with O; [left|..]; assumption|Col]|].
+    right; left; Perp.
+    }
+  apply rectangle_plg_cong in HRect; [destruct HRect as [_ HCong]|..].
+  assert (HCong' : congruent B O C O)
+    by (apply (cong_cong_half_1 B O A C O D); [Midpoint|assumption|Cong]).
+  Cong.
 Qed.
 
 End T_42.

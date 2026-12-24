@@ -1,2740 +1,837 @@
-Require Export GeoCoq.Main.Tarski_dev.Ch07_midpoint.
-(*
-We choose to use ColR as it is faster than CoincR.
-*)
-(*
-Require Export GeoCoq.Tactics.Coinc.CoincR_for_col.
-*)
-Require Export GeoCoq.Coinc.ColR.
+Require Export GeoCoq.Main.Annexes.midpoint.
 
-Ltac not_exist_hyp_perm_ncol A B C := not_exist_hyp (~ Col A B C); not_exist_hyp (~ Col A C B);
-                                 not_exist_hyp (~ Col B A C); not_exist_hyp (~ Col B C A);
-                                 not_exist_hyp (~ Col C A B); not_exist_hyp (~ Col C B A).
+Section T8.
 
-Ltac assert_diffs_by_cases :=
- repeat match goal with
- | A: Tpoint, B: Tpoint |- _ => not_exist_hyp_comm A B;induction (eq_dec_points A B);[treat_equalities;solve [finish|trivial] |idtac]
-end.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
-Ltac assert_cols :=
-repeat
- match goal with
-      | H:Bet ?X1 ?X2 ?X3 |- _ =>
-     not_exist_hyp_perm_col X1 X2 X3;assert (Col X1 X2 X3) by (apply bet_col;apply H)
-
-      | H:Midpoint ?X1 ?X2 ?X3 |- _ =>
-     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in assert (N := midpoint_col X2 X1 X3 H)
-
-      | H:Out ?X1 ?X2 ?X3 |- _ =>
-     not_exist_hyp_perm_col X1 X2 X3;let N := fresh in assert (N := out_col X1 X2 X3 H)
- end.
-
-Ltac assert_bets :=
-repeat
- match goal with
-      | H:Midpoint ?B ?A ?C |- _ => let T := fresh in not_exist_hyp (Bet A B C); assert (T := midpoint_bet A B C H)
- end.
-
-Ltac clean_reap_hyps_new_ch08 :=
-  match goal with
-  | H: Midpoint ?A ?B ?C, H2 : Midpoint ?A ?C ?B |- _ => clear H2
-  end.
-
-Ltac clean_reap_hyps_step_ch08 :=
-  first [clean_reap_hyps_step_ch03 | clean_reap_hyps_new_ch08].
-
-Ltac clean_reap_hyps := clean_duplicated_hyps; repeat clean_reap_hyps_step_ch08.
-
-Ltac assert_diffs_new_ch08 :=
-  match goal with
-  | H : Midpoint ?I ?A ?B, H2 : ?A <> ?B |- _ => let T := fresh in (not_exist_hyp2 I B I A);
-                                                 assert (T := midpoint_distinct_1 I A B H2 H);
-                                                 decompose [and] T; clear T
-  | H : Midpoint ?I ?A ?B, H2 : ?B <> ?A |- _ => let T := fresh in (not_exist_hyp2 I B I A);
-                                                 assert (T := midpoint_distinct_1 I A B (swap_diff B A H2) H);
-                                                 decompose [and] T;clear T
-  | H : Midpoint ?I ?A ?B, H2 : ?I <> ?A |- _ => let T := fresh in (not_exist_hyp2 I B A B);
-                                                 assert (T := midpoint_distinct_2 I A B H2 H);
-                                                 decompose [and] T; clear T
-  | H : Midpoint ?I ?A ?B, H2 : ?A <> ?I |- _ => let T := fresh in (not_exist_hyp2 I B A B);
-                                                 assert (T := midpoint_distinct_2 I A B (swap_diff A I H2) H);
-                                                 decompose [and] T; clear T
-  | H : Midpoint ?I ?A ?B, H2 : ?I <> ?B |- _ => let T := fresh in (not_exist_hyp2 I A A B);
-                                                 assert (T:= midpoint_distinct_3 I A B H2 H);
-                                                 decompose [and] T; clear T
-  | H : Midpoint ?I ?A ?B, H2 : ?B <> ?I |- _ => let T := fresh in (not_exist_hyp2 I A A B);
-                                                 assert (T:= midpoint_distinct_3 I A B (swap_diff B I H2) H);
-                                                 decompose [and] T; clear T
- end.
-
-Ltac assert_diffs_step_ch08 := first [ assert_diffs_step_ch07 | assert_diffs_new_ch08 ].
-
-Ltac assert_diffs :=
-  try (assert_diffs_step_ch08; clean_reap_hyps;
-       repeat (assert_diffs_step_ch08; clean_new_diffs)).
-
-Ltac clean_trivial_hyps :=
-  repeat
-  match goal with
-   | H:(Cong ?X1 ?X1 ?X2 ?X2) |- _ => clear H
-   | H:(Cong ?X1 ?X2 ?X2 ?X1) |- _ => clear H
-   | H:(Cong ?X1 ?X2 ?X1 ?X2) |- _ => clear H
-   | H:(Bet ?X1 ?X1 ?X2) |- _ => clear H
-   | H:(Bet ?X2 ?X1 ?X1) |- _ => clear H
-   | H:(Col ?X1 ?X1 ?X2) |- _ => clear H
-   | H:(Col ?X2 ?X1 ?X1) |- _ => clear H
-   | H:(Col ?X1 ?X2 ?X1) |- _ => clear H
-   | H:(Midpoint ?X1 ?X1 ?X1) |- _ => clear H
-end.
-
-Ltac clean := clean_trivial_hyps;clean_reap_hyps.
-
-Ltac smart_subst X := subst X;clean.
-
-Ltac treat_equalities_aux :=
-  repeat
-  match goal with
-   | H:(?X1 = ?X2) |- _ => smart_subst X2
-end.
-
-Ltac treat_equalities :=
-treat_equalities_aux;
-repeat
-  match goal with
-   | H : Cong ?X3 ?X3 ?X1 ?X2 |- _ =>
-      apply cong_symmetry in H; apply cong_identity in H; smart_subst X2
-   | H : Cong ?X1 ?X2 ?X3 ?X3 |- _ =>
-      apply cong_identity in H;smart_subst X2
-   | H : Bet ?X1 ?X2 ?X1 |- _ =>
-      apply between_identity in H;smart_subst X2
-   | H : Le ?X1 ?X2 ?X3 ?X3 |- _ =>
-      apply le_zero in H;smart_subst X2
-   | H : Midpoint ?X ?Y ?Y |- _ => apply l7_3 in H; smart_subst Y
-   | H : Midpoint ?A ?B ?A |- _ => apply is_midpoint_id_2 in H; smart_subst A
-   | H : Midpoint ?A ?A ?B |- _ => apply is_midpoint_id in H; smart_subst A
-   | H : Bet ?A ?B ?C, H2 : Bet ?B ?A ?C |- _ =>
-     let T := fresh in assert (T : A=B) by (apply (between_equality A B C); Between);
-                       smart_subst A
-   | H : Bet ?A ?B ?C, H2 : Bet ?A ?C ?B |- _ =>
-     let T := fresh in assert (T : B=C) by (apply (between_equality_2 A B C); Between);
-                       smart_subst B
-   | H : Bet ?A ?B ?C, H2 : Bet ?C ?A ?B |- _ =>
-     let T := fresh in assert (T : A=B) by (apply (between_equality A B C); Between);
-                       smart_subst A
-   | H : Bet ?A ?B ?C, H2 : Bet ?B ?C ?A |- _ =>
-     let T := fresh in assert (T : B=C) by (apply (between_equality_2 A B C); Between);
-                       smart_subst A
-   | H : Midpoint ?P ?A ?P1, H2 : Midpoint ?P ?A ?P2 |- _ =>
-     let T := fresh in assert (T := symmetric_point_uniqueness A P P1 P2 H H2); smart_subst P1
-   | H : Midpoint ?A ?P ?X, H2 : Midpoint ?A ?Q ?X |- _ =>
-     let T := fresh in assert (T := l7_9 P Q A X H H2); smart_subst P
-   | H : Midpoint ?A ?P ?X, H2 : Midpoint ?A ?X ?Q |- _ =>
-     let T := fresh in assert (T := l7_9_bis P Q A X H H2); smart_subst P
-   | H : Midpoint ?A ?P ?P', H2 : Midpoint ?B ?P ?P' |- _ =>
-     let T := fresh in assert (T := l7_17 P P' A B H H2); smart_subst A
-   | H : Midpoint ?A ?P ?P', H2 : Midpoint ?B ?P' ?P |- _ =>
-     let T := fresh in assert (T := l7_17_bis P P' A B H H2); smart_subst A
-end.
-
-Ltac CongR :=
- let tpoint := constr:(Tpoint) in
- let cong := constr:(Cong) in
-   treat_equalities; unfold Midpoint in *; spliter; Cong; Cong_refl tpoint cong.
-
-Ltac ColR :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
-   treat_equalities; assert_cols; Col; assert_diffs; Col_refl tpoint col.
-
-Ltac show_distinct X Y := assert (X<>Y);[intro;treat_equalities|idtac].
-
-Ltac show_distinct'' X Y :=
- assert (X<>Y);
- [intro;treat_equalities; solve [finish]|idtac].
-
-Ltac assert_all_diffs_by_contradiction :=
-assert_diffs;repeat match goal with
- | A: Tpoint, B: Tpoint |- _ => not_exist_hyp_comm A B;show_distinct'' A B
-end.
-
-Ltac search_contradiction :=
- match goal with
-  | H: ~ ?P |- _ => exfalso;apply H;finish;ColR
- end.
-
-Ltac show_distinct' X Y :=
- assert (X<>Y);
- [intro;treat_equalities; solve [search_contradiction]|idtac].
-
-Ltac assert_all_diffs_by_contradiction' :=
-repeat match goal with
- | A: Tpoint, B: Tpoint |- _ => not_exist_hyp_comm A B;show_distinct' A B
-end.
-(*
-Ltac update_cols :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
-   update_cols_gen tpoint col.
-
-Ltac deduce_cols :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
-   treat_equalities; deduce_cols_hide_gen tpoint col.
-
-Ltac cols :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
-   cols_gen tpoint col.
-
-Ltac tag_hyps :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
-   tag_hyps_gen tpoint col.
-
-Ltac untag_hyps :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
-   untag_hyps_gen tpoint col.
-
-Ltac clear_cols :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
-   clear_cols_gen tpoint col.
-
-Ltac smart_subst' := update_cols;clean.
-
-Ltac treat_equalities_aux' :=
-  match goal with
-   | H:(?X1 = ?X2) |- _ => smart_subst'
-end.
-
-Ltac treat_equalities' :=
-try treat_equalities_aux';
-repeat
-  match goal with
-   | H:(Cong ?X3 ?X3 ?X1 ?X2) |- _ =>
-      apply cong_symmetry in H; apply cong_identity in H; smart_subst'
-   | H:(Cong ?X1 ?X2 ?X3 ?X3) |- _ =>
-      apply cong_identity in H; smart_subst'
-   | H:(Bet ?X1 ?X2 ?X1) |- _ =>
-      apply  between_identity in H; smart_subst'
-   | H:(Midpoint ?X ?Y ?Y) |- _ => apply l7_3 in H; smart_subst'
-   | H : Bet ?A ?B ?C, H2 : Bet ?B ?A ?C |- _ =>
-     let T := fresh in not_exist_hyp (A=B); assert (T : between_equality A B C H H2); smart_subst'
-   | H : Midpoint ?P ?A ?P1, H2 : Midpoint ?P ?A ?P2 |- _ =>
-     let T := fresh in not_exist_hyp (P1=P2); assert (T : symmetric_point_uniqueness A P P1 P2 H H2); smart_subst'
-   | H : Midpoint ?A ?P ?X, H2 : Midpoint ?A ?Q ?X |- _ =>
-     let T := fresh in not_exist_hyp (P=Q); assert (T : l7_9 P Q A X H H2); smart_subst'
-   | H : Midpoint ?M ?A ?A |- _ =>
-     let T := fresh in not_exist_hyp (M=A); assert (T : l7_3 M A H); smart_subst'
-   | H : Midpoint ?A ?P ?P', H2 : Midpoint ?B ?P ?P' |- _ =>
-     let T := fresh in not_exist_hyp (A=B); assert (T := l7_17 P P' A B H H2); smart_subst'
-   | H : Midpoint ?A ?B ?A |- _ =>
-     let T := fresh in not_exist_hyp (A=B); assert (T := is_midpoint_id_2 A B H); smart_subst'
-   | H : Midpoint ?A ?A ?B |- _ =>
-     let T := fresh in not_exist_hyp (A=B); assert (T := is_midpoint_id A B H); smart_subst'
-end.
-
-Ltac search_contradiction' :=
- match goal with
-  | H: ?A <> ?A |- _ => exfalso;apply H;reflexivity
-  | H: ~ Col ?A ?B ?C |- _ => exfalso;apply H;cols
- end.
-
-Ltac show_distinct'' X Y :=
- assert (X<>Y);
- [intro; treat_equalities'; (solve [search_contradiction'])|idtac].
-
-Ltac show_not_col X Y Z :=
- assert (~ Col X Y Z);
- [intro; update_cols; (solve [search_contradiction'])|idtac].
-
-Ltac assert_all_diffs_by_contradiction_aux :=
-repeat match goal with
- | A: Tpoint, B: Tpoint |- _ => untag_hyps; not_exist_hyp_comm A B; tag_hyps; show_distinct'' A B
-end.
-
-Ltac assert_all_not_cols_by_contradiction_aux :=
-repeat match goal with
- | A: Tpoint, B: Tpoint, C: Tpoint |- _ => untag_hyps; not_exist_hyp_perm_ncol A B C; tag_hyps; show_not_col A B C
-end.
-
-Ltac assert_all_diffs_by_contradiction' :=
-  deduce_cols; assert_all_diffs_by_contradiction_aux; untag_hyps; clear_cols.
-
-Ltac assert_all_not_cols_by_contradiction :=
-  deduce_cols; assert_all_not_cols_by_contradiction_aux; untag_hyps; clear_cols.
-
-Ltac assert_ndc_by_contradiction :=
-  assert_all_diffs_by_contradiction'; assert_all_not_cols_by_contradiction.
-*)
-Section T8_1.
-
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
-
-Lemma per_dec : forall A B C, Per A B C \/ ~ Per A B C.
+Lemma l8_2 : forall A B C,
+  rightAngle A B C -> rightAngle C B A.
 Proof.
-    intros.
-    unfold Per.
-    elim (symmetric_point_construction C B);intros C' HC'.
-    elim (cong_dec A C A C');intro.
-      left.
-      exists C'.
-      intuition.
-    right.
-    intro.
-    decompose [ex and] H0;clear H0.
-    assert (C'=x) by (apply symmetric_point_uniqueness with C B;assumption).
-    subst.
-    intuition.
-Qed.
-
-Lemma l8_2 : forall A B C, Per A B C -> Per C B A.
-Proof.
-    unfold Per.
-    intros.
-    ex_and H C'.
-    assert (exists A', Midpoint B A A').
-      apply symmetric_point_construction.
-    ex_and H1 A'.
-    exists A'.
-    split.
-      assumption.
-    eapply cong_transitivity.
-      apply cong_commutativity.
-      apply H0.
-    eapply l7_13.
-      apply H.
-    apply l7_2.
-    assumption.
-Qed.
-
-End T8_1.
-
-#[global]
-Hint Resolve l8_2 : perp.
-
-Ltac Perp := auto with perp.
-
-Section T8_2.
-
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
-
-Lemma Per_cases :
- forall A B C,
- Per A B C \/ Per C B A ->
- Per A B C.
-Proof.
-    intros.
-    decompose [or]  H;Perp.
-Qed.
-
-Lemma Per_perm :
- forall A B C,
- Per A B C ->
- Per A B C /\ Per C B A.
-Proof.
-    intros.
-    split; Perp.
+intros A B C [C' [HM1 HC]].
+destruct (symmetric_point_construction A B) as [A' HM2].
+exists A'; split; [exact HM2|].
+apply (cong_transitivity C A C' A); [Cong|].
+apply (l7_13 B); [exact HM1|apply l7_2, HM2].
 Qed.
 
 Lemma l8_3 : forall A B C A',
- Per A B C -> A<>B -> Col B A A' -> Per A' B C.
+  rightAngle A B C -> A <> B -> collinear B A A' -> rightAngle A' B C.
 Proof.
-    unfold Per.
-    intros.
-    ex_and H C'.
-    exists C'.
-    split.
-      assumption.
-    unfold Midpoint in *;spliter.
-    apply l4_17 with A B; Col; Cong.
+intros A B C A' [C' [[HB HC1] HC2]] HAB HC.
+exists C'; split; [split; assumption|apply (l4_17 A B); Col; Cong].
 Qed.
 
-Lemma l8_4 : forall A B C C', Per A B C -> Midpoint B C C' -> Per A B C'.
+Lemma l8_4 : forall A B C C',
+  rightAngle A B C -> midpoint B C C' -> rightAngle A B C'.
 Proof.
-    unfold Per.
-    intros.
-    ex_and H B'.
-    exists C.
-    split.
-      apply l7_2.
-      assumption.
-    assert (B' = C') by (eapply symmetric_point_uniqueness;eauto).
-    subst B'.
-    Cong.
+intros A B C C' [B' [HM1 HC]] HM2.
+exists C; split; [apply l7_2, HM2|].
+assert (B' = C') by (apply (symmetric_point_uniqueness C B); assumption).
+subst B'; Cong.
 Qed.
 
-Lemma l8_5 : forall A B, Per A B B.
+Lemma l8_5 : forall A B,
+  rightAngle A B B.
+Proof. intros A B; exists B; split; [apply l7_3_2|Cong]. Qed.
+
+Lemma l8_6 : forall A B C A',
+  rightAngle A B C -> rightAngle A' B C -> betweenNonStrict A C A' -> B = C.
 Proof.
-    unfold Per.
-    intros.
-    exists B.
-    split.
-      apply l7_3_2.
-    Cong.
+intros A B C A' [C' [HM1 HC1]] [C'' [HM2 HC2]] HB.
+assert (C' = C'') by (apply (symmetric_point_uniqueness C B); assumption).
+subst C''; assert (C = C') by (apply (l4_19 A A'); assumption).
+subst C'; apply l7_3, HM1.
 Qed.
 
-Lemma l8_6 : forall A B C A', Per A B C -> Per A' B C -> Bet A C A' -> B=C.
+Lemma l8_7 : forall A B C,
+  rightAngle A B C -> rightAngle A C B -> B = C.
 Proof.
-    unfold Per.
-    intros.
-    ex_and H C'.
-    ex_and H0 C''.
-    assert (C'=C'') by (eapply symmetric_point_uniqueness;eauto).
-    subst C''.
-    assert (C = C') by (eapply l4_19;eauto).
-    subst C'.
-    apply l7_3.
-    assumption.
+intros A B C [C' [HM1 HC1]] HP1.
+destruct (symmetric_point_construction A C) as [A' HM2].
+destruct (eq_dec_points B C) as [|HBC]; [assumption|].
+assert (HP2 : rightAngle C' C A).
+  {
+  apply (l8_3 B C A C'); [apply l8_2, HP1|assumption|].
+  left; apply midpoint_bet, HM1.
+  }
+assert (HC2 : congruent A C' A' C').
+  {
+  destruct HP2 as [A'' [HM3 HC2]].
+  assert (A' = A'') by (apply (symmetric_point_uniqueness A C); assumption).
+  subst A''; Cong.
+  }
+apply (l8_6 A B C A'); [exists C'; split; assumption| |apply midpoint_bet, HM2].
+exists C'; split; [assumption|].
+destruct HM2 as [_ HC3]; apply (cong_transitivity A' C A C); [Cong|eCong].
 Qed.
 
-End T8_2.
+Lemma l8_8 : forall A B,
+  rightAngle A B A -> A = B.
+Proof. intros A B HP; apply (l8_7 A A B); [apply l8_2, l8_5|assumption]. Qed.
 
-#[global]
-Hint Resolve l8_5 : perp.
-
-Ltac let_symmetric C P A :=
-let id1:=fresh in (assert (id1:(exists A', Midpoint P A A'));
-[apply symmetric_point_construction|ex_and id1 C]).
-
-Ltac symmetric B' A B :=
-assert(sp:= symmetric_point_construction B A); ex_and sp B'.
-
-Section T8_3.
-
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
-
-Lemma l8_7 : forall A B C, Per A B C -> Per A C B -> B=C.
+Lemma l8_9 : forall A B C,
+  rightAngle A B C -> collinear A B C -> A = B \/ C = B.
 Proof.
-    intros.
-    unfold Per in H.
-    ex_and H C'.
-    symmetric A' C A.
-    induction (eq_dec_points B C).
-      assumption.
-    assert (Per C' C A).
-      eapply l8_3.
-        eapply l8_2.
-        apply H0.
-        assumption.
-      unfold Midpoint in H.
-      spliter.
-      unfold Col.
-      left.
-      assumption.
-    assert (Cong A C' A' C').
-      unfold Per in H4.
-      ex_and H4 Z.
-      assert (A' = Z) by (eapply (symmetric_point_uniqueness A C A');auto).
-      subst Z.
-      Cong.
-    unfold Midpoint in *.
-    spliter.
-    assert (Cong A' C A' C').
-      eapply cong_transitivity.
-        apply cong_symmetry.
-        apply cong_commutativity.
-        apply H6.
-      eapply cong_transitivity.
-        apply cong_commutativity.
-        apply H1.
-      apply cong_left_commutativity.
-      assumption.
-    assert (Per A' B C).
-      unfold Per.
-      exists C'.
-      unfold Midpoint.
-      repeat split;auto.
-    eapply l8_6.
-      apply H9.
-      unfold Per.
-      exists C'.
-      split.
-        unfold Midpoint;auto.
-      apply H1.
-    Between.
+intros A B C HP HC.
+destruct (eq_dec_points A B) as [|HAB]; [left; assumption|right].
+apply l8_8, (l8_3 A); [assumption|assumption|Col].
 Qed.
 
-Lemma l8_8 : forall A B, Per A B A -> A=B.
+Lemma l8_10 : forall A B C A' B' C',
+  rightAngle A B C -> congruentTriangles A B C A' B' C' -> rightAngle A' B' C'.
 Proof.
-    intros.
-    apply l8_7 with A.
-      apply l8_2.
-      apply l8_5.
-    assumption.
-Qed.
-
-Lemma per_distinct : forall A B C, Per A B C -> A <> B -> A <> C.
-Proof.
-    intros.
-    intro.
-    subst C.
-    apply H0.
-    apply (l8_8).
-    assumption.
-Qed.
-
-Lemma per_distinct_1 : forall A B C, Per A B C -> B <> C -> A <> C.
-Proof.
-    intros.
-    intro.
-    subst C.
-    apply H0.
-    apply eq_sym.
-    apply (l8_8).
-    assumption.
-Qed.
-
-Lemma l8_9 : forall A B C, Per A B C -> Col A B C -> A=B \/ C=B.
-Proof.
-    intros.
-    elim (eq_dec_points A B);intro.
-      tauto.
-    right.
-    eapply l8_7.
-      eapply l8_2.
-      eapply l8_5.
-    apply l8_3 with A; Col.
-Qed.
-
-
-Lemma l8_10 : forall A B C A' B' C',  Per A B C -> Cong_3 A B C A' B' C' -> Per A' B' C'.
-Proof.
-    unfold Per.
-    intros.
-    ex_and H D.
-    prolong C' B' D' B' C'.
-    exists D'.
-    split.
-      unfold Midpoint.
-      split.
-        assumption.
-      Cong.
-    unfold Cong_3, Midpoint in *.
-    spliter.
-    induction (eq_dec_points C B).
-      treat_equalities;Cong.
-    assert(OFSC C B D A C' B' D' A').
-      unfold OFSC.
-      repeat split.
-        assumption.
-        assumption.
-        Cong.
-        eapply cong_transitivity.
-          apply cong_symmetry.
-          apply H4.
-        eapply cong_transitivity.
-          apply cong_commutativity.
-          apply H6.
-        Cong.
-        Cong.
-      Cong.
-    assert (Cong D A D' A').
-      eapply five_segment_with_def.
-        apply H8.
-      assumption.
-    eapply cong_transitivity.
-      apply cong_symmetry.
-      apply H5.
-    eapply cong_transitivity.
-      apply H1.
-    Cong.
+intros A B C A' B' C' [D [HM1 HC1]] [HC2 [HC3 HC4]].
+destruct (symmetric_point_construction C' B') as [D' HM2].
+exists D'; split; [exact HM2|].
+destruct (eq_dec_points C B) as [|HCB]; [treat_equalities; Cong|].
+assert (HC5 : congruent D A D' A').
+  {
+  destruct HM1 as [HB1 HC5]; destruct HM2 as [HB2 HC6].
+  apply (five_segment_with_def C B D A C' B' D' A'); [|auto].
+  repeat split; Cong.
+  apply (cong_transitivity B D C B); [Cong|].
+  apply (cong_transitivity C B C' B'); Cong.
+  }
+apply (cong_transitivity A' C' A C); [Cong|].
+apply (cong_transitivity A C A D); Cong.
 Qed.
 
 Lemma col_col_per_per : forall A X C U V,
- A<>X -> C<>X ->
- Col U A X ->
- Col V C X ->
- Per A X C ->
- Per U X V.
+  A <> X -> C <> X ->
+  collinear U A X -> collinear V C X ->
+  rightAngle A X C ->
+  rightAngle U X V.
 Proof.
-    intros.
-    assert (Per U X C) by (apply (l8_3 A X C U);Col).
-    apply l8_2 in H4.
-    apply l8_2 .
-    apply (l8_3 C X U V);Col.
+intros A X C U V HAX HCX HC1 HC2 HP.
+apply l8_2, (l8_3 C X U V); [apply l8_2, (l8_3 A X C U); Col|auto|Col].
 Qed.
 
-Lemma perp_in_dec : forall X A B C D, Perp_at X A B C D \/ ~ Perp_at X A B C D.
-Proof.
-    intros.
-    unfold Perp_at.
-    elim (eq_dec_points A B);intro; elim (eq_dec_points C D);intro; elim (col_dec X A B);intro; elim (col_dec X C D);intro; try tauto.
-    elim (eq_dec_points B X);intro; elim (eq_dec_points D X);intro;subst;treat_equalities.
-      elim (per_dec A X C);intro.
-        left;repeat split;Col;intros; apply col_col_per_per with A C;Col.
-      right;intro;spliter;apply H3;apply H8;Col.
-      elim (per_dec A X D);intro.
-        left;repeat split;Col;intros; apply col_col_per_per with A D;ColR.
-      right;intro;spliter;apply H3;apply H9;Col.
-      elim (per_dec B X C);intro.
-        left;repeat split;Col;intros; apply col_col_per_per with B C;ColR.
-      right;intro;spliter;apply H4;apply H9;Col.
-    elim (per_dec B X D);intro.
-      left;repeat split;Col;intros; apply col_col_per_per with B D;ColR.
-    right;intro;spliter;apply H5;apply H10;Col.
-Qed.
+Lemma perp_distinct : forall A B C D,
+  perpendicular A B C D -> A <> B /\ C <> D.
+Proof. intros A B C D [X [HAB [HCD _]]]; split; assumption. Qed.
 
-Lemma perp_distinct : forall A B C D, Perp A B C D -> A <> B /\ C <> D.
+Lemma l8_12 : forall A B C D X,
+  perpendicularAt X A B C D -> perpendicularAt X C D A B.
 Proof.
-    intros.
-    unfold Perp in H.
-    ex_elim H X.
-    unfold Perp_at in H0.
-    tauto.
-Qed.
-
-Lemma l8_12 : forall A B C D X, Perp_at X A B C D -> Perp_at X C D A B.
-Proof.
-    unfold Perp_at.
-    intros.
-    spliter.
-    repeat split;try assumption.
-    intros;eapply l8_2;eauto.
+intros A B C D X [HAB [HCD [HC1 [HC2 HP]]]]; repeat split; [assumption..|].
+intros U V HU HV; apply l8_2, HP; assumption.
 Qed.
 
 Lemma per_col : forall A B C D,
- B <> C -> Per A B C -> Col B C D -> Per A B D.
+  B <> C -> rightAngle A B C -> collinear B C D -> rightAngle A B D.
 Proof.
-    unfold Per.
-    intros.
-    ex_and H0 C'.
-    prolong D B D' D B.
-    exists D'.
-    assert (Midpoint B C C').
-      apply H0.
-    induction H5.
-    assert (Midpoint B D D') by (unfold Midpoint;split;Cong).
-    assert (Midpoint B D D').
-      apply H7.
-    induction H8.
-    repeat split.
-      assumption.
-      Cong.
-    unfold Col in H1.
-    induction H1.
-      assert (Bet B C' D').
-        eapply l7_15.
-          eapply l7_3_2.
-          apply H0.
-          apply H7.
-        assumption.
-      assert (Cong C D C' D').
-        eapply l4_3_1.
-          apply H1.
-          apply H10.
-          Cong.
-        Cong.
-      assert(OFSC B C D A B C' D' A) by (unfold OFSC;repeat split;Cong).
-      apply cong_commutativity.
-      eauto using five_segment_with_def.
-    induction H1.
-      assert (Bet C' D' B).
-        eapply l7_15.
-          apply H0.
-          apply H7.
-          apply l7_3_2.
-        assumption.
-      assert (Cong C D C' D') by (eapply l4_3 with B B;Between;Cong).
-      assert(IFSC B D C A B D' C' A) by (unfold IFSC;repeat split;Between;Cong).
-      apply cong_commutativity.
-      eauto using l4_2.
-    assert (Bet D' B C').
-      eapply l7_15.
-        apply H7.
-        eapply l7_3_2.
-        apply H0.
-      assumption.
-    assert (Cong C D C' D') by (eapply l2_11 with B B;Between;Cong).
-    assert(OFSC C B D A C' B D' A) by (unfold OFSC;repeat split;Between;Cong).
-    apply cong_commutativity.
-    eauto using five_segment_with_def.
+intros A B C D HBC HP HC.
+apply l8_2, (l8_3 C); [apply l8_2, HP|auto|assumption].
 Qed.
 
 Lemma l8_13_2 : forall A B C D X,
-   A <> B -> C <> D -> Col X A B -> Col X C D ->
-  (exists U, exists V :Tpoint, Col U A B /\ Col V C D /\ U<>X /\ V<>X /\ Per U X V) ->
-  Perp_at X A B C D.
+  A <> B -> C <> D -> collinear X A B -> collinear X C D ->
+  (exists U, exists V,
+     collinear U A B /\ collinear V C D /\
+     U <> X /\ V <> X /\ rightAngle U X V) ->
+  perpendicularAt X A B C D.
 Proof.
-    intros.
-    ex_and H3 U.
-    ex_and H4 V.
-    unfold Perp_at.
-    repeat split;try assumption.
-    intros.
-    assert (Per V X U0).
-      eapply l8_2.
-      eapply l8_3.
-        apply H7.
-        assumption.
-      eapply col3.
-        apply H.
-        Col.
-        Col.
-      Col.
-    apply per_col with V.
-      auto.
-      apply l8_2.
-      assumption.
-    eapply col3.
-      apply H0.
-      Col.
-      Col.
-    Col.
+intros A B C D X HAB HCD HC1 HC2 [U [V [HU [HV [HUX [HVX HP]]]]]].
+repeat split; [assumption..|intros U' V' HU' HV'].
+apply (col_col_per_per U X V); [assumption|assumption|ColR|ColR|assumption].
 Qed.
 
-Lemma l8_14_1 : forall A B, ~ Perp A B A B.
+Lemma l8_14_1 : forall A B,
+  ~ perpendicular A B A B.
 Proof.
-    intros.
-    unfold Perp.
-    intro.
-    ex_and H X.
-    unfold Perp_at in H0.
-    spliter.
-    assert (Per A X A).
-      apply H3.
-        Col.
-      Col.
-    assert (A = X).
-      apply (l8_7 A).
-        apply l8_2.
-        apply l8_5.
-      assumption.
-    assert (Per B X B) by (apply H3;Col).
-    assert (B = X).
-      apply l8_7 with B.
-        apply l8_2.
-        apply l8_5.
-      assumption.
-    apply H0.
-    congruence.
+intros A B [X [HAB [_ [_ [_ HP]]]]].
+assert (A = X) by (apply l8_8, HP; Col).
+assert (B = X) by (apply l8_8, HP; Col).
+apply HAB; congruence.
 Qed.
 
-Lemma l8_14_2_1a : forall X A B C D, Perp_at X A B C D -> Perp A B C D.
+Lemma l8_14_2_1a : forall X A B C D,
+  perpendicularAt X A B C D -> perpendicular A B C D.
+Proof. intros X A B C D HP; exists X; exact HP. Qed.
+
+Lemma l8_14_2_1b : forall X A B C D Y,
+  perpendicularAt X A B C D -> collinear Y A B -> collinear Y C D -> X = Y.
 Proof.
-    intros.
-    unfold Perp.
-    exists X.
-    assumption.
+intros X A B C D Y [_ [_ [_ [_ HP]]]] HC1 HC2.
+symmetry; apply l8_8, HP; assumption.
 Qed.
 
-Lemma perp_in_distinct : forall X A B C D , Perp_at X A B C D -> A <> B /\ C <> D.
+Lemma l8_14_2_1b_bis : forall A B C D X,
+  perpendicular A B C D -> collinear X A B -> collinear X C D ->
+  perpendicularAt X A B C D.
 Proof.
-    intros.
-    apply l8_14_2_1a in H.
-    apply perp_distinct.
-    assumption.
-Qed.
-
-Lemma l8_14_2_1b : forall X A B C D Y, Perp_at X A B C D -> Col Y A B -> Col Y C D -> X=Y.
-Proof.
-    intros.
-    unfold Perp_at in H.
-    spliter.
-    apply (H5 Y Y) in H1.
-      apply eq_sym, l8_8; assumption.
-    assumption.
-Qed.
-
-Lemma l8_14_2_1b_bis : forall A B C D X, Perp A B C D -> Col X A B -> Col X C D -> Perp_at X A B C D.
-Proof.
-    intros.
-    unfold Perp in H.
-    ex_and H Y.
-    assert (Y = X) by (eapply (l8_14_2_1b Y _ _ _ _ X) in H2;assumption).
-    subst Y.
-    assumption.
+intros A B C D X [Y HP] HC1 HC2.
+assert (Y = X) by (apply (l8_14_2_1b Y A B C D X); assumption).
+subst Y; exact HP.
 Qed.
 
 Lemma l8_14_2_2 : forall X A B C D,
- Perp A B C D -> (forall Y, Col Y A B -> Col Y C D -> X=Y) ->  Perp_at X A B C D.
+  perpendicular A B C D ->
+  (forall Y, collinear Y A B -> collinear Y C D -> X = Y) ->
+  perpendicularAt X A B C D.
 Proof.
-    intros.
-    eapply l8_14_2_1b_bis.
-      assumption.
-      unfold Perp in H.
-      ex_and H Y.
-      unfold Perp_at in H1.
-      spliter.
-      assert (Col Y C D) by assumption.
-      apply (H0 Y H2) in H3.
-      subst Y.
-      assumption.
-    unfold Perp in H.
-    ex_and H Y.
-    unfold Perp_at in H1.
-    spliter.
-    assert (Col Y C D).
-      assumption.
-    apply (H0 Y H2) in H3.
-    subst Y.
-    assumption.
+intros X A B C D HP HE; apply l8_14_2_1b_bis; [exact HP|..];
+destruct HP as [Y [_ [_ [HC1 [HC2 _]]]]]; rewrite (HE Y HC1 HC2); assumption.
 Qed.
 
-Lemma l8_14_3 : forall A B C D X Y, Perp_at X A B C D -> Perp_at Y A B C D -> X=Y.
+Lemma l8_14_3 : forall A B C D X Y,
+  perpendicularAt X A B C D -> perpendicularAt Y A B C D -> X = Y.
 Proof.
-    intros.
-    eapply l8_14_2_1b.
-      apply H.
-      unfold Perp_at in H0.
-      intuition.
-    eapply l8_12 in H0.
-    unfold Perp_at in H0.
-    intuition.
+intros A B C D X Y HP [_ [_ [HC1 [HC2 _]]]].
+apply (l8_14_2_1b X A B C D Y); assumption.
 Qed.
 
-Lemma l8_15_1 : forall A B C X, Col A B X -> Perp A B C X -> Perp_at X A B C X.
+Lemma l8_15_1 : forall A B C X,
+  collinear A B X -> perpendicular A B C X -> perpendicularAt X A B C X.
+Proof. intros A B C X HC HP; apply l8_14_2_1b_bis; Col. Qed.
+
+Lemma l8_15_2 : forall A B C X,
+  collinear A B X -> perpendicularAt X A B C X -> perpendicular A B C X.
+Proof. intros A B C X HC HP; exists X; exact HP. Qed.
+
+Lemma perp_in_per : forall A B C,
+  perpendicularAt B A B B C -> rightAngle A B C.
+Proof. intros A B C [_ [_ [_ [_ HP]]]]; apply HP; Col. Qed.
+
+Lemma perp_sym : forall A B C D,
+  perpendicular A B C D -> perpendicular C D A B.
+Proof. intros A B C D [X HP]; exists X; apply l8_12, HP. Qed.
+
+Lemma perp_col0 : forall A B C D X Y,
+  perpendicular A B C D -> X <> Y -> collinear A B X -> collinear A B Y ->
+  perpendicular C D X Y.
 Proof.
-    intros.
-    eapply l8_14_2_1b_bis;Col.
+intros A B C D X Y [X0 [HAB [HCD [HC1 [HC2 HP]]]]] HXY HC3 HC4.
+exists X0; repeat split; [assumption|assumption|assumption|ColR|].
+intros U V HU HV; apply l8_2, HP; [ColR|assumption].
 Qed.
 
-Lemma l8_15_2 : forall A B C X, Col A B X ->  Perp_at X A B C X -> Perp A B C X.
+Lemma per_perp_in : forall A B C,
+  A <> B -> B <> C -> rightAngle A B C -> perpendicularAt B A B B C.
 Proof.
-    intros.
-    eapply l8_14_2_1a.
-    apply H0.
+intros A B C HAB HBC HP; repeat split; [assumption|assumption|Col|Col|].
+intros U V HU HV; apply (col_col_per_per A B C); Col.
 Qed.
 
-Lemma perp_in_per : forall A B C, Perp_at B A B B C-> Per A B C.
+Lemma per_perp : forall A B C,
+  A <> B -> B <> C -> rightAngle A B C -> perpendicular A B B C.
+Proof. intros A B C HAB HBC HP; exists B; apply per_perp_in; assumption. Qed.
+
+Lemma perp_left_comm : forall A B C D,
+  perpendicular A B C D -> perpendicular B A C D.
 Proof.
-    intros.
-    unfold Perp_at in H.
-    spliter.
-    apply H3;Col.
+intros A B C D [X [HAB [HCD [HC1 [HC2 HP]]]]].
+exists X; repeat split; [auto|assumption|Col|assumption|].
+intros U V HU HV; apply HP; Col.
 Qed.
 
-Lemma perp_sym : forall A B C D, Perp A B C D -> Perp C D A B.
+Lemma perp_right_comm : forall A B C D,
+  perpendicular A B C D -> perpendicular A B D C.
 Proof.
-    unfold Perp.
-    intros.
-    ex_and H X.
-    exists X.
-    apply l8_12.
-    assumption.
+intros A B C D [X [HAB [HCD [HC1 [HC2 HP]]]]].
+exists X; repeat split; [assumption|auto|assumption|Col|].
+intros U V HU HV; apply HP; Col.
 Qed.
 
-Lemma perp_col0 : forall A B C D X Y, Perp A B C D -> X <> Y -> Col A B X -> Col A B Y -> Perp C D X Y.
+Lemma perp_comm : forall A B C D,
+  perpendicular A B C D -> perpendicular B A D C.
+Proof. intros A B C D HP; apply perp_left_comm, perp_right_comm, HP. Qed.
+
+Lemma perp_in_left_comm : forall A B C D X,
+  perpendicularAt X A B C D -> perpendicularAt X B A C D.
 Proof.
-    unfold Perp.
-    intros.
-    ex_and H X0.
-    exists X0.
-    unfold Perp_at in *.
-    spliter.
-    repeat split.
-      assumption.
-      assumption.
-      assumption.
-      eapply col3.
-        apply H.
-        Col.
-        assumption.
-      assumption.
-    intros.
-    apply l8_2.
-    apply H6.
-      assert(Col A X Y).
-        eapply col3 with A B;Col.
-      assert (Col B X Y).
-        eapply col3 with A B;Col.
-      eapply col3 with X Y;Col.
-    assumption.
+intros A B C D X [HAB [HCD [HC1 [HC2 HP]]]].
+repeat split; [auto|assumption|Col|assumption|].
+intros U V HU HV; apply HP; Col.
 Qed.
 
-Lemma per_perp_in : forall A B C, A <> B -> B <> C -> Per A B C -> Perp_at B A B B C.
+Lemma perp_in_right_comm : forall A B C D X,
+  perpendicularAt X A B C D -> perpendicularAt X A B D C.
 Proof.
-    intros.
-    unfold Perp.
-    repeat split.
-      assumption.
-      assumption.
-      Col.
-      Col.
-    intros.
-    eapply per_col.
-      apply H0.
-      eapply l8_2.
-      eapply per_col.
-        intro.
-        apply H.
-        apply sym_equal.
-        apply H4.
-        apply l8_2.
-        assumption.
-      Col.
-    Col.
+intros A B C D X HP; apply l8_12, perp_in_left_comm, l8_12, HP.
 Qed.
 
-Lemma per_perp : forall A B C, A <> B -> B <> C -> Per A B C -> Perp A B B C.
+Lemma perp_in_comm : forall A B C D X,
+  perpendicularAt X A B C D -> perpendicularAt X B A D C.
 Proof.
-    intros.
-    apply per_perp_in in H1.
-      eapply l8_14_2_1a with B;assumption.
-      assumption.
-    assumption.
+intros A B C D X HP; apply perp_in_left_comm, perp_in_right_comm, HP.
 Qed.
 
-Lemma perp_left_comm : forall A B C D, Perp A B C D -> Perp B A C D.
+Lemma perp_in_col : forall A B C D X,
+  perpendicularAt X A B C D -> collinear A B X /\ collinear C D X.
+Proof. intros A B C D X [_ [_ [HC1 [HC2 _]]]]; split; Col. Qed.
+
+Lemma perp_perp_in : forall A B C,
+  perpendicular A B C A -> perpendicularAt A A B C A.
+Proof. intros A B C HP; apply l8_15_1; Col. Qed.
+
+Lemma perp_per_1 : forall A B C,
+  perpendicular A B C A -> rightAngle B A C.
 Proof.
-    unfold Perp.
-    intros.
-    ex_and H X.
-    exists X.
-    unfold Perp_at in *.
-    intuition auto with col.
+intros A B C HP; destruct (perp_perp_in A B C HP) as [_ [_ [_ [_ HP']]]].
+apply HP'; Col.
 Qed.
 
-Lemma perp_right_comm : forall A B C D, Perp A B C D -> Perp A B D C.
+Lemma perp_per_2 : forall A B C,
+  perpendicular A B A C -> rightAngle B A C.
+Proof. intros A B C HP; apply perp_per_1, perp_right_comm, HP. Qed.
+
+Lemma perp_col : forall A B C D E,
+  A <> E -> perpendicular A B C D -> collinear A B E -> perpendicular A E C D.
 Proof.
-    unfold Perp.
-    intros.
-    ex_and H X.
-    exists X.
-    unfold Perp_at in *.
-    intuition auto with col.
-Qed.
-
-Lemma perp_comm : forall A B C D, Perp A B C D -> Perp B A D C.
-Proof.
-    intros.
-    apply perp_left_comm.
-    apply perp_right_comm.
-    assumption.
-Qed.
-
-Lemma perp_in_sym :
- forall A B C D X,
-  Perp_at X A B C D -> Perp_at X C D A B.
-Proof.
-    unfold Perp_at.
-    intros.
-    spliter.
-    repeat split.
-      assumption.
-      assumption.
-      assumption.
-      assumption.
-    intros.
-    apply l8_2.
-    apply H3;assumption.
-Qed.
-
-Lemma perp_in_left_comm :
- forall A B C D X,
-  Perp_at X A B C D -> Perp_at X B A C D.
-Proof.
-    unfold Perp_at.
-    intuition auto with col.
-Qed.
-
-Lemma perp_in_right_comm : forall A B C D X, Perp_at X A B C D -> Perp_at X A B D C.
-Proof.
-    intros.
-    apply perp_in_sym.
-    apply perp_in_left_comm.
-    apply perp_in_sym.
-    assumption.
-Qed.
-
-Lemma perp_in_comm : forall A B C D X, Perp_at X A B C D -> Perp_at X B A D C.
-Proof.
-    intros.
-    apply perp_in_left_comm.
-    apply perp_in_right_comm.
-    assumption.
-Qed.
-
-End T8_3.
-
-#[global]
-Hint Resolve perp_sym perp_left_comm perp_right_comm perp_comm per_perp_in per_perp
-             perp_in_per perp_in_left_comm perp_in_right_comm perp_in_comm perp_in_sym : perp.
-
-Ltac double A B A' :=
-   assert (mp:= symmetric_point_construction A B);
-   elim mp; intros A' ; intro; clear mp.
-
-Section T8_4.
-
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
-
-Lemma Perp_cases :
-  forall A B C D,
-  Perp A B C D \/ Perp B A C D \/ Perp A B D C \/ Perp B A D C \/
-  Perp C D A B \/ Perp C D B A \/ Perp D C A B \/ Perp D C B A ->
-  Perp A B C D.
-Proof.
-    intros.
-    decompose [or] H; Perp.
-Qed.
-
-Lemma Perp_perm :
-  forall A B C D,
-  Perp A B C D ->
-  Perp A B C D /\ Perp B A C D /\ Perp A B D C /\ Perp B A D C /\
-  Perp C D A B /\ Perp C D B A /\ Perp D C A B /\ Perp D C B A.
-Proof.
-    intros.
-    repeat split; Perp.
-Qed.
-
-Lemma Perp_in_cases :
-  forall X A B C D,
-  Perp_at X A B C D \/ Perp_at X B A C D \/ Perp_at X A B D C \/ Perp_at X B A D C \/
-  Perp_at X C D A B \/ Perp_at X C D B A \/ Perp_at X D C A B \/ Perp_at X D C B A ->
-  Perp_at X A B C D.
-Proof.
-    intros.
-    decompose [or]  H; Perp.
-Qed.
-
-Lemma Perp_in_perm :
-  forall X A B C D,
-  Perp_at X A B C D ->
-  Perp_at X A B C D /\ Perp_at X B A C D /\ Perp_at X A B D C /\ Perp_at X B A D C /\
-  Perp_at X C D A B /\ Perp_at X C D B A /\ Perp_at X D C A B /\ Perp_at X D C B A.
-Proof.
-    intros.
-    do 7 (split; Perp).
-Qed.
-
-Lemma perp_in_col : forall A B C D X, Perp_at X A B C D -> Col A B X /\ Col C D X.
-Proof.
-    unfold Perp_at.
-    intuition auto with col.
-Qed.
-
-Lemma perp_perp_in : forall A B C, Perp A B C A -> Perp_at A A B C A.
-Proof.
-    intros.
-    apply l8_15_1.
-      unfold Perp in H.
-      ex_and H X.
-      unfold Perp_at in H0.
-      intuition auto with col.
-    assumption.
-Qed.
-
-Lemma perp_per_1 : forall A B C, Perp A B C A -> Per B A C.
-Proof.
-    intros.
-    assert (Perp_at A A B C A).
-      apply perp_perp_in.
-      assumption.
-    unfold Perp_at in H0.
-    spliter.
-    apply H4.
-    Col.
-    Col.
-Qed.
-
-Lemma perp_per_2 : forall A B C, Perp A B A C -> Per B A C.
-Proof.
-    intros.
-    apply perp_right_comm in H.
-    apply perp_per_1; assumption.
-Qed.
-
-Lemma perp_col : forall A B C D E, A<>E -> Perp A B C D -> Col A B E -> Perp A E C D.
-Proof.
-    intros.
-    apply perp_sym.
-    apply perp_col0 with A B; Col.
+intros A B C D E HAE HP HC; apply perp_sym, (perp_col0 A B C D A E); Col.
 Qed.
 
 Lemma perp_col2 : forall A B C D X Y,
-  Perp A B X Y ->
-  C <> D -> Col A B C -> Col A B D -> Perp C D X Y.
+  perpendicular A B X Y ->
+  C <> D -> collinear A B C -> collinear A B D ->
+  perpendicular C D X Y.
 Proof.
-    intros.
-    assert(HH:=H).
-    apply perp_distinct in HH.
-    spliter.
-    induction (eq_dec_points A C).
-      subst A.
-      apply perp_col with B; Col.
-    assert(Perp A C X Y) by (eapply perp_col;eauto).
-    apply perp_col with A; Perp.
-    ColR.
+intros A B C D X Y HP HCD HC1 HC2.
+apply perp_sym, (perp_col0 A B X Y C D); assumption.
 Qed.
 
-Lemma perp_col4 : forall A B C D P Q R S, P <> Q -> R <> S ->
-  Col A B P -> Col A B Q -> Col C D R -> Col C D S -> Perp A B C D -> Perp P Q R S.
+Lemma perp_not_eq_1 : forall A B C D,
+  perpendicular A B C D -> A <> B.
+Proof. intros A B C D HP; destruct (perp_distinct A B C D HP); assumption. Qed.
+
+Lemma perp_not_eq_2 : forall A B C D,
+  perpendicular A B C D -> C <> D.
+Proof. intros A B C D HP; destruct (perp_distinct A B C D HP); assumption. Qed.
+
+Lemma per_not_col : forall A B C,
+  A <> B -> B <> C -> rightAngle A B C -> ~ collinear A B C.
 Proof.
-    intros.
-    apply (perp_col2 A B); auto.
-    apply perp_sym, (perp_col2 C D); auto.
-    apply perp_sym, H5.
+intros A B C HAB HBC HP HC.
+destruct (l8_9 A B C HP HC); [apply HAB|apply HBC]; auto.
 Qed.
 
-Lemma perp_not_eq_1 : forall A B C D, Perp A B C D -> A<>B.
+Lemma perp_not_col2 : forall A B C D,
+  perpendicular A B C D -> ~ collinear A B C \/ ~ collinear A B D.
 Proof.
-    intros.
-    unfold Perp in H.
-    ex_elim H X.
-    unfold Perp_at in H0.
-    tauto.
+intros A B C D HP.
+destruct (col_dec A B C) as [HC|]; [right; intro HD|left; assumption].
+apply (perp_not_eq_2 A B C D HP), (l8_14_3 A B C D);
+apply l8_14_2_1b_bis; Col.
 Qed.
 
-Lemma perp_not_eq_2 : forall A B C D, Perp A B C D -> C<>D.
+Lemma perp_not_col : forall A B P,
+  perpendicular A B P A -> ~ collinear A B P.
 Proof.
-    intros.
-    apply perp_sym in H.
-    eapply perp_not_eq_1.
-    apply H.
-Qed.
-
-Lemma diff_per_diff : forall A B P R ,
-      A <> B -> Cong A P B R -> Per B A P -> Per A B R -> P <> R.
-Proof.
-    intros.
-    intro.
-    subst.
-    assert (A = B).
-      eapply l8_7.
-        apply l8_2.
-        apply H1.
-      apply l8_2.
-      assumption.
-    intuition.
-Qed.
-
-Lemma per_not_colp : forall A B P R, A <> B -> A <> P -> B <> R -> Per B A P -> Per A B R -> ~Col P A R.
-Proof.
-    intros.
-    intro.
-    assert (Perp A B P A).
-      apply perp_comm.
-      apply per_perp; auto.
-    assert (Perp A B B R).
-      apply per_perp; auto.
-    assert (Per B A R).
-      eapply per_col.
-        apply H0.
-        assumption.
-      ColR.
-    apply l8_2 in H3.
-    apply l8_2 in H7.
-    assert (A = B).
-      eapply l8_7.
-        apply H7.
-      assumption.
-    contradiction.
-Qed.
-
-Lemma per_not_col : forall A B C, A <> B -> B <> C -> Per A B C -> ~Col A B C.
-Proof.
-    intros.
-    intro.
-    unfold Per in H1.
-    ex_and H1 C'.
-    assert (C = C' \/ Midpoint A C C').
-      apply l7_20.
-        ColR.
-        assumption.
-    induction H4;treat_equalities; intuition.
-Qed.
-
-Lemma perp_not_col2 : forall A B C D, Perp A B C D -> ~ Col A B C \/ ~ Col A B D.
-Proof.
-    intros.
-    induction (col_dec A B C).
-      right.
-      assert(Perp_at C A B C D).
-        apply l8_14_2_1b_bis; Col.
-      intro.
-      assert(Perp_at D A B C D).
-        apply l8_14_2_1b_bis; Col.
-      assert(C = D).
-        eapply l8_14_3.
-          apply H1.
-        assumption.
-      apply perp_not_eq_2 in H.
-      contradiction.
-    left.
-    assumption.
-Qed.
-
-Lemma perp_not_col : forall A B P, Perp A B P A -> ~ Col A B P.
-Proof.
-    intros.
-    assert (Perp_at A A B P A).
-      apply perp_perp_in.
-      assumption.
-    assert (Per P A B).
-      apply perp_in_per.
-      apply perp_in_sym.
-      assumption.
-    apply perp_in_left_comm in H0.
-    assert (~ Col B A P  -> ~ Col A B P).
-      intro.
-      intro.
-      apply H2.
-      apply col_permutation_4.
-      assumption.
-    apply H2.
-    apply perp_distinct in H.
-    spliter.
-    apply per_not_col.
-      auto.
-      auto.
-    apply perp_in_per.
-    apply perp_in_right_comm.
-    assumption.
-Qed.
-
-Lemma perp_in_col_perp_in : forall A B C D E P, C <> E -> Col C D E -> Perp_at P A B C D -> Perp_at P A B C E.
-Proof.
-    intros.
-    unfold Perp_at in *.
-    spliter.
-    repeat split; auto.
-      ColR.
-    intros.
-    apply H5.
-      assumption.
-    ColR.
+intros A B P HP HC; destruct (perp_distinct A B P A HP) as [HAB HPA].
+apply (per_not_col B A P); [auto|auto|apply perp_per_1, HP|Col].
 Qed.
 
 Lemma perp_col2_bis : forall A B C D P Q,
-  Perp A B C D ->
-  Col C D P ->
-  Col C D Q ->
-  P <> Q ->
-  Perp A B P Q.
+  perpendicular A B C D ->
+  collinear C D P -> collinear C D Q -> P <> Q ->
+  perpendicular A B P Q.
 Proof.
-intros A B C D P Q HPerp HCol1 HCol2 HCD.
-apply perp_sym.
-apply perp_col2 with C D; Perp.
-Qed.
-
-Lemma perp_in_perp_bis : forall A B C D X,
- Perp_at X A B C D -> Perp X B C D \/ Perp A X C D.
-Proof.
-    intros.
-    induction (eq_dec_points X A).
-      subst X.
-      left.
-      unfold Perp.
-      exists A.
-      assumption.
-    right.
-    unfold Perp.
-    exists X.
-    unfold Perp_at in *.
-    spliter.
-    repeat split.
-      intro.
-      apply H0.
-      subst X.
-      reflexivity.
-      assumption.
-      apply col_trivial_3.
-      assumption.
-    intros.
-    apply H4.
-      apply col_permutation_2.
-      eapply col_transitivity_1.
-        intro.
-        apply H0.
-        apply sym_equal.
-        apply H7.
-        Col.
-      Col.
-    assumption.
-Qed.
-
-Lemma col_per_perp : forall A B C D,
- A <> B -> B <> C -> D <> B -> D <> C ->
- Col B C D -> Per A B C -> Perp C D A B.
-Proof.
-    intros.
-    apply per_perp_in in H4.
-      apply perp_in_perp_bis in H4.
-      induction H4.
-        apply perp_distinct in H4.
-        spliter.
-        absurde.
-      eapply (perp_col _ B).
-        auto.
-        apply perp_sym.
-        apply perp_right_comm.
-        assumption.
-      apply col_permutation_4.
-      assumption.
-      assumption.
-    assumption.
-Qed.
-
-Lemma per_cong_mid : forall A B C H,
- B <> C -> Bet A B C -> Cong A H C H -> Per H B C ->
- Midpoint B A C.
-Proof.
-    intros.
-    induction (eq_dec_points H B).
-      subst H.
-      unfold Midpoint.
-      split.
-        assumption.
-      apply cong_right_commutativity.
-      assumption.
-    assert(Per C B H).
-      apply l8_2.
-      assumption.
-    assert (Per H B A).
-      eapply per_col.
-        apply H0.
-        assumption.
-      unfold Col.
-      right; right.
-      assumption.
-    assert (Per A B H).
-      apply l8_2.
-      assumption.
-    unfold Per in *.
-    ex_and H3 C'.
-    ex_and H5 H'.
-    ex_and H6 A'.
-    ex_and H7 H''.
-    assert (H' = H'').
-      eapply (construction_uniqueness H B H B).
-        assumption.
-        apply midpoint_bet.
-        assumption.
-        apply cong_commutativity.
-        apply midpoint_cong.
-        apply l7_2.
-        apply H5.
-        apply midpoint_bet.
-        assumption.
-      apply cong_commutativity.
-      apply midpoint_cong.
-      apply l7_2.
-      assumption.
-    subst H''.
-    assert(IFSC H B H' A H B H' C).
-      repeat split.
-        apply midpoint_bet.
-        assumption.
-        apply midpoint_bet.
-        assumption.
-        apply cong_reflexivity.
-        apply cong_reflexivity.
-        apply cong_commutativity.
-        assumption.
-      apply cong_commutativity.
-      eapply cong_transitivity.
-        apply cong_symmetry.
-        apply H11.
-      eapply cong_transitivity.
-        apply H2.
-      assumption.
-    eapply l4_2 in H12.
-    unfold Midpoint.
-    split.
-      assumption.
-    apply cong_left_commutativity.
-    assumption.
+intros A B C D P Q HP HC1 HC2 HPQ.
+apply perp_sym, (perp_col2 C D P Q A B); [apply perp_sym, HP|assumption..].
 Qed.
 
 Lemma per_double_cong : forall A B C C',
- Per A B C -> Midpoint B C C' -> Cong A C A C'.
+  rightAngle A B C -> midpoint B C C' -> congruent A C A C'.
 Proof.
-    intros.
-    unfold Per in H.
-    ex_and H C''.
-    assert (C' = C'').
-      eapply l7_9.
-        apply l7_2.
-        apply H0.
-      apply l7_2.
-      assumption.
-    subst C''.
-    assumption.
-Qed.
-
-Lemma cong_perp_or_mid : forall A B M X, A <> B -> Midpoint M A B -> Cong A X B X ->
- X = M \/ ~Col A B X /\ Perp_at M X M A B.
-Proof.
-intros.
-induction(col_dec A B X).
-left.
-assert(A = B \/ Midpoint X A B).
-apply l7_20; Col.
-Cong.
-induction H3.
-contradiction.
-apply (l7_17 A B); auto.
-right.
-split; auto.
-assert(Col M A B).
-unfold Midpoint in *.
-spliter; Col.
-
-assert_diffs.
-assert(Per X M A)
- by (unfold Per;exists B;split; Cong).
-apply per_perp_in in H4.
-apply perp_in_right_comm in H4.
-apply(perp_in_col_perp_in X M A M B M); Col.
-
-intro;treat_equalities.
-apply H2; Col.
-auto.
-Qed.
-
-Lemma col_per2_cases : forall A B C D B', 
- B <> C -> B' <> C -> C <> D -> Col B C D -> Per A B C -> Per A B' C -> 
- B = B' \/ ~Col B' C D.
-Proof.
-intros.
-induction(eq_dec_points B B').
-left; auto.
-right.
-intro.
-assert(Col C B B').
-ColR.
-assert(Per A B' B).
-apply(per_col A B' C B H0 H4); Col.
-assert(Per A B B').
-apply(per_col A B C B' H H3); Col.
-apply H5.
-apply (l8_7 A); auto.
+intros A B C C' [C'' [HM1 HC]] HM2.
+assert (C' = C'') by (apply (symmetric_point_uniqueness C B); assumption).
+subst C''; exact HC.
 Qed.
 
 Lemma l8_16_1 : forall A B C U X,
-  Col A B X -> Col A B U -> Perp A B C X -> ~ Col A B C /\ Per C X U.
+  collinear A B X -> collinear A B U -> perpendicular A B C X ->
+  ~ collinear A B C /\ rightAngle C X U.
 Proof.
-      intros.
-      destruct (eq_dec_points U X).
-        subst X.
-        split.
-          destruct (perp_not_col2 A B C U); auto.
-        apply l8_5.
-      split.
-        intro.
-        assert (Perp_at X A B C X).
-          eapply l8_15_1.
-            assumption.
-          assumption.
-        assert (X = U).
-          eapply l8_14_2_1b.
-            apply H4.
-            Col.
-          eapply col3 with A B;Col.
-          apply perp_distinct in H1; spliter; auto.
-        intuition.
-      apply l8_14_2_1b_bis with C X U X; Col.
-      assert (Col A X U).
-        eapply (col3 A B);Col.
-        apply perp_distinct in H1; spliter; auto.
-      eapply perp_col0 with A B;Col.
+intros A B C U X HC1 HC2 HP.
+destruct (perp_distinct A B C X HP) as [HAB HCX].
+assert (HP' : perpendicularAt X A B C X) by (apply l8_15_1; assumption).
+destruct (eq_dec_points U X) as [|HUX].
+- subst U; split; [|apply l8_5].
+  destruct (perp_not_col2 A B C X HP) as [|HNC]; [assumption|].
+  exfalso; apply HNC; Col.
+- split; [|destruct HP' as [_ [_ [_ [_ HP'']]]]; apply l8_2, HP''; Col].
+  intro HC; apply HUX; symmetry.
+  apply (l8_14_2_1b X A B C X U HP'); [Col|ColR].
 Qed.
 
 Lemma l8_16_2 : forall A B C U X,
-  Col A B X -> Col A B U -> U<>X -> ~ Col A B C -> Per C X U -> Perp A B C X.
+  collinear A B X -> collinear A B U ->
+  U <> X -> ~ collinear A B C -> rightAngle C X U ->
+  perpendicular A B C X.
 Proof.
-    intros.
-    assert (C <> X).
-      intro.
-      subst X.
-      apply H2.
-      assumption.
-    unfold Perp.
-    exists X.
-    eapply l8_13_2.
-      assert_diffs; auto.
-      assumption.
-      Col.
-      Col.
-    exists U.
-    exists C.
-    repeat split; Col.
-    apply l8_2.
-    assumption.
+intros A B C U X HC1 HC2 HUX HNC HP.
+assert (HCX : C <> X) by (intro; subst; contradiction).
+destruct (not_col_distincts A B C HNC) as [_ [HAB _]].
+exists X; apply l8_13_2; [assumption|assumption|Col|Col|].
+exists U, C; repeat split; [Col|Col|assumption|assumption|apply l8_2, HP].
 Qed.
 
 Lemma l8_18_uniqueness : forall A B C X Y,
-  ~ Col A B C -> Col A B X -> Perp A B C X -> Col A B Y -> Perp A B C Y -> X=Y.
+  ~ collinear A B C ->
+  collinear A B X -> perpendicular A B C X ->
+  collinear A B Y -> perpendicular A B C Y ->
+  X = Y.
 Proof.
-    intros.
-    show_distinct A B.
-      solve [intuition auto with col].
-    assert (Perp_at X A B C X) by (eapply l8_15_1;assumption).
-    assert (Perp_at Y A B C Y) by (eapply l8_15_1;assumption).
-    unfold Perp_at in *.
-    spliter.
-    apply l8_7 with C;apply l8_2;[apply H14 |apply H10];Col.
-Qed.
-
-Lemma midpoint_distinct : forall A B X C C', ~ Col A B C -> Col A B X -> Midpoint X C C' -> C <> C'.
-Proof.
-    intros.
-    intro.
-    subst C'.
-    apply H.
-    unfold Midpoint in H1.
-    spliter.
-    treat_equalities.
-    assumption.
+intros A B C X Y HNC HC1 HP1 HC2 HP2.
+destruct (l8_15_1 A B C X HC1 HP1) as [_ [_ [_ [_ HP3]]]].
+destruct (l8_15_1 A B C Y HC2 HP2) as [_ [_ [_ [_ HP4]]]].
+apply (l8_7 C); apply l8_2; [apply HP3|apply HP4]; Col.
 Qed.
 
 Lemma l8_20_1 : forall A B C C' D P,
-  Per A B C -> Midpoint P C' D -> Midpoint A C' C -> Midpoint B D C -> Per B A P.
+  rightAngle A B C -> midpoint P C' D -> midpoint A C' C -> midpoint B D C ->
+  rightAngle B A P.
 Proof.
-    intros.
-    double B A B'.
-    double D A D'.
-    double P A P'.
-    induction (eq_dec_points A B).
-      subst B.
-      unfold Midpoint in H5.
-      spliter.
-      eapply l8_2.
-      eapply l8_5.
-    assert (Per B' B C).
-      eapply l8_3.
-        apply H.
-        assumption.
-      unfold Col.
-      left.
-      apply midpoint_bet.
-      assumption.
-    assert (Per B B' C').
-      eapply l8_10.
-        apply H7.
-      unfold Cong_3.
-      repeat split.
-        apply cong_pseudo_reflexivity.
-        eapply l7_13.
-          unfold Midpoint.
-          split.
-            apply H3.
-          apply midpoint_cong.
-          assumption.
-        assumption.
-      eapply l7_13.
-        apply l7_2.
-        apply H3.
-      assumption.
-    assert(Midpoint B' D' C').
-      eapply symmetry_preserves_midpoint.
-        apply H4.
-        apply H3.
-        apply l7_2.
-        apply H1.
-      assumption.
-    assert(Midpoint P' C D').
-      eapply symmetry_preserves_midpoint.
-        apply H1.
-        apply H5.
-        apply H4.
-      assumption.
-    unfold Per.
-    exists P'.
-    split.
-      assumption.
-    unfold Per in H7.
-    ex_and H7 D''.
-    assert (D''= D).
-      eapply symmetric_point_uniqueness.
-        apply H7.
-      apply l7_2.
-      assumption.
-    subst D''.
-    unfold Per in H8.
-    ex_and H8 D''.
-    assert (D' = D'').
-      eapply symmetric_point_uniqueness.
-        apply l7_2.
-        apply H9.
-      assumption.
-    subst D''.
-    assert (Midpoint P C' D).
-      eapply symmetry_preserves_midpoint.
-        apply l7_2.
-        apply H1.
-        apply l7_2.
-        apply H5.
-        apply l7_2.
-        apply H4.
-      assumption.
-    assert (Cong C D C' D').
-      eapply l7_13.
-        apply H1.
-      apply l7_2.
-      assumption.
-    assert (Cong C' D C D').
-      eapply l7_13.
-        apply l7_2.
-        apply H1.
-      apply l7_2.
-      assumption.
-    assert(Cong P D P' D').
-      eapply l7_13.
-        apply l7_2.
-        apply H5.
-      apply l7_2.
-      assumption.
-    assert (Cong P D P' C).
-      eapply cong_transitivity.
-        apply H16.
-      unfold Midpoint in H10.
-      spliter.
-      apply cong_right_commutativity.
-      apply cong_symmetry.
-      assumption.
-    assert (IFSC C' P D B D' P' C B).
-      unfold IFSC.
-      repeat split.
-        apply midpoint_bet.
-        assumption.
-        apply midpoint_bet.
-        apply l7_2.
-        assumption.
-        apply cong_right_commutativity.
-        assumption.
-        assumption.
-        apply cong_commutativity.
-        assumption.
-      apply cong_right_commutativity.
-      apply midpoint_cong.
-      assumption.
-    assert (Cong P B P' B).
-      eapply l4_2.
-      apply H18.
-    apply cong_commutativity.
-    assumption.
+intros A B C C' D P HP HM1 HM2 HM3.
+destruct (symmetric_point_construction B A) as [B' HM4].
+destruct (symmetric_point_construction D A) as [D' HM5].
+destruct (symmetric_point_construction P A) as [P' HM6].
+destruct (eq_dec_points A B) as [|HAB].
+- subst B; apply l8_2, l8_5.
+- assert (HP1 : rightAngle B' B C)
+    by (apply (l8_3 A); [assumption|assumption|left; apply midpoint_bet, HM4]).
+  assert (HP2 : rightAngle B B' C').
+    {
+    apply (l8_10 B' B C); [assumption|].
+    repeat split; [Cong|apply (l7_13 A); assumption|].
+    apply (l7_13 A); [apply l7_2|]; assumption.
+    }
+  assert (HM7 : midpoint B' D' C').
+    {
+    apply (symmetry_preserves_midpoint D B C D' B' C' A);
+    [assumption|assumption|apply l7_2, HM2|assumption].
+    }
+  assert (HM8 : midpoint P' C D')
+    by (apply (symmetry_preserves_midpoint C' P D C P' D' A); assumption).
+  assert (HC1 : congruent B C' B D')
+    by (apply (per_double_cong B B' C' D'); [|apply l7_2]; assumption).
+  assert (HC2 : congruent C' D C D')
+    by (apply (l7_13 A); apply l7_2; assumption).
+  assert (HC3 : congruent P D P' D')
+    by (apply (l7_13 A); apply l7_2; assumption).
+  exists P'; split; [assumption|].
+  destruct HM1 as [HB1 HC4]; destruct HM3 as [HB2 HC5];
+  destruct HM8 as [HB3 HC6].
+  apply cong_commutativity, (l4_2 C' P D B D' P' C B);
+  repeat split; Between; Cong.
+  apply (cong_transitivity P D P' D'); Cong.
 Qed.
 
 Lemma l8_20_2 : forall A B C C' D P,
-  Per A B C -> Midpoint P C' D -> Midpoint A C' C -> Midpoint B D C -> B<>C -> A<>P.
+  rightAngle A B C -> midpoint P C' D -> midpoint A C' C -> midpoint B D C ->
+  B <> C -> A <> P.
 Proof.
-    intros.
-    intro.
-    subst P.
-    assert (C = D).
-      eapply symmetric_point_uniqueness.
-        apply H1.
-      assumption.
-    subst D.
-    assert (B = C).
-      apply l7_3.
-      assumption.
-    subst C.
-    absurde.
+intros A B C C' D P HP HM1 HM2 HM3 HBC HAP; subst P.
+assert (C = D) by (apply (symmetric_point_uniqueness C' A); assumption).
+subst D; apply HBC, l7_3, HM3.
 Qed.
 
-Lemma perp_col1 : forall A B C D X,
- C <> X -> Perp A B C D -> Col C D X -> Perp A B C X.
+Lemma l8_18_existence : forall A B C,
+  ~ collinear A B C -> exists X, collinear A B X /\ perpendicular A B C X.
 Proof.
-    intros.
-    assert (T:=perp_distinct A B C D H0).
-    spliter.
-    unfold Perp in *.
-    ex_and H0 P.
-    exists P.
-    unfold Perp_at in *.
-    spliter.
-    repeat split.
-      assumption.
-      assumption.
-      assumption.
-      apply col_permutation_2.
-      eapply col_transitivity_2.
-        intro.
-        apply H3.
-        apply sym_equal.
-        apply H8.
-        apply col_permutation_4.
-        assumption.
-      apply col_permutation_3.
-      assumption.
-    intros.
-    apply H7.
-      assumption.
-    apply col_permutation_2.
-    eapply col_transitivity_1.
-      apply H.
-      apply col_permutation_5.
-      assumption.
-    apply col_permutation_1.
-    assumption.
-Qed.
-
-
-
-
-Lemma l8_18_existence : forall A B C, ~ Col A B C -> exists X, Col A B X /\ Perp A B C X.
-Proof.
-    intros.
-    prolong B A Y A C.
-    assert (exists P, Midpoint P C Y) by (apply l7_25 with A;Cong).
-    ex_and H2 P.
-    assert (Per A P Y) by (unfold Per;exists C;auto using l7_2).
-    prolong A Y Z Y P.
-    prolong P Y Q Y A.
-    prolong Q Z Q' Q Z.
-    assert (Midpoint Z Q Q') by (unfold Midpoint;split;Cong).
-    prolong Q' Y C' Y C.
-    assert (exists X, Midpoint X C C') by (apply l7_25 with Y;Cong).
-    ex_and H13 X.
-    assert (OFSC A Y Z Q Q Y P A) by (unfold OFSC;repeat split;Between;Cong).
-    show_distinct A Y.
-      intuition auto with col.
-    assert (Cong Z Q P A) by (eauto using five_segment_with_def).
-    assert (Cong_3 A P Y Q Z Y) by (unfold Cong_3;repeat split;Cong).
-    assert (Per Q Z Y) by (eauto using l8_10).
-    assert (Per Y Z Q) by eauto using l8_2.
-    (* diversion *)
-    show_distinct P Y.
-      apply H; Col.
-    unfold Per in H19.
-    ex_and H19 Q''.
-    assert (Q' = Q'').
-      eapply symmetric_point_uniqueness.
-        apply H10.
-      assumption.
-    subst Q''.
-    assert (hy:Bet Z Y X).
-      apply (l7_22 Q C Q' C' Y Z X);Cong.
-      assert (T:=outer_transitivity_between2 C P Y Q).
-      assert_bets.
-      apply between_symmetry.
-      apply T;Between.
-    show_distinct Q Y.
-      intuition.
-    assert (Per Y X C) by (unfold Per;exists C';split;Cong).
-    assert_diffs.
-    assert (Col P Y Q).
-      unfold Col.
-      left.
-      assumption.
-    assert(Col P Y C).
-      unfold Midpoint in H3.
-      spliter.
-      unfold Col.
-      right; right.
-      assumption.
-    assert (Col P Q C) by ColR.
-    assert (Col Y Q C) by ColR.
-    assert (Col A Y B) by Col.
-    assert (Col A Y Z) by Col.
-    assert (Col A B Z) by ColR.
-    assert (Col Y B Z) by ColR.
-    assert (Col Q Y P) by Col.
-    assert(Q <> C).
-      intro.
-      subst Q.
-      unfold Midpoint in *.
-      spliter.
-      apply H.
-      assert (Bet B Y Z) by (apply outer_transitivity_between2 with A;auto).
-      apply between_symmetry in H3.
-      assert (Y = P).
-        eapply between_equality.
-          apply H3.
-        assumption.
-      treat_equalities.
-      intuition.
-    assert (Col Y B Z) by ColR.
-    show_distinct Y Q'. intuition.
-    assert (Col Y Q' C') by Col.
-    assert (Q <> Q').
-      intro.
-      unfold OFSC, Cong_3 in *.
-      spliter.
-      treat_equalities.
-      apply H.
-      ColR.
-    assert (C <> C').
-      intro.
-      subst C'.
-      apply l7_3 in H14.
-      subst X.
-      assert (Col Z Q Q') by ColR.
-      assert (Y <> Z).
-        intro.
-        subst Z.
-        unfold OFSC, Cong_3, Midpoint in *.
-        spliter.
-        treat_equalities.
-        intuition.
-      apply H.
-      ColR.
-    (* end of C<>C' *)
-    assert(OFSC Q Y C Z Q' Y C' Z).
-      unfold OFSC.
-      repeat split;Between;Cong.
-      unfold OFSC, Midpoint in *.
-      spliter.
-      eapply outer_transitivity_between with P;Between;Cong.
-    assert (Cong C Z C' Z) by (eauto using five_segment_with_def).
-    assert (Col Z Y X) by Col.
-    show_distinct Y Z. intuition.
-    assert(C <> X).
-      intro.
-      subst X.
-      unfold OFSC,Cong_3,Midpoint in *.
-      spliter.
-      treat_equalities.
-      intuition.
-    assert(X <> Y).
-      intro.
-      subst X.
-      unfold OFSC,Cong_3,Midpoint in *.
-      spliter.
-      clean_duplicated_hyps.
-      clean_trivial_hyps.
-      show_distinct C' Y.
-        intuition.
-      assert (Col Y C' P ).
-        eapply col_transitivity_1 with C.
-          intuition.
-          unfold Col.
-          right;right.
-          apply between_symmetry.
-          assumption.
-        apply col_permutation_1.
-        assumption.
-      show_distinct P Q.
-        intuition.
-      assert (Col Y P Q') by ColR.
-      assert (Col Y Q Q') by ColR.
-      assert (Col Q Y Z) by ColR.
-      assert (Col Y Z C) by ColR.
-      apply H.
-      ColR.
-    assert (Perp_at X Y Z C X).
-      eapply l8_13_2;Col.
-      exists Y.
-      exists C.
-      repeat split;Col.
-    assert (Col A B X) by ColR.
-    exists X.
-    split.
-      assumption.
-    unfold Perp.
-    exists X.
-    unfold Perp_at.
-    repeat split;Col.
-    intros.
-    unfold Perp_at in H52.
-    spliter.
-    apply H57;ColR.
+intros A B C HNC.
+destruct (not_col_distincts A B C HNC) as [_ [HAB [HBC HAC]]].
+destruct (segment_construction B A A C) as [Y [HB1 HC1]].
+destruct (l7_25 C Y A) as [P HM1]; [Cong|].
+assert (HP1 : rightAngle A P Y) by (exists C; split; [apply l7_2|]; Cong).
+destruct (segment_construction A Y Y P) as [Z [HB2 HC2]].
+destruct (segment_construction P Y Y A) as [Q [HB3 HC3]].
+destruct (segment_construction Q Z Q Z) as [Q' [HB4 HC4]].
+assert (HM2 : midpoint Z Q Q') by (split; Cong).
+destruct (segment_construction Q' Y Y C) as [C' [HB5 HC5]].
+destruct (l7_25 C C' Y) as [X HM3]; [Cong|].
+assert (HAY : A <> Y) by (intro; treat_equalities; auto).
+assert (HPY : P <> Y) by (intro; treat_equalities; apply HNC; ColR).
+assert (HC6 : congruent Z Q P A).
+  {
+  apply (five_segment_with_def A Y Z Q Q Y P A);
+  [repeat split; Between; Cong|auto].
+  }
+assert (HP2 : rightAngle Q Z Y) by (apply (l8_10 A P Y); [|repeat split]; Cong).
+assert (HC7 : congruent Y Q Y Q')
+  by (apply (per_double_cong Y Z Q Q'); [apply l8_2, HP2|exact HM2]).
+assert (HB6 : betweenNonStrict Q Y C).
+  {
+  destruct HM1 as [HB6 _].
+  apply between_symmetry, (outer_transitivity_between2 C P Y Q); auto.
+  }
+assert (HB7 : betweenNonStrict Z Y X) by (apply (l7_22 Q C Q' C' Y Z X); Cong).
+assert (HYZ : Y <> Z) by (intro; treat_equalities; auto).
+assert (HYC : Y <> C) by (intro; subst; apply HNC; ColR).
+assert (HQY : Q <> Y) by (intro; treat_equalities; auto).
+assert (HYC' : Y <> C') by (intro; treat_equalities; auto).
+assert (HQQ' : Q <> Q') by (intro; treat_equalities; apply HNC; ColR).
+assert (HCX : C <> X) by (intro; treat_equalities; apply HNC; ColR).
+assert (HXY : X <> Y) by (intro; treat_equalities; apply HNC; ColR).
+exists X; split; [ColR|].
+apply (perp_col2 Y Z A B C X); [|assumption|ColR|ColR].
+exists X; apply l8_13_2; [assumption|assumption|Col|Col|].
+exists Y, C; repeat split; Col.
+exists C'; split; Cong.
 Qed.
 
 Lemma l8_21_aux : forall A B C,
- ~ Col A B C -> exists P, exists T, Perp A B P A /\ Col A B T /\ Bet C T P.
+  ~ collinear A B C ->
+  exists P, exists T,
+    perpendicular A B P A /\ collinear A B T /\ betweenNonStrict C T P.
 Proof.
-    intros.
-    assert (exists X : Tpoint, Col A B X /\ Perp A B C X).
-      eapply l8_18_existence.
-      assumption.
-    ex_and H0 X.
-    assert (Perp_at X A B C X).
-      eapply l8_15_1; assert_diffs; auto.
-    assert (Per A X C).
-      unfold Perp_at in H2.
-      spliter.
-      apply H6.
-        apply col_trivial_1.
-      apply col_trivial_1.
-    assert(HH:= H3).
-    unfold Per in H3.
-    ex_and H3 C'.
-    double C A C''.
-    assert (exists P, Midpoint P C' C'').
-      eapply l7_25.
-      unfold Midpoint in *.
-      spliter.
-      eapply cong_transitivity.
-        apply cong_symmetry.
-        apply H4.
-      apply cong_left_commutativity.
-      assumption; spliter.
-    ex_elim H6 P.
-    assert (Per X A P).
-      eapply l8_20_1.
-        apply HH.
-        apply l7_2.
-        apply H7.
-        apply l7_2.
-        apply H5.
-      apply l7_2.
-      assumption.
-    assert (X <> C).
-      intro.
-      subst C.
-      apply H.
-      assumption.
-    assert (A <> P).
-      eapply l8_20_2.
-        apply HH.
-        apply l7_2.
-        apply H7.
-        apply l7_2.
-        assumption.
-        apply l7_2.
-        assumption.
-      assumption.
-    assert (exists T, Bet P T C /\ Bet A T X).
-      eapply l3_17.
-        apply midpoint_bet.
-        apply l7_2.
-        apply H5.
-        apply midpoint_bet.
-        apply l7_2.
-        apply H3.
-      apply midpoint_bet.
-      apply l7_2.
-      apply H7.
-    ex_and H10 T.
-    induction (eq_dec_points A X).
-      subst X.
-      exists P.
-      exists T.
-      apply between_identity in H11.
-      subst T.
-      assert (C'= C'').
-        eapply symmetric_point_uniqueness.
-          apply H3.
-        assumption.
-      subst C''.
-      apply l7_3 in H7.
-      subst P.
-      assert (Col A C C') by ColR.
-      repeat split;Col;Between.
-      apply perp_col0 with C A;auto using perp_sym;Col.
-    exists P.
-    exists T.
-    repeat split.
-      unfold Perp.
-      exists A.
-      unfold Perp_at.
-      repeat split.
-        assert_diffs; auto.
-        auto.
-        apply col_trivial_1.
-        apply col_trivial_3.
-      unfold Perp_at in H2.
-      spliter.
-      intros.
-      eapply per_col in H6.
-        apply l8_2 in H6.
-        eapply per_col in H6.
-          eapply l8_2 in H6.
-          apply H6.
-          assumption.
-        ColR.
-        assumption.
-      ColR.
-      ColR.
-    Between.
+intros A B C HNC.
+destruct (l8_18_existence A B C HNC) as [X [HC1 HP1]].
+assert (HP2 : rightAngle A X C)
+  by (destruct (l8_15_1 A B C X HC1 HP1) as [_ [_ [_ [_ H]]]]; apply H; Col).
+destruct (symmetric_point_construction C X) as [C' HM1].
+destruct (symmetric_point_construction C A) as [C'' HM2].
+assert (HC2 : congruent A C A C')
+  by (apply (per_double_cong A X C C'); assumption).
+destruct (l7_25 C'' C' A) as [P HM3]; [destruct HM2; eCong|].
+assert (HP3 : rightAngle X A P)
+  by (apply (l8_20_1 A X C C'' C' P); [..|apply l7_2|apply l7_2]; assumption).
+assert (HXC : X <> C) by (intro; subst; contradiction).
+assert (HAP : A <> P)
+  by (apply (l8_20_2 A X C C'' C' P); [..|apply l7_2|apply l7_2|]; assumption).
+destruct (l3_17 C'' A C C' X P) as [T [HB1 HB2]];
+[destruct HM2; Between|destruct HM1; Between|destruct HM3; assumption|].
+exists P, T; destruct (eq_dec_points A X) as [|HAX].
+- subst X; treat_equalities; split; [|split; [Col|Between]].
+  apply (perp_col2_bis A B C A P A); [assumption|ColR|Col|auto].
+- split; [|split; [ColR|Between]].
+  exists A; apply l8_13_2; [apply (perp_not_eq_1 A B C X HP1)|auto|Col|Col|].
+  exists X, P; repeat split; Col.
 Qed.
 
 Lemma l8_21 : forall A B C,
- A <> B -> exists P, exists T, Perp A B P A /\ Col A B T /\ Bet C T P.
+  A <> B ->
+  exists P, exists T,
+    perpendicular A B P A /\ collinear A B T /\ betweenNonStrict C T P.
 Proof.
-    intros.
-    induction(col_dec A B C).
-      assert (exists C', ~ Col A B C').
-        eapply not_col_exists.
-        assumption.
-      ex_elim H1 C'.
-      assert ( exists P : Tpoint, (exists T : Tpoint, Perp A B P A /\ Col A B T /\ Bet C' T P)).
-        eapply l8_21_aux.
-        assumption.
-      ex_elim H1 P.
-      ex_and H3 T.
-      exists P.
-      exists C.
-      repeat split.
-        assumption.
-        assumption.
-      apply between_trivial2.
-    eapply l8_21_aux.
-    assumption.
+intros A B C HAB.
+destruct (col_dec A B C) as [HC|HNC]; [|apply l8_21_aux, HNC].
+destruct (not_col_exists A B HAB) as [C' HNC].
+destruct (l8_21_aux A B C' HNC) as [P [T [HP [HC' HB]]]].
+exists P, C; repeat split; [assumption|assumption|Between].
 Qed.
 
-Lemma per_cong : forall A B P R X ,
- A <> B -> A <> P ->
- Per B A P -> Per A B R ->
- Cong A P B R -> Col A B X -> Bet P X R ->
- Cong A R P B.
+Lemma per_cong : forall A B P R X,
+  rightAngle B A P -> rightAngle A B R ->
+  congruent A P B R -> collinear A B X -> betweenNonStrict P X R ->
+  congruent A R P B.
 Proof.
-    intros.
-    assert (Per P A B).
-      apply l8_2.
-      assumption.
-    double B R Q.
-    assert (B <> R).
-      intro.
-      subst R.
-      apply cong_identity in H3.
-      subst P.
-      absurde.
-    assert (Per A B Q).
-      eapply per_col.
-        apply H8.
-        assumption.
-      unfold Col.
-      left.
-      apply midpoint_bet.
-      assumption.
-    assert (Per P A X).
-      eapply per_col.
-        apply H.
-        assumption.
-      assumption.
-    assert (B <> Q).
-      intro.
-      subst Q.
-      apply l7_3 in H7.
-      subst R.
-      absurde.
-    assert (Per R B X).
-      eapply per_col.
-        intro.
-        apply H.
-        apply sym_equal.
-        apply H12.
-        apply l8_2.
-        assumption.
-      apply col_permutation_4.
-      assumption.
-    assert (X <> A).
-      intro.
-      subst X.
-      assert (~Col P A R).
-        eapply per_not_colp.
-          apply H.
-          assumption.
-          assumption.
-          assumption.
-        assumption.
-      apply H13.
-      unfold Col.
-      left.
-      assumption.
-    double P A P'.
-    prolong P' X R' X R.
-    assert (exists M, Midpoint M R R').
-      eapply l7_25.
-      apply cong_symmetry.
-      apply H16.
-    ex_elim H17 M.
-    assert (Per X M R).
-      unfold Per.
-      exists R'.
-      split.
-        assumption.
-      apply cong_symmetry.
-      assumption.
-    assert (Cong X P X P').
-      apply l8_2 in H10.
-      unfold Per in H10.
-      ex_and H10 P''.
-      assert (P'=P'').
-        eapply symmetric_point_uniqueness.
-          apply H14.
-        apply H10.
-      subst P''.
-      assumption.
-    assert (X <> P').
-      intro.
-      subst P'.
-      apply cong_identity in H19.
-      subst X.
-      apply l7_3 in H14.
-      subst P.
-      absurde.
-    assert (P <> P').
-      intro.
-      subst P'.
-      eapply l7_3 in H14.
-      subst P.
-      absurde.
-    assert(~Col X P P').
-      intro.
-      assert(Col X P A).
-        eapply col3.
-          apply H21.
-          apply col_permutation_1.
-          assumption.
-          apply col_trivial_3.
-        unfold Col.
-        right;left.
-        apply between_symmetry.
-        apply midpoint_bet.
-        assumption.
-      apply col_permutation_1 in H23.
-      assert (P = A \/ X = A).
-        eapply l8_9.
-          assumption.
-        assumption.
-      induction H24.
-        subst P.
-        absurde.
-      apply H13.
-      assumption.
-    assert (Bet A X M).
-      apply (l7_22 P R P' R'); trivial.
-      apply cong_symmetry.
-      assumption.
-    assert (X <> R).
-      intro.
-      treat_equalities.
-      apply l8_8 in H12.
-      treat_equalities.
-      unfold Midpoint in *.
-      spliter.
-      treat_equalities.
-      intuition.
-    assert (X <> R').
-      intro.
-      subst R'.
-      apply cong_symmetry in H16.
-      apply cong_identity in H16.
-      apply H24.
-      assumption.
-    assert (M <> X).
-      intro.
-      subst M.
-      apply H22.
-      eapply col_transitivity_1.
-        apply H24.
-        unfold Col.
-        right; right.
-        assumption.
-      eapply col_transitivity_1.
-        apply H25.
-        unfold Col.
-        right;right.
-        apply midpoint_bet.
-        assumption.
-      unfold Col.
-      right; right.
-      assumption.
-    assert (M = B).
-      eapply (l8_18_uniqueness A X R).
-        intro.
-        assert (Col A B R).
-          eapply col_transitivity_1.
-            intro.
-            apply H13.
-            apply sym_equal.
-            apply H28.
-            apply col_permutation_5.
-            assumption.
-          assumption.
-        eapply per_not_col.
-          apply H; apply H12.
-          apply H8.
-          assumption.
-        assumption.
-        unfold Col.
-        left.
-        assumption; eapply col_transitivity_1.
-        apply per_perp in H17.
-          apply perp_comm.
-          eapply perp_col.
-            assumption.
-            apply H17.
-          unfold Col.
-          right;right.
-          assumption.
-          auto.
-        intro.
-        subst M.
-        apply (symmetric_point_uniqueness R R R R')  in H18.
-          subst R'.
-          apply H22.
-          eapply col_transitivity_1.
-            apply H25.
-            unfold Col.
-            right;right.
-            assumption.
-          unfold Col.
-          right; right.
-          assumption.
-        eapply l7_3_2.
-        apply col_permutation_5.
-        assumption.
-      apply per_perp in H10.
-        apply perp_comm.
-        eapply perp_col.
-          apply H13.
-          apply perp_comm.
-          eapply perp_col.
-            intro.
-            apply H13.
-            apply sym_equal.
-            apply H27.
-            apply perp_right_comm.
-            apply per_perp in H2.
-              apply H2.
-              assumption.
-            assumption.
-          assumption.
-        apply col_trivial_2.
-        auto.
-      intro.
-      apply H13.
-      subst X.
-      reflexivity.
-    subst M.
-    assert(OFSC P X R P' P' X R' P).
-      unfold OFSC.
-      repeat split.
-        assumption.
-        assumption.
-        apply cong_commutativity.
-        assumption.
-        apply cong_symmetry.
-        assumption.
-        apply cong_pseudo_reflexivity.
-      apply cong_symmetry.
-      assumption.
-    assert (Cong R P' R' P).
-      eapply five_segment_with_def.
-        apply H27.
-      intro.
-      subst X.
-      apply H22.
-      apply col_trivial_1.
-    assert (IFSC P' A P R R' B R P).
-      unfold IFSC.
-      repeat split.
-        apply between_symmetry.
-        apply midpoint_bet.
-        assumption.
-        apply between_symmetry.
-        apply midpoint_bet.
-        assumption.
-        eapply l2_11.
-          apply between_symmetry.
-          apply midpoint_bet.
-          apply H14.
-          apply between_symmetry.
-          apply midpoint_bet.
-          apply H18.
-          eapply cong_transitivity.
-            apply midpoint_cong.
-            apply l7_2.
-            apply H14.
-          eapply cong_transitivity.
-            apply H3.
-          apply cong_commutativity.
-          apply midpoint_cong.
-          assumption.
-        assumption.
-        assumption.
-        Cong.
-      apply cong_pseudo_reflexivity.
-    eapply cong_right_commutativity.
-    eapply l4_2.
-    eapply H29.
+intros A B P R X HP1 HP2 HC1 HC2 HB1.
+destruct (eq_dec_points A B) as [HAB|HAB]; [treat_equalities; finish|].
+destruct (eq_dec_points A P) as [HAP|HAP]; [treat_equalities; finish|].
+assert (HBR : B <> R) by (intro; treat_equalities; auto).
+assert (HP3 : rightAngle P A X)
+  by (apply (per_col P A B X); [assumption|apply l8_2, HP1|assumption]).
+assert (HXA : X <> A).
+  {
+  intro H; subst X; apply HAB, (l8_7 R); apply l8_2; [|assumption].
+  apply (per_col B A P R); [assumption|assumption|apply bet_col in HB1; Col].
+  }
+assert (HXR : X <> R)
+  by (intro; subst X; destruct (l8_9 A B R HP2 HC2); auto).
+assert (HPX : P <> X) by (intro; subst X; destruct (l8_9 P A P); Col).
+destruct (symmetric_point_construction P A) as [P' HM1].
+destruct (segment_construction P' X X R) as [R' [HB2 HC3]].
+destruct (l7_25 R R' X) as [M HM2]; [Cong|].
+assert (HC4 : congruent X P X P')
+  by (apply (per_double_cong X A P P'); [apply l8_2|]; assumption).
+assert (HB3 : betweenNonStrict A X M) by (apply (l7_22 P R P' R' X A M); Cong).
+assert (HXR' : X <> R') by (intro; treat_equalities; auto).
+assert (HPP' : P <> P') by (intro; treat_equalities; auto).
+assert (HMX : M <> X)
+  by (intro; subst M; destruct (l8_9 P A X); auto; ColR).
+assert (HC5 : collinear A B M) by ColR.
+assert (M = B); [|subst M].
+  {
+  apply (l8_7 R).
+  - apply (per_col R M X B); [auto|apply l8_2; exists R'; split; Cong|ColR].
+  - apply (per_col R B A M); [auto|apply l8_2, HP2|Col].
+  }
+assert (HC6 : congruent R P' R' P).
+  {
+  apply (five_segment_with_def P X R P' P' X R' P);
+  [repeat split; Cong|assumption].
+  }
+apply cong_right_commutativity, (l4_2 P' A P R R' B R P).
+repeat split; Between; Cong.
+apply (l2_11 P' A P R' B R); Between; Cong.
+apply (cong_transitivity P' A A P); [Cong|].
+apply (cong_transitivity A P B R); Cong.
 Qed.
-
 
 Lemma perp_cong : forall A B P R X,
- A <> B -> A <> P ->
- Perp A B P A -> Perp A B R B ->
- Cong A P B R -> Col A B X -> Bet P X R ->
- Cong A R P B.
+  perpendicular A B P A -> perpendicular A B R B ->
+  congruent A P B R -> collinear A B X -> betweenNonStrict P X R ->
+  congruent A R P B.
 Proof.
-    intros.
-    apply (per_cong A B P R X).
-      assumption.
-      assumption.
-      apply perp_per_1.
-      assumption.
-      eapply perp_per_1.
-        auto.
-      apply perp_left_comm;auto.
-      assumption.
-      assumption.
-    assumption.
-Qed.
-
-Lemma perp_exists : forall O A B, A <> B -> exists X, Perp O X A B.
-Proof.
-    intros.
-    induction(col_dec A B O).
-      destruct (diff_col_ex3 A B O H0) as [C].
-      spliter.
-      destruct (l8_21 O C O H3) as [P [T]].
-      spliter.
-      exists P.
-      apply perp_comm.
-      apply perp_sym.
-      apply (perp_col2 O C); ColR.
-    destruct (l8_18_existence A B O H0) as [X []].
-    exists X.
-    apply perp_sym.
-    apply H2.
-Qed.
-
-Lemma perp_vector : forall A B, A <> B -> (exists X, exists Y, Perp A B X Y).
-Proof.
-    intros.
-    exists A.
-    destruct (perp_exists A A B) as [Y]; auto.
-    exists Y; Perp.
-Qed.
-
-Lemma midpoint_existence_aux : forall A B P Q T,
-  A<>B -> Perp A B Q B -> Perp A B P A ->
-  Col A B T -> Bet Q T P -> Le A P B Q ->
-  exists X, Midpoint X A B.
-Proof.
-    intros.
-    unfold Le in H4.
-    ex_and H4 R.
-    assert (exists X, Bet T X B /\ Bet R X P).
-      eapply inner_pasch.
-        apply between_symmetry.
-        apply H3.
-      auto.
-    ex_and H6 X.
-    assert (Col A B X).
-      induction (eq_dec_points T B).
-        subst T.
-        apply between_identity in H6.
-        subst X.
-        Col.
-     ColR.
-     induction(col_dec A B P).
-      assert (B=A \/ P=A).
-        eapply l8_9.
-          apply perp_per_1.
-          assumption.
-        apply col_permutation_4.
-        assumption.
-      induction H10.
-        exists A.
-        subst B.
-        eapply l7_3_2.
-      treat_equalities.
-      apply perp_distinct in H1.
-      spliter.
-      absurde.
-    assert (B <> R).
-      intro.
-      subst R.
-      treat_equalities.
-      apply H9.
-      apply col_trivial_3.
-    assert (~Col A B Q).
-      intro.
-      assert (A=B \/ Q=B).
-        eapply l8_9.
-          apply perp_per_2.
-            auto.
-          apply perp_comm.
-          assumption.
-        assumption.
-      induction H12.
-        apply H.
-        assumption.
-      subst Q.
-      treat_equalities.
-      absurde.
-    assert (~Col A B R).
-      intro.
-      assert (Col B A Q).
-        ColR.
-      Col.
-    show_distinct P R.
-      intuition.
-    induction (eq_dec_points A P).
-      subst P.
-      apply perp_distinct in H1.
-      spliter.
-      absurde.
-    assert (Perp A B R B).
-      eapply perp_col.
-        assumption.
-        apply perp_sym.
-        apply perp_left_comm.
-        eapply perp_col.
-          assumption.
-          apply perp_left_comm.
-          apply perp_sym.
-          apply H0.
-        Col.
-      Col.
-    apply between_symmetry in H7.
-    assert (Cong A R P B).
-      apply (perp_cong A B P R X); assumption.
-    assert (Midpoint X A B /\ Midpoint X P R).
-      apply (l7_21 A P B R X); Col; Cong.
-    spliter. exists X.
-    assumption.
-Qed.
-
-(** This following result is very important, it shows the existence of a midpoint.
- The proof is involved because we are not using continuity axioms.
-*)
-
-(** This corresponds to l8_22 in Tarski's book. *)
-
-Lemma midpoint_existence : forall A B, exists X, Midpoint X A B.
-Proof.
-    intros.
-    induction (eq_dec_points A B).
-      subst B.
-      exists A.
-      apply l7_3_2.
-    cut(exists Q, Perp A B B Q).
-      intro.
-      ex_elim H0 Q.
-      cut(exists P, exists T, Perp A B P A /\ Col A B T /\ Bet Q T P).
-        intros.
-        ex_elim H0 P.
-        ex_and H2 T.
-        assert (Le A P B Q \/ Le B Q A P) by (apply le_cases).
-        induction H4.
-          apply midpoint_existence_aux with P Q T; Perp.
-        assert (exists X : Tpoint, Midpoint X B A)
-          by (apply (midpoint_existence_aux B A Q P T); finish).
-        ex_elim H5 X.
-        exists X.
-        Midpoint.
-       apply l8_21;assumption.
-    assert (exists P : Tpoint, (exists T : Tpoint, Perp B A P B /\ Col B A T /\ Bet A T P)) by (apply (l8_21 B A);auto).
-    ex_elim H0 P.
-    ex_elim H1 T.
-    spliter.
-    exists P.
-    Perp.
-Qed.
-
-
-Lemma perp_in_id : forall A B C X, Perp_at X A B C A -> X = A.
-Proof.
-    intros.
-    assert (Perp A B C A).
-      unfold Perp.
-      exists X.
-      assumption.
-    assert (A <> B /\ C <> A).
-      apply perp_distinct.
-      assumption.
-    spliter.
-    assert (HH:=H0).
-    apply perp_perp_in in HH.
-    assert (l8_16_1:=l8_16_1 A B C B A).
-    assert (~Col A B C /\ Per C A B).
-      apply l8_16_1;Col.
-    spliter.
-    unfold Perp_at in H.
-    spliter.
-    apply l8_18_uniqueness with A B C; Col.
-      apply perp_sym.
-      eapply perp_col with A; Col; Perp.
-        intro.
-        subst X.
-        Col.
-Qed.
-
-
-Lemma l8_22 : forall A B P R X ,
- A <> B -> A <> P ->
- Per B A P -> Per A B R ->
- Cong A P B R -> Col A B X -> Bet P X R ->
- Cong A R P B /\ Midpoint X A B /\ Midpoint X P R.
-Proof.
-    intros.
-    assert (Cong A R P B).
-      apply (per_cong A B P R X); assumption.
-    split.
-      assumption.
-    assert (~ Col B A P).
-      apply per_not_col.
-        auto.
-        assumption.
-      assumption.
-    apply l7_21; Col; Cong.
-    intro; treat_equalities; Col.
-Qed.
-
-Lemma l8_22_bis : forall A B P R X,
- A <> B -> A <> P ->
- Perp A B P A -> Perp A B R B ->
- Cong A P B R -> Col A B X -> Bet P X R ->
- Cong A R P B /\ Midpoint X A B /\ Midpoint X P R.
-Proof.
-    intros.
-    apply l8_22; auto.
-       apply perp_per_1;auto.
-       apply perp_per_1;Perp.
-Qed.
-
-Lemma perp_in_perp : forall A B C D X, Perp_at X A B C D -> Perp A B C D.
-Proof.
-    intros.
-    unfold Perp.
-    exists X.
-    assumption.
-Qed.
-
-End T8_4.
-
-#[global]
-Hint Resolve perp_per_1 perp_per_2 perp_col perp_perp_in perp_in_perp : perp.
-
-Section T8_5.
-
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
-
-Lemma perp_proj : forall A B C D, Perp A B C D -> ~Col A C D -> exists X, Col A B X /\ Perp A X C D.
-Proof.
-    intros.
-    unfold Perp in H.
-    ex_and H X.
-    exists X.
-    split.
-      unfold Perp_at in H1.
-      spliter.
-      apply col_permutation_1.
-      assumption.
-    eapply perp_col.
-      intro.
-      subst X.
-      unfold Perp_at in H1.
-      spliter.
-      apply H0.
-      assumption.
-      apply perp_in_perp in H1.
-      apply H1.
-    unfold Perp_at in H1.
-    spliter.
-    apply col_permutation_1.
-    assumption.
+intros A B P R X HP1 HP2 HC1 HC2 HB.
+destruct (eq_dec_points A B) as [HAB|HAB]; [treat_equalities; finish|].
+destruct (eq_dec_points A P) as [HAP|HAP]; [treat_equalities; finish|].
+apply (per_cong A B P R X);
+[apply perp_per_1, HP1|apply perp_per_1, perp_left_comm, HP2|assumption..].
 Qed.
 
 Lemma l8_24 : forall A B P Q R T,
- Perp P A A B ->
- Perp Q B A B ->
- Col A B T ->
- Bet P T Q ->
- Bet B R Q ->
- Cong A P B R ->
- exists X, Midpoint X A B /\ Midpoint X P R.
+  perpendicular P A A B -> perpendicular Q B A B ->
+  collinear A B T ->
+  betweenNonStrict P T Q -> betweenNonStrict B R Q -> congruent A P B R ->
+  exists X, midpoint X A B /\ midpoint X P R.
 Proof.
-    intros.
-    unfold Le in H4.
-    assert (exists X, Bet T X B /\ Bet R X P).
-      eapply inner_pasch.
-        apply H2.
-      assumption.
-    ex_and H5 X.
-    assert (Col A B X).
-      induction (eq_dec_points T B).
-        subst T.
-        apply between_identity in H5.
-        subst X.
-        apply col_trivial_2.
-      assert (Col T X B).
-        unfold Col.
-        left.
-        assumption.
-      apply col_permutation_4.
-      eapply col_transitivity_1.
-        intro.
-        apply H7.
-        apply sym_equal.
-        apply H9.
-        apply col_permutation_1.
-        assumption.
-      apply col_permutation_2.
-      assumption.
-    assert (A <> B).
-      apply perp_distinct in H.
-      spliter.
-      assumption.
-    assert (A <> P).
-      apply perp_distinct in H.
-      spliter.
-      auto.
-    induction(col_dec A B P).
-      assert (B=A \/ P=A).
-        eapply l8_9.
-          apply perp_per_1.
-          apply perp_sym.
-          assumption.
-        apply col_permutation_4.
-        assumption.
-      induction H11.
-        exists A.
-        subst B.
-        absurde.
-      subst P.
-      absurde.
-    assert (B <> R).
-      intro.
-      subst R.
-      apply cong_identity in H4.
-      subst P.
-      absurde.
-    assert (Q <> B).
-      apply perp_distinct in H0.
-      spliter.
-      assumption.
-    assert (~Col A B Q).
-      intro.
-      assert (A=B \/ Q=B).
-        eapply l8_9.
-          apply perp_per_2.
-            auto.
-          apply perp_comm.
-          apply perp_sym.
-          assumption.
-        assumption.
-      induction H14.
-        contradiction.
-      subst Q.
-      absurde.
-    assert (~Col A B R).
-      intro.
-      assert (Col B A Q).
-        eapply col_transitivity_1.
-          apply H11.
-          apply col_permutation_1.
-          assumption.
-        unfold Col.
-        left.
-        assumption.
-      apply H13.
-      apply col_permutation_4.
-      assumption.
-    assert (P <> R).
-      intro.
-      subst R.
-      apply between_identity in H6.
-      subst X.
-      contradiction.
-    induction (eq_dec_points A P).
-      subst P.
-      apply perp_distinct in H.
-      spliter.
-      absurde.
-    assert (Perp A B R B).
-      eapply perp_col.
-        assumption.
-        apply perp_sym.
-        apply perp_left_comm.
-        eapply perp_col.
-          assumption.
-          apply perp_left_comm.
-          apply H0.
-        unfold Col.
-        right; left.
-        apply between_symmetry.
-        assumption.
-      apply col_trivial_2.
-    assert (Cong A R P B).
-      apply (perp_cong A B P R X).
-        assumption.
-        assumption.
-        apply perp_sym.
-        assumption.
-        assumption.
-        assumption.
-        assumption.
-      apply between_symmetry.
-      assumption.
-    intros.
-    assert (Midpoint X A B /\ Midpoint X P R).
-      apply (l7_21 A P B R X).
-        intro.
-        apply H10.
-        apply col_permutation_5.
-        assumption.
-        assumption.
-        assumption.
-        apply cong_right_commutativity.
-        apply cong_symmetry.
-        assumption.
-        apply col_permutation_5.
-        assumption.
-      unfold Col.
-      left.
-      apply between_symmetry.
-      assumption.
-    exists X.
-    assumption.
+intros A B P Q R T HP1 HP2 HC1 HB1 HB2 HC2.
+destruct (inner_pasch P B Q T R HB1 HB2) as [X [HB3 HB4]].
+destruct (perp_distinct P A A B HP1) as [HPA HAB].
+destruct (perp_distinct Q B A B HP2) as [HQB _].
+assert (HNC1 : ~ collinear A B P) by (apply perp_not_col, perp_sym, HP1).
+assert (HNC2 : ~ collinear A B Q)
+  by (intro; apply (perp_not_col B A Q); [apply perp_left_comm, perp_sym|Col];
+      assumption).
+assert (HBR : B <> R) by (intro; treat_equalities; auto).
+assert (HNC3 : ~ collinear A B R) by (intro; apply HNC2; ColR).
+assert (HC3 : collinear A B X)
+  by (destruct (eq_dec_points T B); [treat_equalities; Col|ColR]).
+assert (HP3 : perpendicular A B R B)
+  by (apply (perp_col2_bis A B Q B R B); [apply perp_sym, HP2|Col|Col|auto]).
+assert (HC4 : congruent A R P B).
+  {
+  apply (perp_cong A B P R X); [apply perp_sym, HP1|assumption..|Between].
+  }
+exists X; apply (l7_21 A P B R X);
+[intro; apply HNC1; Col|intro; treat_equalities; auto|Cong|Cong|Col|].
+apply bet_col; Between.
 Qed.
 
-Lemma col_per2__per : forall A B C P X, A <> B -> Col A B C -> Per A X P -> Per B X P -> Per C X P.
+(** This following result is very important, it shows the existence of a
+    midpoint. The proof is involved because we are not using continuity
+    axioms. *)
+
+(** This corresponds to l8_22 in Tarski's book. *)
+
+Lemma midpoint_existence : forall A B,
+  exists X, midpoint X A B.
 Proof.
-    intros.
-    destruct (symmetric_point_construction P X) as [Q].
-    exists Q; split.
-      assumption.
-    apply (l4_17 A B); try apply per_double_cong with X; assumption.
+intros A B.
+destruct (eq_dec_points A B) as [|HAB]; [subst B; exists A; apply l7_3_2|].
+destruct (l8_21 B A A) as [Q [T' [HP1 _]]]; [auto|].
+destruct (l8_21 A B Q HAB) as [P [T [HP2 [HC HB]]]].
+destruct (le_cases A P B Q) as [[R [HB' HC']]|[R [HB' HC']]].
+- destruct (l8_24 A B P Q R T) as [X [HM _]];
+  [apply perp_sym, HP2|apply perp_right_comm, perp_sym, HP1|exact HC|
+   apply between_symmetry, HB|exact HB'|exact HC'|].
+  exists X; exact HM.
+- destruct (l8_24 B A Q P R T) as [X [HM _]];
+  [apply perp_sym, HP1|apply perp_right_comm, perp_sym, HP2|
+   apply col_permutation_4, HC|exact HB|exact HB'|exact HC'|].
+  exists X; apply l7_2, HM.
 Qed.
 
-Lemma perp_in_per_1 :
- forall A B C D X,
-  Perp_at X A B C D ->
-  Per A X C.
+Lemma l8_22 : forall A B P R X,
+  A <> B -> A <> P ->
+  rightAngle B A P -> rightAngle A B R ->
+  congruent A P B R -> collinear A B X -> betweenNonStrict P X R ->
+  congruent A R P B /\ midpoint X A B /\ midpoint X P R.
 Proof.
-intros.
-unfold Perp_at in *.
-decompose [and] H.
-apply H5;
-Col.
+intros A B P R X HAB HAP HP1 HP2 HC1 HC2 HB.
+assert (HC3 : congruent A R P B) by (apply (per_cong A B P R X); assumption).
+split; [assumption|].
+assert (HNC : ~ collinear B A P) by (apply per_not_col; auto).
+apply l7_21; Col; Cong.
+intro H; treat_equalities; Col.
 Qed.
 
-Lemma perp_in_per_2 :
- forall A B C D X,
-  Perp_at X A B C D ->
-  Per A X D.
-Proof.
-intros.
-unfold Perp_at in *.
-decompose [and] H.
-apply H5;
-Col.
-Qed.
+Lemma perp_in_per_1 : forall A B C D X,
+  perpendicularAt X A B C D -> rightAngle A X C.
+Proof. intros A B C D X [_ [_ [_ [_ HP]]]]; apply HP; Col. Qed.
 
-Lemma perp_in_per_3 :
- forall A B C D X,
-  Perp_at X A B C D ->
-  Per B X C.
-Proof.
-intros.
-unfold Perp_at in *.
-decompose [and] H.
-apply H5;
-Col.
-Qed.
+Lemma perp_in_per_2 : forall A B C D X,
+  perpendicularAt X A B C D -> rightAngle A X D.
+Proof. intros A B C D X [_ [_ [_ [_ HP]]]]; apply HP; Col. Qed.
 
-Lemma perp_in_per_4 :
- forall A B C D X,
-  Perp_at X A B C D ->
-  Per B X D.
-Proof.
-intros.
-unfold Perp_at in *.
-decompose [and] H.
-apply H5;
-Col.
-Qed.
+Lemma perp_in_per_3 : forall A B C D X,
+  perpendicularAt X A B C D -> rightAngle B X C.
+Proof. intros A B C D X [_ [_ [_ [_ HP]]]]; apply HP; Col. Qed.
 
-End T8_5.
+Lemma perp_in_per_4 : forall A B C D X,
+  perpendicularAt X A B C D -> rightAngle B X D.
+Proof. intros A B C D X [_ [_ [_ [_ HP]]]]; apply HP; Col. Qed.
+
+End T8.
 
 #[global]
+Hint Resolve l8_2 : perp.
+#[global]
+Hint Resolve l8_5 : perp.
+#[global]
+Hint Resolve perp_sym perp_left_comm perp_right_comm perp_comm per_perp_in
+             per_perp perp_in_per perp_in_left_comm perp_in_right_comm
+             perp_in_comm l8_12 : perp.
+#[global]
 Hint Resolve perp_in_per_1 perp_in_per_2 perp_in_per_3 perp_in_per_4 : perp.
+#[global]
+Hint Resolve perp_per_1 perp_per_2 perp_col perp_perp_in l8_14_2_1a : perp.
 
-Ltac midpoint M A B :=
- let T:= fresh in assert (T:= midpoint_existence A B);
- ex_and T M.
+Ltac Perp := auto with perp.
 
-Tactic Notation "Name" ident(M) "the" "midpoint" "of" ident(A) "and" ident(B) :=
- midpoint M A B.
+Ltac double A B A' :=
+  assert (mp := symmetric_point_construction A B);
+  elim mp; intros A'; intro; clear mp.
+
+(** Collinearities given by perpendicularAt are added to assert_cols (and
+    thus to ColR). *)
+Ltac assert_cols ::=
+repeat
+  match goal with
+  | H : betweenNonStrict ?X1 ?X2 ?X3      |- _ =>
+      not_exist_hyp_perm_col X1 X2 X3;
+      assert (collinear X1 X2 X3) by (apply bet_col; apply H)
+  | H : midpoint ?X1 ?X2 ?X3              |- _ =>
+      not_exist_hyp_perm_col X1 X2 X3;
+      let N := fresh in assert (N := midpoint_col X2 X1 X3 H)
+  | H : onRay ?X1 ?X2 ?X3                 |- _ =>
+      not_exist_hyp_perm_col X1 X2 X3;
+      let N := fresh in assert (N := out_col X1 X2 X3 H)
+  | H : perpendicularAt ?X ?A ?B ?C ?D    |- _ =>
+      first [not_exist_hyp_perm_col A B X|not_exist_hyp_perm_col C D X];
+      let N := fresh in assert (N := perp_in_col A B C D X H);
+      decompose [and] N; clear N
+  end.
+
+Section T8_6.
+
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
+
+(** Orthogonal projection. [Projp P Q A B] means that Q is the foot of the
+    perpendicular from P to the line AB (Q = P when P is on the line). *)
+
+Lemma projp_char : forall P Q A B,
+  Projp P Q A B <->
+  A <> B /\ (~ collinear A B P /\ perpendicular A B P Q /\ collinear A B Q \/
+             collinear A B P /\ Q = P).
+Proof.
+intros P Q A B; split.
+- intros [HAB [[HCol HPerp]|[HCol HEq]]]; split; auto.
+  left; repeat split; auto.
+  destruct (perp_not_col2 A B P Q HPerp); auto.
+- intros [HAB [[_ [HPerp HCol]]|[HCol HEq]]]; split; auto.
+Qed.
+
+Lemma ncol__projp_char : forall P Q A B, ~ collinear A B P ->
+  (Projp P Q A B <-> collinear A B Q /\ perpendicular A B P Q).
+Proof.
+intros P Q A B HNCol; split.
+- intros [_ [HP|[HCol _]]]; [auto|contradiction].
+- intros [HCol HPerp]; split; [assert_diffs; auto|left; auto].
+Qed.
+
+Lemma projp_existence : forall A B P, A <> B -> exists Q, Projp P Q A B.
+Proof.
+intros A B P HAB.
+destruct (col_dec A B P) as [HCol|HNCol].
+- exists P; split; auto.
+- destruct (l8_18_existence A B P HNCol) as [Q [HCol HPerp]].
+  exists Q; split; auto.
+Qed.
+
+Lemma projp_id : forall P P' Q' A B, Projp P P' A B -> Projp P Q' A B ->
+  P' = Q'.
+Proof.
+intros P P' Q' A B HP1 HP2.
+destruct HP1 as [HAB HE1]; destruct HP2 as [_ HE2].
+destruct HE1 as [[HC1 HP1]|[HC1 HE1]]; destruct HE2 as [[HC2 HP2]|[HC2 HE2]].
+- apply (l8_18_uniqueness A B P); [|Col..].
+  apply perp_not_col2 in HP1; destruct HP1 as [|HNC]; [Col|].
+  intro H; apply HNC; ColR.
+- treat_equalities; apply perp_not_col2 in HP1.
+  destruct HP1 as [HF|HF]; exfalso; apply HF; Col.
+- treat_equalities; apply perp_not_col2 in HP2.
+  destruct HP2 as [HF|HF]; exfalso; apply HF; Col.
+- treat_equalities; easy.
+Qed.
+
+Lemma projp_diff : forall P Q A B, Projp P Q A B -> A <> B.
+Proof. intros P Q A B [HAB _]; auto. Qed.
+
+Lemma projp_col : forall A B P P', Projp P P' A B -> collinear A B P'.
+Proof.
+intros A B P P' H; destruct H as [H' H]; clear H'.
+induction H; spliter; treat_equalities; Col.
+Qed.
+
+Lemma col_projp_eq : forall A B P P', collinear A B P -> Projp P P' A B ->
+  P = P'.
+Proof.
+intros A B P P' HCol1 HProjp.
+destruct HProjp as [HDiff HProjp]; elim HProjp; clear HProjp; intro HProjp;
+[exfalso;  destruct HProjp as [HCol2 HPerp]|spliter; auto].
+apply perp_not_col2 in HPerp; induction HPerp; intuition.
+Qed.
+
+Lemma perp_projp : forall P P' A B, perpendicularAt P' A B P P' ->
+  Projp P P' A B.
+Proof.
+intros P P' A B H.
+split; [apply l8_14_2_1a, perp_not_eq_1 in H; assumption|].
+left; split; [apply perp_in_col in H; spliter; assumption|].
+apply l8_14_2_1a in H; assumption.
+Qed.
+
+Lemma proj_distinct : forall P P' A B, Projp P P' A B -> P' <> A \/ P' <> B.
+Proof.
+intros P P' A B H.
+destruct (eq_dec_points P' A) as [|HP'A]; [|left; assumption].
+subst P'; right; destruct H as [HAB _]; auto.
+Qed.
+
+Lemma projp_idem : forall P P' A B, Projp P P' A B -> Projp P' P' A B.
+Proof.
+intros P P' A B H.
+split; [apply projp_diff with P P'; assumption|].
+right; split; [apply projp_col with P; assumption|reflexivity].
+Qed.
+
+Lemma projp_per : forall A B T P, Projp T P A B ->
+  rightAngle T P A /\ rightAngle T P B /\ collinear A B P.
+Proof.
+intros A B T P HP.
+assert (HCol : collinear A B P) by (apply projp_col with T; assumption).
+destruct HP as [HAB [[_ HPerp]|[_ HEq]]].
+- repeat split; auto.
+    apply (l8_16_1 A B T A P); Col.
+  apply (l8_16_1 A B T B P); Col.
+- subst P; repeat split; Perp.
+Qed.
+
+Lemma per_projp : forall A B T P, A <> B ->
+  rightAngle T P A -> rightAngle T P B -> collinear A B P -> Projp T P A B.
+Proof.
+intros A B T P HAB HPer1 HPer2 HCol.
+split; auto.
+elim (eq_dec_points T P); intro HTP; [subst; right; split; Col|left].
+split; auto.
+elim (eq_dec_points P A); intro HPA.
+  subst P; apply perp_sym, per_perp; auto.
+apply perp_col2 with P A; Col.
+apply perp_sym, per_perp; auto.
+Qed.
+
+Lemma projp_col_projp : forall A B C T P,
+  Projp T P A B -> A <> C -> collinear A B C -> Projp T P A C.
+Proof.
+intros A B C T P [HAB [[HCol HPerp]|[HCol HEq]]] HAC HCol'; split; auto.
+- left; split; [ColR|].
+  apply perp_col2 with A B; Col.
+- right; split; [ColR|auto].
+Qed.
+
+End T8_6.
+
+Ltac midpointTac_aux M A B :=
+  let T := fresh in
+  assert (T := midpoint_existence A B); ex_and T M.
+
+Tactic Notation "midpointTac" ident(M) ident(A) ident(B) :=
+  midpointTac_aux M A B.

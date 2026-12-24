@@ -1,127 +1,65 @@
-Require Export GeoCoq.Main.Tarski_dev.Ch03_bet.
+Require Export GeoCoq.Main.Annexes.bet.
 Require Export GeoCoq.Main.Tactics.CongR.
-
-Ltac congr :=
-  let tpoint := constr:(Tpoint) in
-  let cong := constr:(Cong) in
-    Cong_refl tpoint cong.
-
-Ltac CongR := treat_equalities; unfold Midpoint in *; spliter; Cong; congr.
 
 Section T3.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
-Lemma l4_2 : forall A B C D A' B' C' D', IFSC A B C D A' B' C' D' -> Cong B D B' D'.
+Lemma l4_2 : forall A B C D A' B' C' D',
+  IFSC A B C D A' B' C' D' -> congruent B D B' D'.
 Proof.
-unfold IFSC.
-intros.
-spliter.
-
-induction (eq_dec_points A C).
-
-treat_equalities;assumption.
-
-assert (exists E, Bet A C E /\ C <> E)
- by apply point_construction_different.
-ex_and H6 E.
-prolong A' C' E' C E.
-
-assert  (Cong E D E' D')
- by (
-  apply (five_segment_with_def A C E D A' C' E' D');[
-  unfold OFSC;  repeat split;Cong|
-  assumption]).
-
-apply (five_segment_with_def E C B D E' C' B' D').
-unfold OFSC.
-repeat split; try solve [eBetween| Cong ].
-auto.
+intros A B C D A' B' C' D' [HB1 [HB2 [HC1 [HC2 [HC3 HC4]]]]].
+destruct (eq_dec_points A C) as [|HAC]; [treat_equalities; assumption|].
+destruct (point_construction_different A C) as [E [HB3 HCE]].
+destruct (segment_construction A' C' C E) as [E' [HB4 HC5]].
+apply (five_segment_with_def E C B D E' C' B' D'); [|auto].
+split; [|split]; [eBetween..|].
+split; [|split; [|split]]; Cong.
+apply (five_segment_with_def A C E D A' C' E' D'); [|auto].
+repeat split; Cong.
 Qed.
 
 Lemma l4_3 : forall A B C A' B' C',
-  Bet A B C -> Bet A' B' C' -> Cong A C A' C' -> Cong B C B' C' -> Cong A B A' B'.
+  betweenNonStrict A B C -> betweenNonStrict A' B' C' ->
+  congruent A C A' C' -> congruent B C B' C' ->
+  congruent A B A' B'.
 Proof.
-intros.
-apply cong_commutativity.
-apply (l4_2 A B C A A' B' C' A').
-unfold IFSC.
-repeat split;Cong.
-Qed.
-
-Lemma l4_3_1 : forall A B C A' B' C',
- Bet A B C -> Bet A' B' C' -> Cong A B A' B' -> Cong A C A' C' -> Cong B C B' C'.
-Proof.
-    intros.
-    apply cong_commutativity.
-    eapply l4_3;eBetween;Cong.
+intros A B C A' B' C' HB1 HB2 HC1 HC2.
+apply cong_commutativity, (l4_2 A B C A A' B' C' A').
+repeat split; Cong.
 Qed.
 
 Lemma l4_5 : forall A B C A' C',
-  Bet A B C -> Cong A C A' C' ->
-  exists B', Bet A' B' C' /\ Cong_3 A B C A' B' C'.
+  betweenNonStrict A B C -> congruent A C A' C' ->
+  exists B', betweenNonStrict A' B' C' /\ congruentTriangles A B C A' B' C'.
 Proof.
-intros.
-unfold Cong_3.
-
-assert (exists D', Bet C' A' D' /\ A' <> D')
- by (apply point_construction_different).
-ex_and H1 x'.
-prolong x' A' B' A B.
-prolong x' B' C'' B C.
-
-assert (Bet A' B' C'') by eBetween.
-
-assert (C'' = C').
-eapply (construction_uniqueness x' A' ).
-
-auto.
-eBetween.
-
-apply (l2_11 A' B' C'' A B C);Between.
-
-eBetween.
-Cong.
-
-subst C''.
-exists B'.
-repeat split;Cong.
+intros A B C A' C' HB1 HC1.
+destruct (point_construction_different C' A') as [D' [HB2 HA'D']].
+destruct (segment_construction D' A' A B) as [B'  [HB3 HC2]].
+destruct (segment_construction D' B' B C) as [C'' [HB4 HC3]].
+cut (C'' = C'); [intro; subst C''; exists B'; split; [eBetween|split; Cong]|].
+apply (construction_uniqueness D' A' A C); auto; [eBetween| |eBetween|Cong].
+now apply (l2_11 A' B' C'' A B C); eBetween.
 Qed.
 
-Lemma l4_6 : forall A B C A' B' C', Bet A B C -> Cong_3 A B C A' B' C' -> Bet A' B' C'.
+Lemma l4_6 : forall A B C A' B' C',
+  betweenNonStrict A B C -> congruentTriangles A B C A' B' C' ->
+  betweenNonStrict A' B' C'.
 Proof.
-unfold Cong_3.
-intros.
-assert (exists B'', Bet A' B'' C' /\ Cong_3 A B C A' B'' C')
-  by (eapply l4_5;intuition).
-ex_and H1 x.
-unfold Cong_3 in *;spliter.
-
-assert (Cong_3 A' x C' A' B' C').
-  unfold Cong_3;repeat split; Cong.
-  apply cong_transitivity with A B; Cong.
-  apply cong_transitivity with B C; Cong.
-unfold Cong_3 in H7;spliter.
-
-assert (IFSC A' x C' x  A' x C' B')
- by (unfold IFSC;repeat split;Cong).
-assert (Cong x x x B')
- by (eapply l4_2;apply H10).
-treat_equalities.
-Between.
-Qed.
-
-Lemma cong3_bet_eq : forall  A B C X,
- Bet A B C -> Cong_3 A B C A X C -> X = B.
-Proof.
-unfold Cong_3.
-intros.
-spliter.
-assert (IFSC A B C B A B C X) by (unfold IFSC; intuition auto with cong).
-assert (Cong B B B X)
- by (apply (l4_2 _ _ _ _ _ _ _ _ H3)).
-treat_equalities.
-Between.
+intros A B C A' B' C' HB1 [HC1 [HC2 HC3]].
+destruct (l4_5 A B C A' C' HB1 HC2) as [B'' [HB2 [HC4 [HC5 HC6]]]].
+cut (congruent B'' B'' B'' B'); [intro; treat_equalities; Between|].
+apply (l4_2 A' B'' C' B'' A' B'' C' B').
+split; [|split]; [Between..|split; [|split]; [Cong..|split; eCong]].
 Qed.
 
 End T3.
+
+Ltac congr :=
+  let tpoint := constr:(Tpoint) in
+  let cong := constr:(congruent) in
+    Cong_refl tpoint cong.
+
+Ltac CongR := treat_equalities; unfold midpoint in *; spliter; Cong; congr.

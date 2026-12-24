@@ -1,11 +1,13 @@
-Require Import NArith.
+From Stdlib Require Import NArith.
 Require Import GeoCoq.Coinc.Utils.sets.
 Require Import GeoCoq.Main.Meta_theory.Models.tarski_to_coinc_theory_for_col.
 Require Import GeoCoq.Coinc.CoincR.
 
 Section CoincR_for_col.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Definition ss_ok_for_col ss interp :=
   @ss_ok Tarski_is_a_Arity_for_col
@@ -15,7 +17,7 @@ Lemma ss_ok_empty_for_col : forall interp, ss_ok_for_col SS.empty interp.
 Proof. exact ss_ok_empty. Qed.
 
 Lemma collect_coincs_for_col : forall A B C pa pb pc ss interp,
-  Col A B C ->
+  collinear A B C ->
   interp pa = A ->
   interp pb = B ->
   interp pc = C ->
@@ -60,7 +62,7 @@ Lemma test_coinc_ok_for_col : forall pa pb pc ss st interp,
   ss_ok_for_col ss interp ->
   st_ok_for_col st interp ->
   test_coinc_for_col ss st pa pb pc = true ->
-  Col (interp pa) (interp pb) (interp pc).
+  collinear (interp pa) (interp pb) (interp pc).
 Proof.
 intros pa pb pc ss st interp HSS HST HTest.
 assert (HCol := @test_coinc_ok Tarski_is_a_Arity_for_col
@@ -133,15 +135,17 @@ Ltac Col_refl Tpoint Col := Col_refl_build Tpoint Col; Col_refl_compute.
 (*
 Section Test.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Goal forall Q R A B C D E F G H I J K L M N,
   D <> E -> J <> K -> Q <> R -> G <> H ->
-  Col Q R A -> Col Q R B -> Col Q R C ->
-  Col Q R D -> Col Q R E -> Col Q R F ->
-  Col G H I -> Col G I J -> Col A B K ->
-  Col I J K -> Col L M N -> Col K L M ->
-  Col Q A B.
+  collinear Q R A -> collinear Q R B -> collinear Q R C ->
+  collinear Q R D -> collinear Q R E -> collinear Q R F ->
+  collinear G H I -> collinear G I J -> collinear A B K ->
+  collinear I J K -> collinear L M N -> collinear K L M ->
+  collinear Q A B.
 Proof.
 intros.
 Time Col_refl Tpoint Col.

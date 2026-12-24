@@ -2,14 +2,15 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_planeseparation.
 
 Section Euclid.
 
-Context `{Ax1:euclidean_neutral_ruler_compass}.
+Context {EN  : euclidean_neutral}
+        {Ax1 : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_samesidetransitive : 
    forall A B P Q R, 
    OS P Q A B -> OS Q R A B ->
    OS P R A B.
 Proof.
-intros.
+intros A B P Q R H H0.
 let Tf:=fresh in
 assert (Tf:exists E F G, (Col A B E /\ Col A B F /\ BetS Q E G /\ BetS R F G /\ nCol A B Q /\ nCol A B R)) by (conclude_def OS );destruct Tf as [E[F[G]]];spliter.
 assert (TS Q A B G) by (conclude_def TS ).

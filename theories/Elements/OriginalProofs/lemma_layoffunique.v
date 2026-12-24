@@ -3,18 +3,19 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_differenceofparts.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_interior5.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_partnotequalwhole.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_3_6b.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax1:euclidean_neutral_ruler_compass}.
+Context {EN  : euclidean_neutral}
+        {Ax1 : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_layoffunique : 
    forall A B C D, 
    Out A B C -> Out A B D -> Cong A C A D ->
    eq C D.
 Proof.
-intros.
-assert (Cong A D A C) by (conclude lemma_congruencesymmetric).
+intros A B C D H H0 H1.
 assert ((BetS A C B \/ eq B C \/ BetS A B C)) by (conclude lemma_ray1).
 assert ((BetS A D B \/ eq B D \/ BetS A B D)) by (conclude lemma_ray1).
 assert (Cong A B A B) by (conclude cn_congruencereflexive).
@@ -28,14 +29,11 @@ by cases on (BetS A C B \/ eq B C \/ BetS A B C).
  by cases on (BetS A D B \/ eq B D \/ BetS A B D).
  {
   assert (Cong C B D B) by (conclude lemma_differenceofparts).
-  assert (Cong B C B D) by (forward_using lemma_congruenceflip).
   assert (Cong C C C D) by (conclude lemma_interior5).
-  assert (Cong C D C C) by (conclude lemma_congruencesymmetric).
   assert (~ neq C D).
    {
    intro.
-   assert (neq C C) by (conclude axiom_nocollapse).
-   assert (eq C C) by (conclude cn_equalityreflexive).
+   assert_diffs.
    contradict.
    }
   close.
@@ -65,7 +63,6 @@ by cases on (BetS A C B \/ eq B C \/ BetS A B C).
  }
 {
  assert (Cong A B A D) by (conclude cn_equalitysub).
- assert (Cong A D A B) by (conclude lemma_congruencesymmetric).
  assert (eq C D).
  by cases on (BetS A D B \/ eq B D \/ BetS A B D).
  {
@@ -78,8 +75,6 @@ by cases on (BetS A C B \/ eq B C \/ BetS A B C).
   close.
   }
  {
-  assert (eq C B) by (conclude lemma_equalitysymmetric).
-  assert (eq D B) by (conclude lemma_equalitysymmetric).
   assert (eq C D) by (conclude cn_equalitytransitive).
   close.
   }
@@ -101,7 +96,6 @@ by cases on (BetS A C B \/ eq B C \/ BetS A B C).
  by cases on (BetS A D B \/ eq B D \/ BetS A B D).
  {
   assert (BetS A D C) by (conclude lemma_3_6b).
-  assert (Cong A D A C) by (conclude lemma_congruencesymmetric).
   assert (~ neq C D).
    {
    intro.
@@ -121,7 +115,6 @@ by cases on (BetS A C B \/ eq B C \/ BetS A B C).
   close.
   }
  {
-  assert (neq A B) by (forward_using lemma_betweennotequal).
   assert (Cong B C B D) by (conclude lemma_differenceofparts).
   assert (eq C D) by (conclude lemma_extensionunique).
   close.

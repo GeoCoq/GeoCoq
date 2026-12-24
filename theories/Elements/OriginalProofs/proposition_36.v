@@ -2,10 +2,13 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_collinearparallel2.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_crisscross.
 Require Export GeoCoq.Elements.OriginalProofs.proposition_33.
 Require Export GeoCoq.Elements.OriginalProofs.proposition_35.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax : euclidean_euclidean}.
+Context {EN  : euclidean_neutral}
+        {ERC : euclidean_neutral_ruler_compass EN}
+        {Ax  : euclidean_euclidean ERC}.
 
 Existing Instance area_follows_Euclid.
 
@@ -14,20 +17,16 @@ Lemma proposition_36 :
    PG A B C D -> PG E F G H -> Col A D E -> Col A D H -> Col B C F -> Col B C G -> Cong B C F G ->
    EF A B C D E F G H.
 Proof.
-intros.
-assert ((Par A B C D /\ Par A D B C)) by (conclude_def PG ).
-assert ((Par E F G H /\ Par E H F G)) by (conclude_def PG ).
+intros A B C D E F G H H0 H1 H2 H3 H4 H5 H6.
+assert ((Par A B C D /\ Par A D B C)) by (conclude_def PG );split_hyps.
+assert ((Par E F G H /\ Par E H F G)) by (conclude_def PG );split_hyps.
 assert (nCol E H G) by (forward_using lemma_parallelNC).
-assert (neq E H) by (forward_using lemma_NCdistinct).
 assert (nCol A B C) by (forward_using lemma_parallelNC).
-assert (neq B C) by (forward_using lemma_NCdistinct).
-assert (Cong E H F G) by (forward_using proposition_34).
-assert (Cong F G E H) by (conclude lemma_congruencesymmetric).
+assert (Cong F G E H) by (forward_using proposition_34).
 assert (Cong B C E H) by (conclude lemma_congruencetransitive).
-assert (Par B C A D) by (conclude lemma_parallelsymmetric).
+assert_diffs.
 assert (Par B C E H) by (conclude lemma_collinearparallel2).
-assert (Par E H B C) by (conclude lemma_parallelsymmetric).
-assert (Cong E H B C) by (conclude lemma_congruencesymmetric).
+assert (Par E H B C) by (Perm).
 assert (~ ~ (CR E C B H \/ CR E B H C)).
  {
  intro.
@@ -39,26 +38,13 @@ by cases on (CR E C B H \/ CR E B H C).
 {
  let Tf:=fresh in
  assert (Tf:exists M, (BetS E M C /\ BetS B M H)) by (conclude_def CR );destruct Tf as [M];spliter.
- assert (BetS H M B) by (conclude axiom_betweennesssymmetry).
- assert ((Par E B H C /\ Cong E B H C)) by (conclude proposition_33).
- assert (Par E B C H) by (forward_using lemma_parallelflip).
+ assert ((Par E B H C /\ Cong E B H C)) by (conclude proposition_33);split_hyps.
  assert (PG E B C H) by (conclude_def PG ).
  assert (EF A B C D E B C H) by (conclude proposition_35).
- assert (Col C F G) by (conclude lemma_collinear4).
- assert (Col G F C) by (forward_using lemma_collinearorder).
- assert (Col C B F) by (forward_using lemma_collinearorder).
- assert (Col C B G) by (forward_using lemma_collinearorder).
- assert (neq C B) by (conclude lemma_inequalitysymmetric).
- assert (Col B F G) by (conclude lemma_collinear4).
- assert (Col G F B) by (forward_using lemma_collinearorder).
- assert (Par F G E H) by (conclude lemma_parallelsymmetric).
- assert (Par G F H E) by (forward_using lemma_parallelflip).
+ assert (Col G F C) by ColR.
+ assert (Col G F B) by ColR.
  assert (Par E F G H) by (conclude_def PG ).
- assert (Par G H E F) by (conclude lemma_parallelsymmetric).
  assert (PG G H E F) by (conclude_def PG ).
- assert (Par C H E B) by (conclude lemma_parallelsymmetric).
- assert (Par B C E H) by (conclude lemma_parallelsymmetric).
- assert (Par C B H E) by (forward_using lemma_parallelflip).
  assert (PG C H E B) by (conclude_def PG ).
  assert (EF G H E F C H E B) by (conclude proposition_35).
  assert (EF G H E F E B C H) by (forward_using axiom_EFpermutation).
@@ -70,26 +56,12 @@ by cases on (CR E C B H \/ CR E B H C).
 {
  let Tf:=fresh in
  assert (Tf:exists M, (BetS E M B /\ BetS H M C)) by (conclude_def CR );destruct Tf as [M];spliter.
- assert (Par H E B C) by (forward_using lemma_parallelflip).
- assert (Cong H E B C) by (forward_using lemma_congruenceflip).
- assert ((Par H B E C /\ Cong H B E C)) by (conclude proposition_33).
- assert (Par H B C E) by (forward_using lemma_parallelflip).
+ assert ((Par H B E C /\ Cong H B E C)) by (conclude proposition_33);split_hyps.
  assert (PG H B C E) by (conclude_def PG ).
  assert (EF A B C D H B C E) by (conclude proposition_35).
- assert (Col C G F) by (conclude lemma_collinear4).
- assert (Col F G C) by (forward_using lemma_collinearorder).
- assert (Col C B G) by (forward_using lemma_collinearorder).
- assert (Col C B F) by (forward_using lemma_collinearorder).
- assert (neq C B) by (conclude lemma_inequalitysymmetric).
- assert (Col B G F) by (conclude lemma_collinear4).
- assert (Col F G B) by (forward_using lemma_collinearorder).
- assert (Par H E F G) by (forward_using lemma_parallelflip).
- assert (Par F G H E) by (conclude lemma_parallelsymmetric).
- assert (Par F G E H) by (forward_using lemma_parallelflip).
- assert (Par F E H G) by (forward_using lemma_parallelflip).
+ assert (Col F G C) by ColR.
+ assert (Col B G F) by ColR.
  assert (PG F E H G) by (conclude_def PG ).
- assert (Par C E H B) by (conclude lemma_parallelsymmetric).
- assert (Par C B E H) by (forward_using lemma_parallelflip).
  assert (PG C E H B) by (conclude_def PG ).
  assert (EF F E H G C E H B) by (conclude proposition_35).
  assert (EF F E H G H B C E) by (forward_using axiom_EFpermutation).

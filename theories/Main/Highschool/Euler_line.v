@@ -7,76 +7,26 @@ Require Export GeoCoq.Main.Highschool.gravityCenter.
 
 Import concyclic.
 
-Ltac assert_cops :=
- repeat match goal with
-      | H:Perp ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply perp__coplanar, H)
-      | H:TS ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply ts__coplanar, H)
-      | H:OS ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply os__coplanar, H)
-      | H:ReflectL ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply reflectl__coplanar, H)
-      | H:Reflect ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply reflect__coplanar, H)
-      | H:InAngle ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply inangle__coplanar, H)
-      | H:Par_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply pars__coplanar, H)
-      | H:Par ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply par__coplanar, H)
-      | H:Plg ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply plg__coplanar, H)
-      | H:Parallelogram_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply plgs__coplanar, H)
-      | H:Parallelogram_flat ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply plgf__coplanar, H)
-      | H:Parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply parallelogram__coplanar, H)
-      | H:Rhombus ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply rhombus__coplanar, H)
-      | H:Rectangle ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply rectangle__coplanar, H)
-      | H:Square ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply square__coplanar, H)
-      | H:Saccheri ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply sac__coplanar, H)
-      | H:Lambert ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply lambert__coplanar, H)
-      | H:is_circumcenter ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply is_circumcenter_coplanar, H)
-      | H:is_orthocenter ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply is_orthocenter_coplanar, H)
-      | H:is_gravity_center ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply is_gravity_center_coplanar, H)
- end.
+Ltac assert_cops_new_euler :=
+  match goal with
+  | H : orthocenter ?X1 ?X2 ?X3 ?X4 |- _ =>
+      not_exist_hyp_perm_cop X1 X2 X3 X4;
+      assert (Coplanar X1 X2 X3 X4) by (apply is_orthocenter_coplanar, H)
+  | H : centroid ?X1 ?X2 ?X3 ?X4 |- _ =>
+      not_exist_hyp_perm_cop X1 X2 X3 X4;
+      assert (Coplanar X1 X2 X3 X4) by (apply is_gravity_center_coplanar, H)
+  end.
 
-Ltac Cop := auto; try (intros; solve [apply col__coplanar; Col
-     |apply coplanar_perm_1, col__coplanar; Col|apply coplanar_perm_4, col__coplanar; Col
-     |apply coplanar_perm_18, col__coplanar; Col
-     |assert_cops; auto 2 with cop_perm]).
-
-Ltac copr_aux :=
- repeat match goal with
-      | H: ~ Col ?X1 ?X2 ?X3, X4 : Tpoint |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4;
-     first[exist_hyp_perm_col X1 X2 X4; assert (Coplanar X1 X2 X4 X3) by (apply col__coplanar; Col)
-          |exist_hyp_perm_col X2 X3 X4; assert (Coplanar X2 X3 X4 X1) by (apply col__coplanar; Col)
-          |exist_hyp_perm_col X1 X3 X4; assert (Coplanar X1 X3 X4 X2) by (apply col__coplanar; Col)]
- end.
-
-Ltac CopR :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
- let cop := constr:(Coplanar) in
-   treat_equalities; assert_cols; clean; assert_ncols; assert_cops; auto 2 with cop_perm;
-   solve[apply col__coplanar; Col|apply coplanar_perm_1, col__coplanar; Col
-        |apply coplanar_perm_4, col__coplanar; Col|apply coplanar_perm_18, col__coplanar; Col
-        |copr_aux; Cop_refl tpoint col cop] || fail "Can not be deduced".
+Ltac assert_cops_step ::=
+  first [assert_cops_step_ch10|assert_cops_new_circumcenter
+        |assert_cops_new_euler].
 
 Section Euler_line.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
 (**
 <applet name="ggbApplet" code="geogebra.GeoGebraApplet" archive="geogebra.jar"
@@ -104,271 +54,152 @@ C'est une appliquette Java créée avec GeoGebra ( www.geogebra.org) - Il semble
 </applet>
 *)
 
-Lemma concyclic_not_col_or_eq_aux :
-  forall A B C D, Concyclic A B C D -> A = B \/ A = C \/ B = C \/ ~ Col A B C.
+(* Unused in GeoCoq. *)
+Lemma concyclic_not_col_or_eq_aux : forall A B C D,
+  concyclic A B C D -> A = B \/ A = C \/ B = C \/ ~ collinear A B C.
 Proof.
-intros A B C D HC.
-elim (eq_dec_points A B); intro HAB; Col.
-elim (eq_dec_points A C); intro HAC; Col.
-elim (eq_dec_points B C); intro HBC; Col5.
-right; right; right; intro HCol.
-destruct HC as [HCop [O [HCong1 [HCong2 HCong3]]]].
-assert (H := midpoint_existence A B); destruct H as [M1 HMid1].
-assert (HOM1 : O <> M1).
-  {
-  intro; treat_equalities.
-  assert (H := l7_20 O A C); elim H; clear H; try intro H; Cong;
-  try (apply HBC; apply symmetric_point_uniqueness with A O; Col);
-  assert_cols; ColR.
-  }
-assert (H := midpoint_existence A C); destruct H as [M2 HMid2].
-assert (HOM2 : O <> M2).
-  {
-  intro; treat_equalities.
-  assert (H := l7_20 O A B); elim H; clear H; try intro H; Cong;
-  try (apply HBC; apply symmetric_point_uniqueness with A O; Col);
-  assert_cols; ColR.
-  }
-assert (HM1M2 : M1 <> M2) by (intro; treat_equalities; Col).
-assert (HPerp1 : Perp_bisect O M1 A B)
-  by (apply cong_mid_perp_bisect; spliter; Cong).
-assert (HPerp2 : Perp_bisect O M2 A C)
-  by (apply cong_mid_perp_bisect; spliter; Cong).
-assert (HOM1M2 : ~ Col O M1 M2).
-  {
-  intro HOM1M2; assert (H := l7_20 O A B); elim H; clear H; try intro H; Cong;
-  try (apply HOM1; apply l7_17 with A B; Col); assert_diffs; assert_cols; ColR.
-  }
-assert (HPar_strict : Par_strict O M1 O M2).
-  {
-  apply par_not_col_strict with M2; Col.
-  apply l12_9 with A B; try CopR.
-    apply coplanar_perm_16, col_cop__cop with C; Col; Cop.
-    apply perp_bisect_perp; Col.
-  apply perp_col0 with A C; Col; perm_apply perp_bisect_perp.
-
-  }
-assert (H := not_par_strict_id O M1 M2); Col.
+intros A B C D [_ [O [P [HA [HB [HC _]]]]]].
+destruct (eq_dec_points A B); [left; assumption|].
+destruct (eq_dec_points A C); [right; left; assumption|].
+destruct (eq_dec_points B C); [right; right; left; assumption|].
+right; right; right; apply (circles.onc3__ncol O P); assumption.
 Qed.
 
-Lemma concyclic_not_col_or_eq :
-  forall A B C A', Concyclic A B C A' ->
-  A'=C \/ A'=B \/ A=B \/ A=C \/ A=A' \/ (~ Col A B A' /\ ~ Col A C A').
+(* Unused in GeoCoq. *)
+Lemma concyclic_not_col_or_eq : forall A B C A',
+  concyclic A B C A' ->
+  A' = C \/ A' = B \/ A = B \/ A = C \/ A = A' \/
+  (~ collinear A B A' /\ ~ collinear A C A').
 Proof.
-intros A B C A' H.
-assert (H' := H); apply concyclic_perm_1 in H; apply concyclic_perm_3 in H'.
-apply concyclic_not_col_or_eq_aux in H; apply concyclic_not_col_or_eq_aux in H'.
-elim (eq_dec_points A' C); intro; try tauto.
-elim (eq_dec_points A' B); intro; try tauto.
-elim (eq_dec_points A B); intro; try tauto.
-elim (eq_dec_points A C); intro; try tauto.
-elim (eq_dec_points A A'); intro; try tauto.
-do 3 (elim H; clear H; intro H; try tauto); Col.
-do 3 (elim H'; clear H'; intro H'; try tauto); Col.
+intros A B C A' [_ [O [P [HA [HB [HC HA']]]]]].
+destruct (eq_dec_points A' C); [left; assumption|].
+destruct (eq_dec_points A' B); [right; left; assumption|].
+destruct (eq_dec_points A B); [right; right; left; assumption|].
+destruct (eq_dec_points A C); [right; right; right; left; assumption|].
+destruct (eq_dec_points A A'); [right; right; right; right; left; assumption|].
+right; right; right; right; right.
+split; apply (circles.onc3__ncol O P); auto.
 Qed.
 
-Lemma Euler_line_special_case :
-  forall A B C G H O,
-  Per A B C ->
-  is_gravity_center G A B C ->
-  is_orthocenter H A B C ->
-  is_circumcenter O A B C ->
-  Col G H O.
+(** With the definition of orthocenter, the triangle cannot have a right
+    angle: if it is at B, then H = B, but B H is perpendicular to A C. *)
+
+(* Unused in GeoCoq. *)
+Lemma Euler_line_special_case : forall A B C G H O,
+  rightAngle A B C -> centroid G A B C -> orthocenter H A B C ->
+  circumcenter O A B C ->
+  collinear G H O.
 Proof.
-intros.
-assert (H=B).
-  apply orthocenter_per with A C;finish.
-subst.
-assert (Midpoint O A C).
- apply circumcenter_per with B;finish.
- unfold is_orthocenter in *;spliter;assert_diffs;finish.
- unfold is_orthocenter in *;spliter;assert_diffs;finish.
-assert (is_gravity_center G A C B).
- apply is_gravity_center_perm in H1;intuition.
-perm_apply (is_gravity_center_col A C B G O).
+intros A B C G H O HPer HG HH HO.
+assert (HHB := orthocenter_per A B C H HPer HH).
+destruct HH as [_ [_ [HPerp _]]].
+destruct (perp_distinct B H A C HPerp) as [HBH _].
+exfalso; apply HBH; symmetry; assumption.
 Qed.
 
-Lemma gravity_center_change_triangle:
- forall A B C G I B' C',
- is_gravity_center G A B C ->
- Midpoint I B C ->
- Midpoint I B' C' ->
- ~ Col A B' C' ->
- is_gravity_center G A B' C'.
+(* Unused in GeoCoq. *)
+Lemma gravity_center_change_triangle : forall A B C G I B' C',
+  centroid G A B C -> midpoint I B C -> midpoint I B' C' ->
+  ~ collinear A B' C' ->
+  centroid G A B' C'.
 Proof.
-intros.
-Name G' the midpoint of A and G.
-assert (Midpoint G I G')
-  by (apply (is_gravity_center_third A B C G G' I);finish).
-apply (is_gravity_center_third_reci A B' C' G I G');finish.
+intros A B C G I B' C' HG HI HI' HNCol.
+destruct (midpoint_existence A G) as [G' HG'].
+apply (is_gravity_center_third_reci A B' C' G I G');
+[assumption|assumption|apply (is_gravity_center_third A B C)|]; assumption.
 Qed.
 
-Lemma Euler_line :
- forall A B C G H O,
-  ~ Col A B C ->
-  is_gravity_center G A B C ->
-  is_orthocenter H A B C ->
-  is_circumcenter O A B C ->
-  Col G H O.
+(** If A' is the point of the circumcircle diametrically opposite to A and I
+    the midpoint of B C, then B H C A' is a parallelogram, hence I is the
+    midpoint of H A' and G, which is on the median A I, is the centroid of
+    A H A' when this triangle is not flat. *)
+
+Lemma euler_aux : forall A A' H O I G G',
+  midpoint O A A' -> midpoint I H A' -> midpoint G' A G -> midpoint G I G' ->
+  collinear G H O.
 Proof.
-intros.
-elim (cong_dec A B A C); intro.
+intros A A' H O I G G' HO HI HG' HG.
+destruct (col_dec A H A') as [HCol|HNCol].
+- assert (HAIG : collinear A I G).
+    {
+    destruct (eq_dec_points G G') as [|HGG']; [subst; treat_equalities; Col|].
+    apply midpoint_col in HG'; apply midpoint_col in HG; ColR.
+    }
+  assert (HCol1 := midpoint_col A O A' HO).
+  assert (HCol2 := midpoint_col H I A' HI).
+  destruct (eq_dec_points A I) as [|HAI].
+  + subst I.
+    assert (HGG' : G = G')
+      by (apply between_equality with A; destruct HG; destruct HG'; Between).
+    subst G'; treat_equalities.
+    destruct (eq_dec_points A A') as [|HAA']; [treat_equalities; Col|ColR].
+  + destruct (eq_dec_points H A') as [|HHA']; [treat_equalities; ColR|].
+    destruct (eq_dec_points A A') as [|HAA']; [treat_equalities; ColR|ColR].
+- assert (HC := is_gravity_center_third_reci A H A' G I G' HI HG' HG HNCol).
+  apply is_gravity_center_perm_1 in HC.
+  assert (HCol := is_gravity_center_col A A' H G O HC HO); Col.
+Qed.
 
-Name A' the midpoint of B and C.
-Name B' the midpoint of A and C.
-Name C' the midpoint of A and B.
-
-assert (Perp_bisect A A' B C)
-  by (apply cong_mid_perp_bisect; Cong; intro; treat_equalities; apply H0; Col).
-
-assert (Col G A' A)
-  by (apply is_gravity_center_perm in H1; apply is_gravity_center_col with B C; spliter; Col).
-
-unfold is_orthocenter in *; spliter.
-
-elim (eq_dec_points O G); intro; treat_equalities; Col;
-elim (eq_dec_points O H); intro; treat_equalities; Col.
-
-elim (eq_dec_points O A'); intro; treat_equalities.
-
-assert (Col A H O) by (apply cop_perp2__col with B C; Col; Cop; apply perp_bisect_perp; Col).
-apply is_gravity_center_coplanar in H1.
-apply col_permutation_1; apply cop_perp2__col with B C.
-
-CopR.
-apply perp_sym; apply perp_col0 with A O; try apply perp_bisect_perp; Col.
-apply perp_sym; apply perp_col0 with A H; Col.
-
-assert (Col A A' H) by (apply cop_perp2__col with B C; Cop; apply perp_bisect_perp; auto).
-assert (Perp_bisect O A' B C) by (assert_diffs; apply circumcenter_perp with A; auto).
-assert (Col A' A O)
-  by (apply cop_perp2__col with B C; Perp; Cop).
-show_distinct A A'.
-  apply H0; Col.
-ColR.
-
-Name A' the symmetric of A wrt O.
-
-assert_diffs.
-
-assert (Concyclic A B C A').
- unfold Concyclic.
- split.
- destruct (eq_dec_points A O).
-  treat_equalities; Cop.
- apply coplanar_perm_12, col_cop__cop with O; Col; Cop.
- exists O.
- apply circumcenter_cong in H3.
- spliter.
- assert_congs_perm.
- spliter;repeat (split;finish).
-
-assert (T:=concyclic_not_col_or_eq A B C A' H5).
-decompose [or] T;clear T;try contradiction.
- - subst.
-   assert (Per A B C).
-    apply midpoint_thales with O;finish.
-    unfold is_circumcenter in *;spliter;finish.
-   apply (Euler_line_special_case A B C G H O);finish.
- - subst.
-   assert (Per A C B).
-    apply midpoint_thales with O;finish.
-    unfold is_circumcenter in *;spliter.
-    apply cong_transitivity with O B;finish.
-
-   apply (Euler_line_special_case A C B G H O);finish.
-   apply is_gravity_center_perm_1; assumption.
-   auto with Orthocenter.
-   auto with Circumcenter.
-
- - unfold is_circumcenter in *;spliter.
-   treat_equalities.
-   intuition.
- - spliter.
-
-assert_diffs.
-
-assert (Per A B A').
- apply midpoint_thales with O;finish.
- unfold is_circumcenter in *;spliter;finish.
-
-assert (Perp C H A B)
- by (unfold is_orthocenter in *;spliter;finish).
-
-assert (Perp A' B B A)
- by (apply per_perp;finish).
-
-assert (Par C H A' B).
- unfold Concyclic in *; spliter.
- apply is_orthocenter_coplanar in H2.
- apply l12_9 with A B; try CopR; Perp.
-
-assert (Perp B H A C)
- by (unfold is_orthocenter in *;spliter;finish).
-
-assert (Per A C A').
- {
- apply midpoint_thales with O;finish.
- unfold is_circumcenter in *;spliter;finish.
- apply cong_transitivity with B O;finish.
- }
-
-assert (Perp A' C C A) by (apply per_perp;finish).
-
-assert (Par B H C A').
- unfold Concyclic in *; spliter.
- apply l12_9 with A C; try CopR; Perp.
-
-induction (col_dec B H C).
- * assert (H=B \/ H=C) by (apply (orthocenter_col A B C H);finish).
-   induction H26.
-   + subst H.
-     assert (Midpoint O A C) by (apply (circumcenter_per) with B;finish).
-     assert (Col G O B).
-        apply (is_gravity_center_col A C B G O).
-        apply is_gravity_center_perm in H1;intuition idtac.
-        assumption.
-     Col.
-   (*  perm_apply (is_gravity_center_col A C B G O). bug in 8.5 *)
-   + subst H;assert_diffs; intuition.
- * assert (Parallelogram B H C A')
-     by (apply par_2_plg;finish).
-
-   assert (T:exists I : Tpoint, Midpoint I B C /\ Midpoint I H A')
-     by (apply plg_mid;finish).
-
-   destruct T as [I [HI1 HI2]].
-
-   elim (per_dec B A C); intro.
-
-   apply Euler_line_special_case with B A C;
-   try apply is_gravity_center_cases; auto;
-   try apply is_orthocenter_cases; auto;
-   try apply is_circumcenter_cases; auto.
-
-   assert (is_gravity_center G A H A').
-     {
-     apply gravity_center_change_triangle with B C I;finish.
-     show_distinct A' H; treat_equalities.
-     apply plg_par in H26; spliter; assert_diffs; Col.
-     intro.
-     Name A'' the midpoint of B and C.
-     show_distinct A'' O; treat_equalities.
-     apply H27; apply perp_per_1; assert_diffs; Perp.
-     assert (Perp_bisect O A'' B C) by (apply circumcenter_perp with A; Col).
-     elim (eq_dec_points A A''); intro; treat_equalities.
-     eauto using perp_bisect_cong_2 with cong.
-     assert (Perp_bisect A'' A B C).
-     apply perp_mid_perp_bisect; Col.
-     apply perp_sym; apply perp_col0 with O A''; Col;
-     try (apply perp_bisect_perp; assumption); assert_cols; try ColR.
-     eauto using perp_bisect_cong_2 with cong.
-     }
-
-   assert (is_gravity_center G A A' H)
-     by (apply is_gravity_center_cases;auto).
-
-   perm_apply (is_gravity_center_col A A' H G O).
+Lemma Euler_line : forall A B C G H O,
+  ~ collinear A B C -> centroid G A B C -> orthocenter H A B C ->
+  circumcenter O A B C ->
+  collinear G H O.
+Proof.
+intros A B C G H O HNCol HG HH HO.
+destruct (symmetric_point_construction A O) as [A' HA'].
+destruct (midpoint_existence B C) as [I HI].
+destruct (midpoint_existence A G) as [G' HG'].
+apply (euler_aux A A' H O I G G');
+[assumption| |assumption|apply (is_gravity_center_third A B C); assumption].
+assert (Hdup := HH); destruct Hdup as [_ [HPerpA [HPerpB HPerpC]]].
+destruct (perp_distinct B H A C HPerpB) as [HBH _].
+destruct (perp_distinct C H A B HPerpC) as [HCH _].
+destruct (circumcenter_cong O A B C HO) as [HCong1 [HCong2 HCong3]].
+assert (HAB : A <> B) by (intro; subst; Col).
+assert (HAC : A <> C) by (intro; subst; Col).
+assert (HBC : B <> C) by (intro; subst; Col).
+assert (HAO : A <> O) by (intro; treat_equalities; auto).
+assert (HAA' : A <> A') by (intro; treat_equalities; auto).
+assert (HBA' : B <> A').
+  {
+  intro; subst A'; apply HCH; symmetry.
+  apply (orthocenter_per A C B H); [|apply is_orthocenter_perm_1, HH].
+  apply (midpoint_thales O A B C); [Col|assumption|CongR].
+  }
+assert (HCA' : C <> A').
+  {
+  intro; subst A'; apply HBH; symmetry.
+  apply (orthocenter_per A B C H); [|assumption].
+  apply (midpoint_thales O A C B); [Col|assumption|CongR].
+  }
+assert (HNCol1 : ~ collinear A A' B)
+  by (apply (circles.onc3__ncol O A); unfold onCircle; Cong; CongR).
+assert (HNCol2 : ~ collinear A A' C)
+  by (apply (circles.onc3__ncol O A); unfold onCircle; Cong; CongR).
+assert (HPerB : rightAngle A B A')
+  by (apply (midpoint_thales O A A' B); [assumption..|CongR]).
+assert (HPerC : rightAngle A C A')
+  by (apply (midpoint_thales O A A' C); [assumption..|CongR]).
+assert (HCop1 := is_orthocenter_coplanar A B C H HH).
+destruct HO as [_ [_ HCop2]].
+assert (HCop3 : Coplanar B C A A')
+  by (apply col_cop__cop with O; [Cop|auto|apply midpoint_col in HA'; Col]).
+assert (HPar1 : parallel B H C A').
+  {
+  apply (l12_9 B H C A' A C); [CopR..|Perp|].
+  assert (HP := per_perp A C A' HAC HCA' HPerC); Perp.
+  }
+assert (HPar2 : parallel C H B A').
+  {
+  apply (l12_9 C H B A' A B); [CopR..|Perp|].
+  assert (HP := per_perp A B A' HAB HBA' HPerB); Perp.
+  }
+assert (HNCol3 : ~ collinear B H C)
+  by (intro; destruct (orthocenter_col A B C H); Col).
+destruct (par_2_plg B H C A') as [_ [M [HM1 HM2]]];
+[assumption|assumption|Par|].
+assert (HMI : M = I) by (apply (l7_17 B C); assumption).
+subst; assumption.
 Qed.
 
 End Euler_line.

@@ -20,7 +20,7 @@ Require Export GeoCoq.Main.Meta_theory.Parallel_postulates.parallel_postulates.
 Require Import GeoCoq.Algebraic.POF_to_Tarski.
 
 Section Numerals.
-Variable R : ringType.
+Variable R : numDomainType.
 
 Lemma add11E : 1 + 1 = 2 :> R. Proof. by []. Qed.
 
@@ -126,11 +126,12 @@ rewrite -!/(dotp _ _).
 have [->|w_neq0] := eqVneq w 0.
   by rewrite /dotp linear0 !mulmx0 mxE expr0n mulr0.
 have ww_gt0 : 0 < dotp w w by rewrite lt0r dot2_eq0 w_neq0 dot2_ge0.
+have ww_neq0 := lt0r_neq0 ww_gt0.
 set r := dotp v w / dotp w w.
 have := dot2_ge0 (v - r *: w); rewrite dotE -/(dotp _ _).
 have -> : dotp (v - r *: w) (v - r *: w) =
           (dotp v v * dotp w w - dotp v w ^+ 2) / dotp w w.
-  by rewrite !dotpE [dotp w v]dotpC /r; field; rewrite lt0r_neq0.
+  by rewrite !dotpE [dotp w v]dotpC /r; field.
 by rewrite pmulr_lge0 ?invr_gt0 // subr_ge0.
 Qed.
 
@@ -146,9 +147,9 @@ case: (w*m w^T =P 0).
   by rewrite /norm linear0 !mulmx0 !mxE /= !sqrtr0 !mulr0 lexx.
 move => /eqP; rewrite quad_eq0 => w_neq0.
 move: (cauchy_schwarz_sqr v w).
-rewrite -[_ ^+ 2 <= _]ler_sqrt.
-- by rewrite sqrtr_sqr ler_norml  !sqrtrM !/norm -?mulNr ?dot2_ge0.
-- by rewrite ?mulr_ge0 ?mulr_gt0 ?lt0r ?dot2_ge0 ?dot2_eq0 ?w_neq0 ?v_neq0.
+rewrite -[_ ^+ 2 <= _]ler_sqrt;
+  try by rewrite ?mulr_ge0 ?mulr_gt0 ?lt0r ?dot2_ge0 ?dot2_eq0 ?w_neq0 ?v_neq0.
+by rewrite sqrtr_sqr ler_norml  !sqrtrM !/norm -?mulNr ?dot2_ge0.
 Qed.
 
 Lemma p_scalar_lt1 v w :
@@ -229,7 +230,10 @@ Qed.
 
 Lemma one_sub_dist a b :
   1 - dist a b = (omd a b ^+ 2 - omd a a * omd b b) / omd a b ^+ 2.
-Proof. by rewrite /dist /dist_v -!/(omd _ _); field; rewrite omd_neq0. Qed.
+Proof.
+have Homd := omd_neq0.
+by rewrite /dist /dist_v -!/(omd _ _); field; rewrite ?omd_neq0.
+Qed.
 
 Lemma sqrt_one_sub_dist a b :
   Num.sqrt (1 - dist a b) =
@@ -255,7 +259,7 @@ Qed.
 Lemma dist_le1 a b : dist a b <= 1.
 Proof.
 rewrite /dist/dist_v -!/(omd _ _).
-rewrite divf_le1 ; last by rewrite expr2 mulr_gt0 ?omd_gt0.
+rewrite divf_le1; try by rewrite expr2 mulr_gt0 ?omd_gt0.
 by rewrite -subr_ge0 dist'_ge0.
 Qed.
 
@@ -265,9 +269,10 @@ by rewrite /dist /dist_v -!/(omd _ _) expr2 invfM ?mulr_gt0 ?invr_gt0 ?omd_gt0.
 Qed.
 
 Lemma dist_cong' a b c d : (dist a b == dist c d) = cong' a b c d.
-Proof. rewrite /dist/dist_v /cong'/cong_v invf_eq.
+Proof.
+rewrite /dist/dist_v /cong'/cong_v invf_eq;
+  try by rewrite expr2 ?mulf_neq0 ?invr_neq0 ?mulf_neq0 -?/(omd _ _) ?omd_eq0.
 by rewrite !invf_div.
-by rewrite expr2 ?mulf_neq0 ?invr_neq0 ?mulf_neq0 -?/(omd _ _) ?omd_eq0.
 Qed.
 
 Lemma bet_dist_bet' a b c : bet' a b c -> bet_dist a b c.
@@ -289,17 +294,18 @@ have Ebc : omd b c = (1 - l) * omd a b + l * omd b b.
 set D := omd a b ^+ 2 - omd a a * omd b b.
 have D_ge0 : 0 <= D by apply: dist'_ge0.
 have Dbc : omd b c ^+ 2 - omd b b * omd c c = (l - 1) ^+ 2 * D.
-  rewrite (@omd_disc_affine b a c (1 - l)); last by rewrite c_aff subKr addrC.
+  rewrite (@omd_disc_affine b a c (1 - l)); try by rewrite c_aff subKr addrC.
   by rewrite [omd b a]omd_reflexivity /D; ring.
+have Homd := omd_neq0.
 have den : 1 + Num.sqrt (1 - dist a b) * Num.sqrt (1 - dist b c) =
            omd b b * omd a c / (omd a b * omd b c).
   rewrite !sqrt_one_sub_dist -/D Dbc sqrtrM ?sqr_ge0 // sqrtr_sqr.
   rewrite ger0_norm ?subr_ge0 //.
   have <- : omd a b * omd b c + (l - 1) * D = omd b b * omd a c.
     by rewrite Eac Ebc /D; ring.
-  by rewrite -[D in RHS](sqr_sqrtr D_ge0); field; rewrite !omd_neq0.
+  by rewrite -[D in RHS](sqr_sqrtr D_ge0); field; rewrite ?omd_neq0.
 rewrite den /dist /dist_v -!/(omd _ _); apply/eqP.
-by field; rewrite !omd_neq0.
+by field; rewrite ?omd_neq0.
 Qed.
 
 Lemma dist_eq1' a b : dist a b == 1 -> a = b.
@@ -414,8 +420,8 @@ move: (s_neq0 a) (s_neq0 b) (s_neq0 c) (s_neq0 d) D_neq0 (sq a) (sq b).
 set sa := Num.sqrt (omd a a); set sb := Num.sqrt (omd b b).
 set sc := Num.sqrt (omd c c); set sd := Num.sqrt (omd d d).
 move => sa_neq0 sb_neq0 sc_neq0 sd_neq0 D_neq0 Eaa Ebb.
-move: D_neq0; rewrite Eaa Ebb -oppr_eq0 opprB -exprMn => D_neq0; field.
-by rewrite D_neq0 sa_neq0 sb_neq0 sc_neq0 sd_neq0.
+move: D_neq0; rewrite Eaa Ebb -oppr_eq0 opprB -exprMn => D_neq0.
+by field; rewrite ?D_neq0 ?sa_neq0 ?sb_neq0 ?sc_neq0 ?sd_neq0.
 Qed.
 
 Lemma five_segment_holds a a' b b' c c' d d' :
@@ -515,8 +521,9 @@ move=> bE; have EE_neq0 : omd_v E E != 0.
   move: (cauchy_schwarz (#b) E) => /andP[_ /le_lt_trans].
   rewrite nE mulr1 => /(_ _ (norm_point_lt1 b)) /lt_eqF bE_neq1.
   by rewrite /omd_v subr_eq0 eq_sym bE_neq1.
-rewrite /cong_v bE /dist /dist_v -!/(omd _ _); apply/eqP; field.
-by rewrite EE_neq0 !omd_neq0.
+have Homd := omd_neq0.
+rewrite /cong_v bE /dist /dist_v -!/(omd _ _); apply/eqP.
+by field; rewrite ?EE_neq0 ?omd_neq0.
 Qed.
 
 Lemma segment_construction_vector a b c d :
@@ -537,6 +544,7 @@ set ga := B * (B - K).
 have al_gt0 : 0 < al.
   rewrite /al addrC addr_ge_gt0 ?sqr_ge0 //.
   by rewrite mulr_gt0 // (lt_trans (omd_gt0 b b)).
+have al_neq0 := lt0r_neq0 al_gt0.
 have ga_lt0 : ga < 0 by rewrite /ga pmulr_rlt0 ?omd_gt0 // subr_lt0.
 set D := be ^+ 2 - al * ga; set s := (- be + Num.sqrt D) / al.
 have D_gt0 : be ^+ 2 < D by rewrite /D; nra.
@@ -545,9 +553,8 @@ have s_gt0 : 0 < s.
   by rewrite -sqrtr_sqr ltr_sqrt // (le_lt_trans _ D_gt0) ?sqr_ge0.
 have Ps : al * s ^+ 2 + 2 * be * s + ga = 0.
   have -> : ga = (be ^+ 2 - Num.sqrt D ^+ 2) / al.
-    by rewrite sqr_sqrtr ?(le_trans _ (ltW D_gt0)) ?sqr_ge0 // /D; field;
-       rewrite lt0r_neq0.
-  by rewrite /s; field; rewrite lt0r_neq0.
+    by rewrite sqr_sqrtr ?(le_trans _ (ltW D_gt0)) ?sqr_ge0 // /D; field.
+  by rewrite /s; field.
 exists (extension (#a) (#b) (1 + s)^-1); split.
   by rewrite extension_bet ?invr_gt0 ?invf_lt1 ?ltrDl ?addr_gt0.
 apply: cong_v_omd; rewrite /extension invrK /omd_v -!/(dotp _ _) !dotpE.
@@ -594,7 +601,7 @@ Lemma inner_pasch_holds a b c p q :
 Proof.
 rewrite /bet' => Hb1 Hb2 /eqP ? /eqP ? /eqP ? /eqP ? Hnc.
 destruct (inner_pasch_vector Hb1 Hb2) as [x [Hb3 Hb4]];
-[..|by move: Hnc; rewrite /independence.Col|] => //; [by apply /eqP..|].
+[..|by move: Hnc; rewrite /independence.collinear|] => //; [by apply /eqP..|].
 by assert (Hx := Hb3); apply bet_in_disk in Hx;
 [exists (exist (fun p => (p *m p^T) 0 0 < 1) x Hx)|destruct p|destruct b].
 Qed.
@@ -739,7 +746,7 @@ case: pickP => /= [x|/all_v_neq0 H];
 last by exfalso; apply H; rewrite subr_eq0 bc_neq_nD.
 rewrite /to_nD /row_mx !mxE; case: (split x)=> [x0|x1]; rewrite ?mxE ?subrr;
 rewrite ?eqxx //; case: x0 => [] [|[|//]] p /=; rewrite ?mulNr ?mul0r ?oppr0;
-rewrite ?add0r -?mulNr ?divff; [tauto| |tauto].
+rewrite ?add0r -?mulNr ?divff; try tauto.
 by rewrite mulNr oppr_eq0 mul1r invr_neq0 ?add11_neq0.
 Qed.
 
@@ -800,7 +807,9 @@ Qed.
 
 Lemma dot_i : (dimensional_axioms.i n R *m
               (dimensional_axioms.i n R)^T) 0 0 = 1.
-Proof. by rewrite iP mulNmx mulmx_trC mulNmx opprK trmx_delta mul_delta_mx mxE. Qed.
+Proof.
+by rewrite iP mulNmx mulmx_trC mulNmx opprK trmx_delta mul_delta_mx mxE.
+Qed.
 
 Lemma i'_in_unit_disk : (i' *m i'^T) 0 0 < 1.
 Proof. exact: half_in_unit_disk dot_i. Qed.
@@ -834,9 +843,9 @@ Qed.
 
 Lemma bet_basis : bet' i o (tnth basis (inord 0)).
 Proof.
-rewrite /bet' nth_basis /i /o //= /i' /o' scaler_bet.
-- by rewrite dimensional_axioms.nth_basis ?bet_o_i_basis_nth0.
-by apply /eqP; rewrite one_half_neq0.
+rewrite /bet' nth_basis /i /o //= /i' /o' scaler_bet;
+  try by apply /eqP; rewrite one_half_neq0.
+by rewrite dimensional_axioms.nth_basis ?bet_o_i_basis_nth0.
 Qed.
 
 Lemma mx11_eq (A B : 'M[R]_1) : (A == B) = (A 0 0 == B 0 0).
@@ -1030,10 +1039,10 @@ by apply/orP; right; rewrite andbT; apply/andP; split; apply/eqP; num_field.
 Qed.
 
 Global Instance Rcf_to_GI_PED :
-  Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality.
+  Gupta_neutral_dec.
 Proof.
 exact
-(Build_Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality
+(Build_Gupta_neutral_dec
   'rV_2 (@bet R 2) (@cong R 2) (@point_equality_decidability R 2)
   (@cong_pseudo_reflexivity R 2) (@cong_inner_transitivity R 2)
   (@cong_identity R 2)
@@ -1044,7 +1053,7 @@ exact
 Defined.
 
 Global Instance Rcf_to_GI2D :
-  Gupta_inspired_variant_of_Tarski_2D Rcf_to_GI_PED.
+  Gupta_2D Rcf_to_GI_PED.
 Proof. split; exact (@upper_dim R). Defined.
 
 Lemma bet_a'b' (x' : 'rV[R]_2) :
@@ -1178,7 +1187,7 @@ Lemma pasch : forall (a b c p q : Point R (2 + n)),
 Proof.
 move => a b c p q ? ? ? ? ? ? Hnc.
 destruct (@inner_pasch R (2 + n) a b c p q) as [x []] => //; last by exists x.
-rewrite /independence.Col; intuition.
+rewrite /independence.collinear; intuition.
 Qed.
 
 Lemma three_non_collinear_points :
@@ -1191,10 +1200,10 @@ by rewrite /a_nD /b_nD /c_nD /bet'.
 Qed.
 
 Global Instance Rcf_to_GI_PED' :
-  Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality.
+  Gupta_neutral_dec.
 Proof.
 exact
-(Build_Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality
+(Build_Gupta_neutral_dec
   (Point R (2 + n)) (@bet' R (2 + n)) (@cong' R (2 + n))
   point_equality_decidability
   (@cong_pseudo_reflexivity R (2 + n)) (@cong_inner_transitivity R (2 + n))
@@ -1205,10 +1214,11 @@ exact
 Defined.
 
 Lemma Col_Col a b c :
-  independence.Col _ (@bet' R (2 + n)) a b c <->
-  (@Col (@gupta_inspired_to_tarski.GI_to_T Rcf_to_GI_PED')) a b c.
+  independence.collinear _ (@bet' R (2 + n)) a b c <->
+  (@collinear (@gupta_inspired_to_tarski.GI_to_T Rcf_to_GI_PED')) a b c.
 Proof.
-rewrite /independence.Col /Col /Bet /=; case: (bet' a b c); [intuition|].
+rewrite /independence.collinear /collinear /betweenNonStrict /=;
+case: (bet' a b c); [intuition|].
 case: (bet' b c a); [intuition|]; case: (bet' c a b); intuition.
 Qed.
 
@@ -1249,7 +1259,7 @@ cut (triangle_circumscription_principle); [|rewrite /proclus_postulate].
   apply equivalent_postulates_without_decidability_of_intersection_of_lines_bis;
   simpl; try tauto.
 move => a b c Hnc; destruct (HP a b c) as [x [? [? HCop]]];
-[intro; subst; Col..|rewrite /independence.Col; intuition auto with col|].
+[intro; subst; Col..|rewrite /independence.collinear; intuition auto with col|].
 exists x; split; [|split] => //; apply Cop__Coplanar.
 destruct HCop as [E [F [G [? [HCopA [HCopB [HCopC HCopD]]]]]]]; exists E, F, G.
 split; first by rewrite -Col_Col.

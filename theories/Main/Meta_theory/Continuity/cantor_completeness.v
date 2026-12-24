@@ -6,14 +6,19 @@ Require Import GeoCoq.Main.Meta_theory.Continuity.archimedes_cantor_dedekind.
 
 Section Cantor_completeness.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
-Lemma cantor__completeness : (archimedes_axiom \/ ~ archimedes_axiom) -> cantor_s_axiom ->
+(* Unused in GeoCoq. *)
+Lemma cantor__completeness :
+  (archimedes_axiom \/ ~ archimedes_axiom) -> cantor_s_axiom ->
   line_completeness.
 Proof.
-  intros [archi|anarchy] cantor.
-    apply dedekind_variant__completeness, (archimedes_cantor__dedekind_variant archi cantor).
-    apply (not_archimedes__line_completeness anarchy).
+intros [HArchi|HNArchi] HCantor.
+- apply dedekind_variant__completeness,
+        (archimedes_cantor__dedekind_variant HArchi HCantor).
+- apply (not_archimedes__line_completeness HNArchi).
 Qed.
 
 End Cantor_completeness.

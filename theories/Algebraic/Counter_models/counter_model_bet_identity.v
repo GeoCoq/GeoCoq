@@ -1,53 +1,54 @@
 Require Export GeoCoq.Axioms.tarski_axioms.
 
-(** This proves that between_identity is independent from other axioms of neutral geometry. *)
+(** This proves that between_identity is independent from other axioms of
+    neutral geometry. *)
 
 Section between_identity_independent.
 
 Inductive Point :=
   P0 | P1 | P2 | P3.
 
-Definition Bet (A B C : Point) :=
+Definition betweenNonStrict (A B C : Point) :=
   A = B \/ B = C \/ A = C.
 
-Definition Cong (A B C D : Point) :=
+Definition congruent (A B C D : Point) :=
   (A = B /\ C = D) \/ (A <> B /\ C <> D).
 
-Lemma not_between_identity : ~ (forall A B, Bet A B A -> A=B).
+Lemma not_between_identity : ~ (forall A B, betweenNonStrict A B A -> A=B).
 Proof.
-intro.
+intro H.
 assert (T:= H P0 P1).
 assert (P0=P1).
 apply T.
-unfold Bet;tauto.
+unfold betweenNonStrict;tauto.
 discriminate.
 Qed.
 
-Lemma cong_pseudo_reflexivity : forall A B, Cong A B B A.
+Lemma cong_pseudo_reflexivity : forall A B, congruent A B B A.
 Proof.
-unfold Cong;intros;destruct A; destruct B;try
+unfold congruent;intros;destruct A; destruct B;try
 tauto;
 right;split;discriminate.
 Qed.
 
-Lemma cong_identity : forall A B C, Cong A B C C -> A = B.
+Lemma cong_identity : forall A B C, congruent A B C C -> A = B.
 Proof.
-unfold Cong.
-intros.
+unfold congruent.
+intros A B C H.
 tauto.
 Qed.
 
 Lemma cong_inner_transitivity : forall A B C D E F,
-  Cong A B C D -> Cong A B E F -> Cong C D E F.
+  congruent A B C D -> congruent A B E F -> congruent C D E F.
 Proof.
-unfold Cong; tauto.
+unfold congruent; tauto.
 Qed.
 
 Lemma inner_pasch : forall A B C P Q,
-  Bet A P C -> Bet B Q C ->
-  exists x, Bet P x B /\ Bet Q x A.
+  betweenNonStrict A P C -> betweenNonStrict B Q C ->
+  exists x, betweenNonStrict P x B /\ betweenNonStrict Q x A.
 Proof.
-unfold Bet; intros.
+unfold betweenNonStrict; intros.
 intuition;subst;
 try (exists P;tauto);
 try (exists Q;tauto);
@@ -55,104 +56,105 @@ exists C;tauto.
 Qed.
 
 Lemma five_segment : forall A A' B B' C C' D D',
-  Cong A B A' B' ->
-  Cong B C B' C' ->
-  Cong A D A' D' ->
-  Cong B D B' D' ->
-  Bet A B C -> Bet A' B' C' -> A <> B -> Cong C D C' D'.
+  congruent A B A' B' ->
+  congruent B C B' C' ->
+  congruent A D A' D' ->
+  congruent B D B' D' ->
+  betweenNonStrict A B C -> betweenNonStrict A' B' C' -> A <> B ->
+  congruent C D C' D'.
 Proof.
-unfold Bet, Cong;intros.
+unfold betweenNonStrict, congruent;intros.
 intuition;repeat subst;tauto.
 Qed.
 
 Lemma point_eq_dec : forall A B : Point, A=B \/ A<>B.
 Proof.
-intros.
+intros A B.
 destruct A; destruct B;try tauto;right;discriminate.
 Qed.
 
 Lemma segment_construction : forall A B C D,
-  exists E, Bet A B E /\ Cong B E C D.
+  exists E, betweenNonStrict A B E /\ congruent B E C D.
 Proof.
-intros.
-unfold Bet, Cong.
-
+intros A B C D.
+unfold betweenNonStrict, congruent.
 elim (point_eq_dec C D).
-intros.
+intros H.
 exists B.
 tauto.
-intros.
+intros H.
 elim (point_eq_dec A B).
-intro;subst.
-destruct B; try (exists P0; split; try tauto; right; split; try discriminate; assumption);
+intro H0;subst.
+destruct B;
+try (exists P0; split; try tauto; right; split; try discriminate; assumption);
 exists P1; split; try tauto; right; split; try discriminate; assumption.
-
-intros; exists A; firstorder.
+intros H0; exists A; firstorder.
 Qed.
 
-Lemma lower_dim : exists A, exists B, exists C, ~ (Bet A B C \/ Bet B C A \/ Bet C A B).
+Lemma lower_dim : exists A, exists B, exists C, ~ (betweenNonStrict A B C \/
+  betweenNonStrict B C A \/ betweenNonStrict C A B).
 Proof.
 exists P0.
 exists P1.
 exists P2.
-unfold Bet.
-intro.
+unfold betweenNonStrict.
+intro H.
 intuition discriminate.
 Qed.
 
-Lemma cong_sym : forall A B C D, Cong A B C D -> Cong C D A B.
+Lemma cong_sym : forall A B C D, congruent A B C D -> congruent C D A B.
 Proof.
-unfold Cong.
-intros;tauto.
+unfold congruent.
+intros A B C D H;tauto.
 Qed.
 
-Lemma cong_aux : forall A, Cong A P0 A P1 -> A = P2 \/ A = P3.
+Lemma cong_aux : forall A, congruent A P0 A P1 -> A = P2 \/ A = P3.
 Proof.
-intros.
-destruct A;unfold Cong in *;
+intros A H.
+destruct A;unfold congruent in *;
 intuition;congruence.
 Qed.
 
-Lemma cong_aux_2 : forall A, Cong A P0 A P2 -> A = P1 \/ A = P3.
+Lemma cong_aux_2 : forall A, congruent A P0 A P2 -> A = P1 \/ A = P3.
 Proof.
-intros.
-destruct A;unfold Cong in *;
+intros A H.
+destruct A;unfold congruent in *;
 intuition;congruence.
 Qed.
 
-Lemma cong_aux_3 : forall A, Cong A P1 A P2 -> A = P0 \/ A = P3.
+Lemma cong_aux_3 : forall A, congruent A P1 A P2 -> A = P0 \/ A = P3.
 Proof.
-intros.
-destruct A;unfold Cong in *;
+intros A H.
+destruct A;unfold congruent in *;
 intuition;congruence.
 Qed.
 
-Lemma cong_aux_4 : forall A, Cong A P0 A P3 -> A = P1 \/ A = P2.
+Lemma cong_aux_4 : forall A, congruent A P0 A P3 -> A = P1 \/ A = P2.
 Proof.
-intros.
-destruct A;unfold Cong in *;
+intros A H.
+destruct A;unfold congruent in *;
 intuition;congruence.
 Qed.
 
-Lemma cong_aux_5 : forall A, Cong A P1 A P3 -> A = P0 \/ A = P2.
+Lemma cong_aux_5 : forall A, congruent A P1 A P3 -> A = P0 \/ A = P2.
 Proof.
-intros.
-destruct A;unfold Cong in *;
+intros A H.
+destruct A;unfold congruent in *;
 intuition;congruence.
 Qed.
 
-Lemma cong_aux_6 : forall A, Cong A P2 A P3 -> A = P0 \/ A = P1.
+Lemma cong_aux_6 : forall A, congruent A P2 A P3 -> A = P0 \/ A = P1.
 Proof.
-intros.
-destruct A;unfold Cong in *;
+intros A H.
+destruct A;unfold congruent in *;
 intuition;congruence.
 Qed.
 
 Lemma upper_dim : forall A B C P Q ,
-  P <> Q -> Cong A P A Q -> Cong B P B Q -> Cong C P C Q ->
-  (Bet A B C \/ Bet B C A \/ Bet C A B).
+  P <> Q -> congruent A P A Q -> congruent B P B Q -> congruent C P C Q ->
+  (betweenNonStrict A B C \/ betweenNonStrict B C A \/ betweenNonStrict C A B).
 Proof.
-intros.
+intros A B C P Q H H0 H1 H2.
 destruct P; destruct Q; try solve [intuition];
 try (apply cong_aux in H0; apply cong_aux in H1; apply cong_aux in H2);
 try (apply cong_aux_2 in H0; apply cong_aux_2 in H1; apply cong_aux_2 in H2);
@@ -167,21 +169,24 @@ try (apply cong_aux_3 in H0; apply cong_aux_3 in H1; apply cong_aux_3 in H2);
 try (apply cong_aux_4 in H0; apply cong_aux_4 in H1; apply cong_aux_4 in H2);
 try (apply cong_aux_5 in H0; apply cong_aux_5 in H1; apply cong_aux_5 in H2);
 try (apply cong_aux_6 in H0; apply cong_aux_6 in H1; apply cong_aux_6 in H2);
-intuition; subst; unfold Bet; tauto.
+intuition; subst; unfold betweenNonStrict; tauto.
 Qed.
 
 Lemma not_bet_diff : forall A B C,
-  ~ (Bet A B C \/ Bet B C A \/ Bet C A B) -> A <> B /\ B <> C /\ A <> C.
+  ~ (betweenNonStrict A B C \/ betweenNonStrict B C A \/
+  betweenNonStrict C A B) -> A <> B /\ B <> C /\ A <> C.
 Proof.
-unfold Bet; intros.
+unfold betweenNonStrict; intros.
 destruct A; destruct B; destruct C; intuition.
 Qed.
 
 Lemma euclid : forall A B C,
-  ~ (Bet A B C \/ Bet B C A \/ Bet C A B) -> exists CC, Cong A CC B CC /\ Cong A CC C CC.
+  ~ (betweenNonStrict A B C \/ betweenNonStrict B C A \/
+  betweenNonStrict C A B) ->
+  exists CC, congruent A CC B CC /\ congruent A CC C CC.
 Proof.
-intros.
-apply not_bet_diff in H; spliter; unfold Cong.
+intros A B C H.
+apply not_bet_diff in H; spliter; unfold congruent.
 destruct A; destruct B; destruct C; try tauto;
 try (exists P3; split; right; split; discriminate);
 try (exists P2; split; right; split; discriminate);

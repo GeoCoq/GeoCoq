@@ -12,8 +12,9 @@ description:  "This subpackage contains some tactics to deal with incidence prop
 
 build:   ["dune" "build" "-p" name "-j" jobs]
 depends: [
-  "dune"               { >= "3.8"  }
-  "coq"                { >= "8.16" & < "9~" }
+  "dune"               { >= "3.23" }
+  "rocq-core"          { >= "9.0"  }
+  "rocq-stdlib"        { >= "9.1"  }
 ]
 
 tags: [

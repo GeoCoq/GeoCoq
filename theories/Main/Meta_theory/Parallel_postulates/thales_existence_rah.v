@@ -3,15 +3,16 @@ Require Import GeoCoq.Main.Annexes.saccheri.
 
 Section thales_existence_rah.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 
-Lemma thales_existence__rah : existential_thales_postulate -> postulate_of_right_saccheri_quadrilaterals.
+Lemma thales_existence__rah :
+  existential_thales_postulate -> postulate_of_right_saccheri_quadrilaterals.
 Proof.
-  intro thales.
-  destruct thales as [A [B [C [M]]]].
-  spliter.
-  apply (t22_17__rah A B C M); assumption.
+intros [A [B [C [M HM]]]]; spliter.
+apply (t22_17__rah A B C M); assumption.
 Qed.
 
 End thales_existence_rah.

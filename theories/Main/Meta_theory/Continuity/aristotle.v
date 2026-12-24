@@ -3,245 +3,222 @@ Require Import GeoCoq.Main.Annexes.saccheri.
 
 Section Aristotle.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Lemma aristotle__greenberg : aristotle_s_axiom -> greenberg_s_axiom.
 Proof.
-  intros aristotle P Q R A B C.
-  intros HNColB HABCacute HQRdiff HQright.
-  elim (eq_dec_points P Q); intro HPQdiff.
-  { treat_equalities.
-    assert_diffs.
-    exists R.
-    split; [|apply out_trivial; auto].
-    split.
-    apply lea121345; auto.
-    intro.
-    apply HNColB.
-    apply col_permutation_4.
-    apply out_col.
-    apply (eq_conga_out P R); auto.
-  }
-  assert (HXY : (exists X Y, Out B A X /\ Out B C Y /\ Per B X Y /\ Lt P Q X Y)) by (apply aristotle; assumption).
-  destruct HXY as [X [Y [PX [PY [HXright [Hle HNcong]]]]]].
-  assert_diffs.
-  assert (HXYdiff : X <> Y) by (intro; treat_equalities; auto).
-  assert (HT : (exists T, Out Q T P /\ Cong Q T X Y)) by (apply l6_11_existence; auto).
-  destruct HT as [T []].
-  assert (HS : (exists S, Out Q S R /\ Cong Q S X B)) by (apply l6_11_existence; auto).
-  destruct HS as [S []].
-  assert_diffs.
-  exists S.
-  split; auto.
-  assert (Per S Q P) by (apply (l8_3 R); Perp; Col).
-  assert (Per T Q S) by (apply (l8_3 P); Perp; Col).
-  assert (P<>S).
-  { intro; treat_equalities.
-    assert (P=Q) by (apply l8_8; auto); treat_equalities; absurde.
-  }
-  assert (T<>S).
-  { intro; treat_equalities.
-    assert (T=Q) by (apply l8_8; auto); treat_equalities; absurde.
-  }
-  apply conga_preserves_lta with P S Q T S Q; try (apply conga_refl; auto); [|split].
-  - apply conga_trans with X B Y; [|apply out2__conga; auto].
-    assert (HInter : (Cong T S Y B /\ (T <> S -> CongA Q T S X Y B /\ CongA Q S T X B Y))).
-    { apply (l11_49 T Q S Y X B); Cong.
-      apply l11_16; Perp.
-    }
-    destruct HInter as [_ [_ HConga]]; auto.
-    apply conga_left_comm; auto.
-
-  - apply lea_comm.
-    apply (l11_29_b Q S P Q S T).
-    exists T.
-    split; CongA.
+intros aristotle P Q R A B C HNCol HAcute HQR HPer.
+assert (HAB : A <> B) by (intro; subst; Col).
+assert (HBC : B <> C) by (intro; subst; Col).
+destruct (eq_dec_points P Q) as [|HPQ].
+- subst Q; exists R; split; [|apply out_trivial; auto].
+  split; [apply lea121345; auto|].
+  intro HConga; apply HNCol, col_permutation_4, out_col, (eq_conga_out P R).
+  assumption.
+- destruct (aristotle P Q A B C HNCol HAcute)
+    as [X [Y [HOut1 [HOut2 [HPerX [HLe HNCong]]]]]].
+  destruct (out_distinct B A X HOut1) as [_ HBX].
+  destruct (out_distinct B C Y HOut2) as [_ HBY].
+  assert (HXY : X <> Y)
+    by (intro; subst Y; apply HPQ, (le_zero P Q X); assumption).
+  destruct (l6_11_existence Q X Y P) as [T [HT1 HT2]]; [auto|assumption|].
+  destruct (l6_11_existence Q X B R) as [S [HS1 HS2]]; [auto|auto|].
+  destruct (out_distinct Q T P HT1) as [HQT _].
+  destruct (out_distinct Q S R HS1) as [HQS _].
+  exists S; split; [|assumption].
+  assert (HPer1 : rightAngle S Q P)
+    by (apply (l8_3 R); [Perp|auto|apply out_col in HS1; Col]).
+  assert (HPer2 : rightAngle T Q S)
+    by (apply (l8_3 P); [Perp|auto|apply out_col in HT1; Col]).
+  assert (HPS : P <> S) by (intro; subst S; apply HPQ, l8_8, HPer1).
+  assert (HTS : T <> S) by (intro; subst S; apply HQT, l8_8, HPer2).
+  apply conga_preserves_lta with P S Q T S Q; [apply conga_refl; auto| |split].
+  + apply conga_trans with X B Y; [|apply out2__conga; assumption].
+    destruct (l11_49 T Q S Y X B) as [_ [_ HConga]]; Cong;
+    [apply l11_16; Perp|CongA].
+  + apply lea_comm, (l11_29_b Q S P Q S T).
+    exists T; split; [|CongA].
     repeat split; auto.
-    exists P.
-    split; [|right; apply out_trivial; auto].
-    apply l6_13_1.
-    apply l6_6; auto.
-    apply (le_transitivity Q P X Y).
-    apply (le_transitivity Q P P Q); Le.
-    apply (cong__le); Cong.
-
-  - intro HConga.
-    assert (HInter : Cong Q P Q T /\ Cong S P S T /\ CongA Q P S Q T S).
-    { apply l11_50_1; Cong.
-      { intro.
-        assert (HUn : S=Q\/P=Q) by (apply l8_9; Col).
-        destruct HUn; treat_equalities; absurde.
-      }
-      apply l11_16; Perp.
-      CongA.
-    }
-    destruct HInter as [HCong _].
-    apply HNcong.
-    apply (cong_transitivity P Q T Q); Cong.
+    exists P; split; [|right; apply out_trivial; auto].
+    apply l6_13_1; [apply l6_6, HT1|].
+    apply (le_transitivity Q P X Y); [apply le_left_comm, HLe|Le].
+  + intro HConga.
+    destruct (l11_50_1 Q S P Q S T) as [HCong _]; [| |CongA|Cong|].
+    * intro HCol.
+      destruct (l8_9 S Q P) as [|]; [assumption|Col|subst; auto|subst; auto].
+    * apply l11_16; Perp.
+    * apply HNCong, (cong_transitivity P Q T Q); Cong.
 Qed.
 
+(** This proof is inspired by The elementary Archimedean axiom in absolute
+    geometry, by Victor Pambuccian *)
 
-(** This proof is inspired by The elementary Archimedean axiom in absolute geometry, by Victor Pambuccian *)
-
+(* Unused in GeoCoq. *)
 Lemma greenberg__aristotle : greenberg_s_axiom -> aristotle_s_axiom.
 Proof.
 intros HG P Q A B C HNC HAcute.
+assert (HAB : A <> B) by (intro; subst; Col).
+assert (HBC : B <> C) by (intro; subst; Col).
 destruct (l10_15 A B B C) as [D' [HPerp1 HOS1]]; Col.
-elim (eq_dec_points P Q); intro HPQ; treat_equalities.
-
-  {
-  destruct (l8_18_existence A B C) as [X [HCol HPerp]]; Col; exists X, C.
-  split; [apply l6_6, acute_col_perp__out with C; try apply acute_sym; finish|].
-  split; [apply out_trivial; assert_diffs; auto|].
-  split; [|apply lt1123; assert_diffs; auto].
-  elim (eq_dec_points X B); intro HBX; treat_equalities; Perp.
+destruct (perp_distinct A B D' B HPerp1) as [_ HD'B].
+assert (HNColD' : ~ collinear A B D')
+  by (intro; apply (perp_not_col B A D'); [Perp|Col]).
+destruct (eq_dec_points P Q) as [|HPQ]; [treat_equalities|].
+- destruct (l8_18_existence A B C) as [X [HCol HPerp]]; Col.
+  assert (HOut : onRay B X A)
+    by (apply acute_col_perp__out with C; [apply acute_sym|Col|Perp];
+        assumption).
+  destruct (out_distinct B X A HOut) as [HBX _].
+  destruct (perp_distinct A B C X HPerp) as [_ HCX].
+  exists X, C; split; [apply l6_6, HOut|].
+  split; [apply out_trivial; auto|].
+  split; [|apply lt1123; auto].
   apply perp_per_1, perp_col2 with A B; Col.
-  }
-
-  {
-  destruct (segment_construction_3 B D' P Q) as [P' [HOut1 HCong1]];
-  try solve [assert_diffs; auto].
-  destruct (HG P' B A A B C) as [C' HC']; Col; try solve [assert_diffs; auto];
-  [apply perp_per_2,  perp_col2 with D' B; finish; assert_diffs; auto|].
-  destruct HC' as [HLtA HOut2].
-  destruct (l10_15 B C' C' C) as [D'' [HPerp2 HOS2]]; Col;
-  try (intro H; apply HNC; assert_diffs; assert_cols; ColR).
+- destruct (segment_construction_3 B D' P Q) as [P' [HOut1 HCong1]];
+  [auto|assumption|].
+  destruct (out_distinct B D' P' HOut1) as [_ HBP'].
+  assert (HColP' := out_col B D' P' HOut1).
+  destruct (HG P' B A A B C) as [C' [HLtA HOut2]];
+  [assumption|assumption|auto| |].
+    {
+    apply perp_per_2, perp_col2 with D' B; [Perp|auto|Col|Col].
+    }
+  destruct (out_distinct B C' A HOut2) as [HBC' _].
+  assert (HCol2 := out_col B C' A HOut2).
+  destruct (l10_15 B C' C' C) as [D'' [HPerp2 HOS2]];
+  [Col|intro; apply HNC; ColR|].
+  destruct (perp_distinct B C' D'' C' HPerp2) as [_ HD''C'].
+  assert (HNColD'' : ~ collinear B C' D'')
+    by (intro; apply (perp_not_col C' B D''); [Perp|Col]).
   destruct (segment_construction_3 C' D'' P Q) as [P'' [HOut3 HCong2]];
-  try solve [assert_diffs; auto].
+  [auto|assumption|].
+  destruct (out_distinct C' D'' P'' HOut3) as [_ HC'P''].
+  assert (HColP'' := out_col C' D'' P'' HOut3).
+  assert (HBP'' : B <> P'') by (intro; subst P''; apply HNColD''; Col).
   destruct (segment_construction_3 B C B P'') as [Z [HOut4 HCong3]];
-  try (intro; treat_equalities; assert_cols; Col);
-  [elim (perp_not_col2 _ _ _ _ HPerp2); intro HF; apply HF; Col|].
+  [assumption..|].
+  destruct (out_distinct B C Z HOut4) as [_ HBZ].
+  assert (HCol4 := out_col B C Z HOut4).
   destruct (l8_18_existence A B Z) as [Z' [HCol HPerp3]];
-  [intro; apply HNC; ColR|]; assert (HOut5 : Out B Z' A).
+  [intro; apply HNC; ColR|].
+  assert (HOut5 : onRay B Z' A).
     {
-      apply acute_col_perp__out with Z; finish.
-      apply acute_sym, acute_out2__acute with A C; finish.
-      apply out_trivial; assert_diffs; auto.
+    apply acute_col_perp__out with Z; [|Col|Perp].
+    apply acute_sym, acute_out2__acute with A C;
+    [apply out_trivial; auto|apply l6_6, HOut4|assumption].
     }
-  exists Z', Z; do 2 (split; finish); split;
-  [apply perp_per_1, perp_col2 with A B; assert_diffs; Col|].
-  apply cong2_lt__lt with C' P'' Z' Z; Cong.
-  apply cong_lt_per2__lt_1 with B B; Cong; try (apply perp_per_1);
-  [apply perp_col2 with A B|apply perp_col2_bis with C' D''|];
-  try solve [assert_diffs; Col; Perp].
-  assert (HCongA : CongA B C' P' A B P'').
+  destruct (out_distinct B Z' A HOut5) as [HBZ' _].
+  assert (HPer1 : rightAngle B Z' Z)
+    by (apply perp_per_1, perp_col2 with A B; Col; Perp).
+  assert (HPer2 : rightAngle B C' P'').
     {
-    apply l11_10 with B P' C' P''; try solve [assert_diffs; finish].
-    apply l11_49; try solve [assert_diffs; finish]; eCong.
-    apply l11_16; try solve [assert_diffs; auto]; apply perp_per_1;
-    [apply perp_col2 with B D'|apply perp_col2 with C' D''];
-    assert_diffs; finish; apply perp_sym; apply perp_col2 with B A; finish.
+    apply perp_per_1, perp_col2_bis with C' D''; [|Col|Col|auto].
+    apply perp_col2 with B C'; [Perp|auto|Col|Col].
     }
-  assert (HT : InAngle P'' Z' B Z).
-    {
-    apply l11_25 with P'' A C; finish; [|apply out_trivial; intro];
-    [|treat_equalities; elim (perp_not_col2 _ _ _ _ HPerp3); Col].
-    apply lea_in_angle.
-
+  exists Z', Z; split; [apply l6_6, HOut5|split; [assumption|split]].
+  + assumption.
+  + apply cong2_lt__lt with C' P'' Z' Z; [|assumption|Cong].
+    apply cong_lt_per2__lt_1 with B B; [assumption|assumption| |assumption].
+    assert (HPer3 : rightAngle P' B C').
       {
-      apply l11_30 with B C' P' A B C; finish;
-      apply conga_refl; assert_diffs; auto.
+      assert (HPer0 : rightAngle D' B A) by (apply perp_per_1; Perp).
+      apply l8_2, per_col with D'; [auto| |Col].
+      apply l8_2, per_col with A; [auto|assumption|Col].
       }
-
+    assert (HP'C' : P' <> C') by (intro; subst P'; apply HNColD'; ColR).
+    assert (HCongA : congruentAngles B C' P' A B P'').
       {
-      apply one_side_transitivity with D''.
-      apply col2_os__os with B C'; assert_diffs; finish.
-      apply out_one_side_1 with C'; finish.
-      elim (perp_not_col2 _ _ _ _ HPerp2); intro HF; Col.
-      intro; apply HF; ColR.
+      destruct (l11_49 P' B C' P'' C' B) as [_ HImp];
+      [apply l11_16; auto; Perp|CongR|Cong|].
+      destruct HImp as [_ HCongA]; [assumption|].
+      apply l11_10 with B P' C' P'';
+      [assumption|apply out_trivial; auto|apply out_trivial; auto
+      |apply l6_6, HOut2|apply out_trivial; auto].
       }
-    }
-  destruct HT as [_ [_ [_ [T [HBet1 [?|HOut6]]]]]]; treat_equalities;
-  [exfalso; apply HNC; ColR|destruct HOut6 as [_ [_ HOut6]]].
-  assert (HPar : Par Z Z' C' P'').
-    {
-    apply l12_9 with B C'; Cop; [|apply col__coplanar; ColR|apply perp_sym|];
-    [|apply perp_col2 with A B; assert_diffs; finish|
-    apply perp_col2 with C' D''; assert_diffs; finish].
-    assert (Coplanar B Z C  C') by (apply col__coplanar; ColR).
-    assert (Coplanar C' P'' D'' B) by (apply col__coplanar; ColR).
-    assert (Coplanar C' B D'' C); [Cop|CopR].
-    }
-  assert (HTZ : T <> Z).
-    {
-    intro; treat_equalities; destruct HLtA as [_ HF]; apply HF.
-    apply conga_trans with A B P''; finish.
-    apply conga_sym, out2__conga; [assert_diffs; finish|].
-    apply l6_7 with T; finish.
-    assert_diffs; split; auto; split; auto.
-    induction HOut6; auto.
-    }
-  assert (HTZ' : T <> Z').
-    {
-    intro; treat_equalities; elim (perp_not_col2 _ _ _ _ HPerp2); Col.
-    intro HF; apply HF; induction HOut6; ColR.
-    }
-  assert (HTP'' : T <> P'').
-    {
-    intro; treat_equalities; assert (HF : Acute B T Z).
+    assert (HNCol' : ~ collinear B C' P'') by (intro; apply HNColD''; ColR).
+    assert (HT : insideAngle P'' Z' B Z).
       {
-      apply cong__acute; try solve [assert_diffs; finish].
+      apply l11_25 with P'' A C;
+      [|assumption|apply l6_6, HOut4|apply out_trivial; auto].
+      apply lea_in_angle.
+      - apply l11_30 with P' C' B A B C; [apply lta__lea, HLtA| |CongA].
+        apply conga_left_comm, HCongA.
+      - apply col2_os__os with B C'; [auto|Col|Col|].
+        apply one_side_transitivity with D''; [assumption|].
+        apply out_one_side_1 with C'; [|Col|assumption].
+        intro; apply HNColD''; Col.
       }
-    apply (acute__not_obtuse _ _ _ HF).
-    apply acute_suppa__obtuse with B T Z';
-    try (apply suppa_left_comm, bet__suppa); try solve [assert_diffs; finish].
-    apply acute_sym, l11_43; try solve [assert_diffs; auto]; left.
-    apply perp_per_1; apply perp_col2 with A B; Col; [|assert_diffs; auto].
-    apply perp_sym, perp_col2 with Z Z'; finish.
-    }
-  assert (HBet2 : Bet B T P''); [|clear HOut6].
-    {
-    elim HOut6; [auto|clear HOut6; intro HF; exfalso].
-    assert (HObtuse : Obtuse Z T B).
+    destruct HT as [_ [_ [_ [T [HBet1 [HTB|HOut6]]]]]];
+    [subst T; exfalso; apply HNC; apply bet_col in HBet1; ColR|].
+    assert (HTZ : T <> Z).
       {
-      apply acute_suppa__obtuse with B T Z';
-      try (apply suppa_left_comm, suppa_right_comm);
-      try (apply bet__suppa); try solve [assert_diffs; finish].
-      apply acute_sym, l11_43; try solve [assert_diffs; auto]; left.
-      apply perp_per_1; apply perp_col2 with A B; Col; [|assert_diffs; auto].
-    apply perp_sym, perp_col2 with Z Z'; finish.
+      intro; subst T.
+      assert (HZP : Z = P'')
+        by (apply (l6_11_uniqueness B B Z P'' Z P''); Cong;
+            apply out_trivial; auto).
+      subst P''; destruct HLtA as [_ HNConga]; apply HNConga.
+      apply conga_trans with A B Z; [apply conga_left_comm, HCongA|].
+      apply out2__conga; [apply out_trivial; auto|assumption].
       }
-    apply (not_and_lta B Z T B T Z); split.
-
+    assert (HLt : lessThan B T B P'').
       {
-      apply acute_obtuse__lta; [|apply obtuse_sym; auto].
-      apply acute_sym, l11_43; assert_diffs; finish.
-      right; apply obtuse_sym; auto.
+      apply (cong2_lt__lt B T B Z); Cong.
+      destruct (eq_dec_points T Z') as [|HTZ']; [subst T|].
+      - destruct (l11_46 B Z' Z) as [HLt _];
+        [auto|intro; subst; Col|left; assumption|].
+        apply lt_left_comm, HLt.
+      - assert (HZ'Z : Z' <> Z) by (intro; subst; apply HNC; ColR).
+        destruct (l11_53 Z T Z' B) as [_ HLt];
+        [apply per_col with Z; [auto|assumption|apply bet_col in HBet1; Col]
+        |auto|auto|auto|Between|].
+        apply lt_comm, HLt.
       }
-
+    assert (HBet2 : betweenNonStrict B T P'')
+      by (apply l6_13_1; [assumption|Le]).
+    assert (HTZ' : T <> Z')
+      by (intro; subst T; apply HNCol'; apply bet_col in HBet2; ColR).
+    assert (HTP'' : T <> P'')
+      by (intro; subst T; destruct HLt as [_ HNCong]; apply HNCong; Cong).
+    assert (HPerp4 : perpendicular Z' T A B)
+      by (apply perp_col2 with Z Z';
+          [Perp|auto|Col|apply bet_col in HBet1; Col]).
+    assert (HPerp5 : perpendicular C' P'' A B).
       {
-      apply l11_44_2_a; [intro; apply HNC; ColR|].
-      apply le1234_lt__lt with B P''; [apply cong__le; finish|].
-      apply bet__lt1213; assert_diffs; finish.
+      assert (HPerp : perpendicular D'' C' A B)
+        by (apply perp_sym, perp_col2 with B C'; [Perp|auto|Col|Col]).
+      apply perp_col2 with D'' C'; [assumption|auto|Col|Col].
       }
-    }
-  apply par_symmetry in HPar; apply (par_not_col_strict _ _ _ _ T) in HPar; Col;
-  [|intro; apply HTP'', l6_21 with C' P'' B T; Col;
-    [|intro; treat_equalities; apply HNC; ColR];
-    elim (perp_not_col2 _ _ _ _ HPerp2); Col;
-    intros HF ?; apply HF; ColR].
-  assert (HOS3 := pars__os3412 _ _ _ _ HPar).
-  assert (HOut6 : Out P'' T B) by (split; [auto|split; assert_diffs; finish]).
-  assert (HOut7 : Out B C' Z') by (apply l6_7 with A; finish).
-  destruct HOut7 as [_ [_ [HBet3|HBet3]]];
-  [|apply bet__lt1213; Between;
-    intro; treat_equalities; apply par_strict_not_col_1 in HPar; Col;
-    apply one_side_not_col123 in HOS3; Col].
-  exfalso; apply (l9_9_bis _ _ _ _ HOS3), l9_8_2 with B.
-
-    {
-    split; [intro; apply HNC; ColR|].
-    split; [intro; apply HNC; ColR|].
-    exists T; split; finish.
-    }
-
-    {
-    apply out_one_side_1 with Z'; finish; [intro; apply HNC; ColR|].
-    assert_diffs; do 2 (split; auto); right; finish.
-    }
-  }
+    assert (HPar : parallel Z' T C' P'').
+      {
+      assert (HColC' : collinear A B C') by Col.
+      assert (HColT : collinear B T P'') by (apply bet_col; assumption).
+      apply l12_9 with A B; [..|assumption|assumption].
+      1-2: apply col__coplanar; Col.
+      1-2: Cop.
+      }
+    assert (HNCol3 : ~ collinear C' P'' T)
+      by (intro; apply HNCol'; apply bet_col in HBet2; ColR).
+    assert (HOS : sameSide C' P'' Z' B).
+      {
+      apply one_side_transitivity with T.
+      - apply l12_6, par_not_col_strict with T; [Par|Col|assumption].
+      - apply out_one_side_1 with P''; [assumption|Col|].
+        apply bet_out; [auto|Between].
+      }
+    assert (HOut7 : onRay B Z' C')
+      by (apply l6_7 with A; [assumption|apply l6_6, HOut2]).
+    destruct HOut7 as [_ [_ [HBet3|HBet3]]].
+    * apply bet__lt1213; [|assumption].
+      intro; subst Z'; apply one_side_not_col123 in HOS; Col.
+    * exfalso; apply (l9_9_bis C' P'' Z' B HOS).
+      destruct (eq_dec_points Z' C') as [|HZ'C'];
+      [subst; apply one_side_not_col123 in HOS; exfalso; Col|].
+      assert (HN1 := one_side_not_col123 C' P'' Z' B HOS).
+      assert (HN2 := one_side_not_col124 C' P'' Z' B HOS).
+      split; [Col|split; [Col|exists C'; split; [Col|Between]]].
 Qed.
-
 
 (** This proof is inspired by Several topics from geometry, by Franz Rothe *)
 
@@ -249,103 +226,110 @@ Lemma aristotle__obtuse_case_elimination :
   aristotle_s_axiom ->
   ~ hypothesis_of_obtuse_saccheri_quadrilaterals.
 Proof.
-  intros aristotle obtuse.
-  destruct ex_lambert as [Q' [C' [P [Q HLam]]]].
-  assert (HObtuse : Obtuse C' P Q) by (apply <- (lam_obtuse__oah Q'); trivial).
-  assert (HPar : Par_strict Q' Q C' P) by (apply lam__pars1423, HLam).
-  destruct HLam; spliter.
-  destruct (l10_15 P Q P C') as [A' [HPerp HOS]]; Col.
-    apply not_col_permutation_1.
-    apply par_strict_not_col_1 with Q'; Par.
-  assert_diffs.
-  assert (HLtA : LtA Q P A' C' P Q) by (apply obtuse_per__lta; Perp).
-  destruct HLtA as [HLeA HNCongA].
-  assert (HInAngle : InAngle A' Q P C').
-    apply lea_in_angle; Side; apply lea_right_comm; trivial.
-  destruct (segment_construction C' P C' P) as [C [HC1 HC2]].
-  destruct (segment_construction A' P A' P) as [A [HA1 HA2]].
-  assert_diffs.
-  assert (HInAngle1 : InAngle C A P Q).
-    apply in_angle_reverse with A'; auto.
-    apply l11_24, in_angle_reverse with C'; auto.
-    apply l11_24; trivial.
-  assert (HNCol : ~ Col P C' A').
-  { intro Habs.
-    apply HNCongA, conga_right_comm, out2__conga.
-      apply out_trivial; auto.
-    apply col_one_side_out with Q; trivial.
+intros aristotle Hoah.
+destruct ex_lambert as [Q' [C' [P [Q HLam]]]].
+assert (HObtuse : obtuse C' P Q) by (apply <- (lam_obtuse__oah Q'); trivial).
+assert (HPar : parallelNonReflexive Q' Q C' P) by (apply lam__pars1423, HLam).
+assert (Hdup := HLam);
+destruct Hdup as [HQ'C' [HC'P [HPQ [HQ'Q [HPer1 [HPer2 [HPer3 HCop]]]]]]].
+destruct (l10_15 P Q P C') as [A' [HPerp HOS]];
+[Col|apply not_col_permutation_1, par_strict_not_col_1 with Q'; Par|].
+destruct (perp_distinct P Q A' P HPerp) as [_ HA'P].
+assert (HLtA : lessThanAngles Q P A' C' P Q) by (apply obtuse_per__lta; Perp).
+destruct HLtA as [HLeA HNCongA].
+assert (HInAngle : insideAngle A' Q P C')
+  by (apply lea_in_angle; Side; apply lea_right_comm; trivial).
+destruct (segment_construction C' P C' P) as [C [HC1 HC2]].
+destruct (segment_construction A' P A' P) as [A [HA1 HA2]].
+assert (HPC : P <> C) by (intro; treat_equalities; auto).
+assert (HPA : P <> A) by (intro; treat_equalities; auto).
+assert (HInAngle1 : insideAngle C A P Q).
+  {
+  apply in_angle_reverse with A'; auto.
+  apply l11_24, in_angle_reverse with C'; auto.
+  apply l11_24; trivial.
   }
-  assert (HNCol1 : ~ Col P C A) by (intro; apply HNCol; ColR).
-  assert (HNCol2 : ~ Col P Q C) by (intro; apply (par_strict_not_col_2 Q' Q C' P); ColR).
-  assert (HPer : Per A P Q) by (apply l8_2, per_col with A'; Perp; Col).
-  assert (HOS1 : OS A P C Q).
-    apply in_angle_one_side; Col.
-    apply per_not_col; auto.
-  destruct (aristotle P Q A P C) as [X [Y]]; Col.
-  { exists A, P, Q; split; Perp; split.
-      apply inangle__lea; trivial.
-    intro HCongA.
-    assert (Out P C Q) by (apply (conga_os__out A); assumption).
-    apply HNCol2; Col.
+assert (HNCol : ~ collinear P C' A').
+  {
+  intro HCol.
+  apply HNCongA, conga_right_comm, out2__conga; [apply out_trivial; auto|].
+  apply col_one_side_out with Q; trivial.
   }
-
-  spliter.
-  apply (not_and_lt P Q X Y).
-  split; trivial.
-  destruct (l8_18_existence P Q Y) as [Z [HZ1 HZ2]].
-    intro; assert_diffs; apply HNCol2; ColR.
-  apply lt_transitivity with P Z.
-
-  - assert (P <> Z).
-    { intro; subst Z.
-      assert_diffs.
-      assert (Per Q P C) by (apply per_col with Y; Col; Perp).
-      apply HNCol1, cop_perp2__col with P Q; Perp; Cop.
+assert (HNCol1 : ~ collinear P C A) by (intro; apply HNCol; ColR).
+assert (HNCol2 : ~ collinear P Q C)
+  by (intro; apply (par_strict_not_col_2 Q' Q C' P); ColR).
+assert (HPer : rightAngle A P Q) by (apply l8_2, per_col with A'; Perp; Col).
+assert (HOS1 : sameSide A P C Q)
+  by (apply in_angle_one_side; Col; apply per_not_col; auto).
+destruct (aristotle P Q A P C) as [X [Y [HOutX [HOutY [HPerXY HLt]]]]]; Col.
+  {
+  exists A, P, Q; split; [Perp|split; [apply inangle__lea; trivial|]].
+  intro HCongA.
+  assert (HOut : onRay P C Q) by (apply (conga_os__out A); assumption).
+  apply HNCol2; Col.
+  }
+apply (not_and_lt P Q X Y); split; [trivial|].
+destruct (l8_18_existence P Q Y) as [Z [HZ1 HZ2]];
+[intro; apply HNCol2; apply out_col in HOutY; ColR|].
+destruct (out_distinct P A X HOutX) as [_ HPX].
+destruct (out_distinct P C Y HOutY) as [_ HPY].
+apply lt_transitivity with P Z.
+- assert (HPZ : P <> Z).
+    {
+    intro; subst Z.
+    assert (HPer' : rightAngle Q P C)
+      by (apply per_col with Y; [auto|Perp|apply out_col in HOutY; Col]).
+    apply HNCol1, cop_perp2__col with P Q; Perp; Cop.
     }
-    assert (HLam : Lambert P X Y Z).
-    { assert_diffs.
-      repeat split; auto.
-        apply per_col with Q; Col.
-        apply l8_2, per_col with A; Perp; Col.
-        apply perp_per_1, perp_left_comm, perp_col with Q; auto.
-        assert (InAngle Y X P Q).
-          apply l11_25 with C A Q; try (apply l6_6); trivial; apply out_trivial; auto.
-        apply coplanar_perm_12, col_cop__cop with Q; Col; Cop.
+  assert (HLam' : lambert P X Y Z).
+    {
+    destruct (perp_distinct P Q Y Z HZ2) as [_ HYZ].
+    repeat split; auto.
+    - intro; subst Y; apply HNCol1; apply out_col in HOutY;
+      apply out_col in HOutX; ColR.
+    - apply per_col with Q; [auto| |Col].
+      apply l8_2, per_col with A; [auto|Perp|apply out_col in HOutX; Col].
+    - apply perp_per_1, perp_left_comm, perp_col with Q; auto.
+    - assert (HIn : insideAngle Y X P Q)
+        by (apply l11_25 with C A Q; try (apply l6_6); trivial;
+            apply out_trivial; auto).
+      apply coplanar_perm_12, col_cop__cop with Q; Col; Cop.
     }
-    apply lam_obtuse__lt; trivial.
-    apply <- (lam_obtuse__oah P); trivial.
-
-  - assert (HOut : Out Q P Z).
-    { apply col_one_side_out with Q'; Col.
-      apply one_side_transitivity with Y.
-        assert_diffs; apply l12_6, par_strict_col_par_strict with C'; Par; ColR.
-      apply l12_6, par_not_col_strict with Y; Col.
-      { apply l12_9 with P Q; Perp; [Cop..| |Cop].
-        apply coplanar_perm_12, col_cop__cop with C; Col.
-        apply  col_cop__cop with C'; Col; Cop.
-      }
-      apply not_col_permutation_1, par_not_col with P C'; Par; ColR.
-    }
-    assert_diffs.
-    apply bet__lt1213; auto.
-    apply out2__bet; trivial.
-    apply col_one_side_out with A; Col.
+  apply lam_obtuse__lt; trivial.
+  apply <- (lam_obtuse__oah P); trivial.
+- assert (HCol1 := out_col P C Y HOutY).
+  assert (HOut : onRay Q P Z).
+    {
+    apply col_one_side_out with Q'; Col.
     apply one_side_transitivity with Y.
-    { apply l12_6, par_not_col_strict with Y; Col.
-        apply l12_9 with P Q; Perp; [Cop..|].
-        apply coplanar_perm_12, col_cop__cop with C; Col; Cop.
-      intro; apply HNCol1; ColR.
+    - apply l12_6, par_strict_col_par_strict with C'; Par; ColR.
+    - apply l12_6, par_not_col_strict with Y; Col.
+      + apply l12_9 with P Q; Perp; [Cop..| |Cop].
+        apply coplanar_perm_12, col_cop__cop with C; Col.
+        apply col_cop__cop with C'; Col; Cop.
+      + apply not_col_permutation_1, par_not_col with P C'; Par; ColR.
     }
-    apply one_side_symmetry, out_out_one_side with C; Side.
+  destruct (out_distinct Q P Z HOut) as [_ HZQ].
+  apply bet__lt1213; [auto|].
+  apply out2__bet; trivial.
+  apply col_one_side_out with A; Col.
+  apply one_side_transitivity with Y.
+  + apply l12_6, par_not_col_strict with Y; Col.
+    * apply l12_9 with P Q; Perp; [Cop..|].
+      apply coplanar_perm_12, col_cop__cop with C; Col; Cop.
+    * intro; apply HNCol1; ColR.
+  + apply one_side_symmetry, out_out_one_side with C; Side.
 Qed.
 
 Lemma aristotle__acute_or_right :
   aristotle_s_axiom ->
-  hypothesis_of_acute_saccheri_quadrilaterals \/ hypothesis_of_right_saccheri_quadrilaterals.
+  hypothesis_of_acute_saccheri_quadrilaterals \/
+  hypothesis_of_right_saccheri_quadrilaterals.
 Proof.
-  intros aristotle.
-  destruct saccheri_s_three_hypotheses as [Ha|[Hr|Ho]]; auto.
-  exfalso; apply aristotle__obtuse_case_elimination in aristotle; auto.
+intros aristotle.
+destruct saccheri_s_three_hypotheses as [HA|[HR|HO]];
+[left; assumption|right; assumption|].
+exfalso; apply (aristotle__obtuse_case_elimination aristotle), HO.
 Qed.
 
 End Aristotle.

@@ -14,7 +14,9 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_triangletoparallelogram.
 
 Section Euclid.
 
-Context `{Ax : euclidean_euclidean}.
+Context {EN  : euclidean_neutral}
+        {ERC : euclidean_neutral_ruler_compass EN}
+        {Ax  : euclidean_euclidean ERC}.
 
 Existing Instance area_follows_Euclid.
 
@@ -24,10 +26,8 @@ Lemma proposition_37_bis :
    ET A B C D B C.
 Proof.
 intros A B C D.
-intros.
+intros H.
 assert (nCol A B C) by (forward_using lemma_parallelNC).
-assert (nCol B C A) by (forward_using lemma_NCorder).
-assert (Par B C A D) by (conclude lemma_parallelsymmetric).
 assert (ET B C A B C D) by (conclude lemma_5_12).
 assert (ET B C D B C A) by (conclude axiom_ETsymmetric).
 assert (ET B C D A B C) by (forward_using axiom_ETpermutation).

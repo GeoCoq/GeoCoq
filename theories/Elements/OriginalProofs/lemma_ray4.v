@@ -2,23 +2,22 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_extension.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_ray4 : 
    forall A B E, 
    (BetS A E B \/ eq E B \/ BetS A B E) -> neq A B ->
    Out A B E.
 Proof.
-intros.
+intros A B E H H0.
 assert (~ eq B A).
  {
  intro.
- assert (eq A B) by (conclude lemma_equalitysymmetric).
  contradict.
  }
 let Tf:=fresh in
 assert (Tf:exists J, (BetS B A J /\ Cong A J A B)) by (conclude lemma_extension);destruct Tf as [J];spliter.
-assert (BetS J A B) by (conclude axiom_betweennesssymmetry).
 assert (Out A B E).
 by cases on (BetS A E B \/ eq E B \/ BetS A B E).
 {

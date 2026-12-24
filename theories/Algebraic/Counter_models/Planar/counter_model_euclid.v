@@ -121,10 +121,10 @@ apply: det2_eq0.
 Qed.
 
 Global Instance Rcf_to_GI_PED' :
-  Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality.
+  Gupta_neutral_dec.
 Proof.
 exact
-(Build_Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality
+(Build_Gupta_neutral_dec
   Point bet' cong' point_equality_decidability
   cong_pseudo_reflexivity cong_inner_transitivity
   cong_identity

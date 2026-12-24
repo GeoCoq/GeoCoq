@@ -1,12 +1,14 @@
 Require Import GeoCoq.Main.Tarski_dev.Ch09_plane.
-Require Import NArith.
+From Stdlib Require Import NArith.
 Require Import GeoCoq.Coinc.Utils.sets.
 Require Import GeoCoq.Main.Meta_theory.Models.tarski_to_coinc_theory_for_cop.
 Require Import GeoCoq.Coinc.CoincR.
 
 Section CoincR_for_cop.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Definition ss_ok_for_cop ss interp :=
   @ss_ok Tarski_is_a_Arity_for_cop
@@ -39,7 +41,7 @@ Lemma st_ok_empty_for_cop : forall interp, st_ok_for_cop STempty interp.
 Proof. exact st_ok_empty. Qed.
 
 Lemma collect_wds_for_cop : forall A B C pa pb pc st interp,
-  ~ Col A B C ->
+  ~ collinear A B C ->
   interp pa = A ->
   interp pb = B ->
   interp pc = C ->
@@ -140,18 +142,22 @@ Ltac Cop_refl Tpoint Col Cop :=
 (*
 Section Test.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
-Goal forall P24 P23 P22 P21 P20 P19 P18 P17 P16 P15 P14 P13 P12 P11 P10 P9 P8 P7 P6 P5 P4 P3 P2 P1 P0,
-  Coplanar P1 P0 P2 P12 -> Coplanar P8 P2 P0 P1 -> ~ Col P18 P20 P19 ->
+Goal forall P24 P23 P22 P21 P20 P19 P18 P17 P16 P15 P14 P13 P12 P11 P10 P9 P8 P7
+            P6 P5 P4 P3 P2 P1 P0,
+  Coplanar P1 P0 P2 P12 -> Coplanar P8 P2 P0 P1 -> ~ collinear P18 P20 P19 ->
   Coplanar P19 P2 P1 P0 -> Coplanar P1 P15 P2 P0 -> Coplanar P23 P13 P12 P14 ->
-  ~ Col P10 P9 P11 -> Coplanar P1 P2 P18 P0 -> Coplanar P11 P2 P1 P0 ->
-  ~ Col P2 P1 P0 -> Coplanar P0 P1 P2 P6 -> Coplanar P16 P2 P1 P0 ->
+  ~ collinear P10 P9 P11 -> Coplanar P1 P2 P18 P0 -> Coplanar P11 P2 P1 P0 ->
+  ~ collinear P2 P1 P0 -> Coplanar P0 P1 P2 P6 -> Coplanar P16 P2 P1 P0 ->
   Coplanar P15 P22 P16 P17 -> Coplanar P2 P1 P0 P17 -> Coplanar P20 P0 P2 P1 ->
-  Coplanar P1 P2 P0 P4 -> Coplanar P13 P1 P2 P0 -> ~ Col P7 P8 P6 ->
+  Coplanar P1 P2 P0 P4 -> Coplanar P13 P1 P2 P0 -> ~ collinear P7 P8 P6 ->
   Coplanar P2 P9 P1 P0 -> Coplanar P2 P10 P0 P1 -> Coplanar P1 P0 P14 P2 ->
-  Coplanar P1 P7 P0 P2 -> ~ Col P4 P5 P3 -> Coplanar P0 P3 P1 P2 ->
-  Coplanar P24 P11 P9 P10 -> ~ Col P14 P13 P12 -> ~ Col P15 P17 P16 ->
+  Coplanar P1 P7 P0 P2 -> ~ collinear P4 P5 P3 -> Coplanar P0 P3 P1 P2 ->
+  Coplanar P24 P11 P9 P10 -> ~ collinear P14 P13 P12 ->
+    ~ collinear P15 P17 P16 ->
   Coplanar P18 P21 P20 P19 -> Coplanar P0 P5 P2 P1 ->
   Coplanar P21 P22 P23 P24.
 Proof.

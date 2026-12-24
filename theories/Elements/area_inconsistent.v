@@ -7,7 +7,10 @@ Require Import GeoCoq.Axioms.euclidean_area_axioms.
 
 Section Euclid.
 
-Context `{Ax : Area_inconsistent.area_inconsistent}.
+Context {EN  : euclidean_neutral}
+        {ERC : euclidean_neutral_ruler_compass EN}
+        {EE  : euclidean_euclidean ERC}
+        {Ax  : Area_inconsistent.area_inconsistent EE}.
 
 Instance area_inconsistent_area : area _ :=
 {|
@@ -37,10 +40,12 @@ Proof.
 assert (HNC := axiom_lower_dim).
 assert (HAB : PA <> PB) by (forward_using lemma_NCdistinct).
 assert (HBA : PB <> PA) by (conclude lemma_inequalitysymmetric).
-assert (HD : exists D, (BetS PA PB D /\ Cong PB D PA PB)) by (conclude lemma_extension).
+assert (HD : exists D, (BetS PA PB D /\ Cong PB D PA PB))
+  by (conclude lemma_extension).
 destruct HD as [D [HB1 HC1]].
 assert (HPBD : PB <> D) by (forward_using lemma_betweennotequal).
-assert (HC : exists C, (BetS PB D C /\ Cong D C PA PB)) by (conclude lemma_extension).
+assert (HC : exists C, (BetS PB D C /\ Cong D C PA PB))
+  by (conclude lemma_extension).
 destruct HC as [C [HB2 HC2]].
 assert (HB3 : BetS D PB PA) by (conclude axiom_betweennesssymmetry).
 assert (HC3 : Cong D PB PB D) by (conclude cn_equalityreverse).
@@ -58,8 +63,9 @@ assert (HC7 : Cong D C PB PA).
   conclude lemma_congruencetransitive.
   }
 assert (HC : Cong_3 D PA C PB C PA) by (unfold Cong_3; auto).
-assert (HET : ET D PA C PB C PA) by (conclude Area_inconsistent.axiom_congruentequal).
-assert (HF  : ~ ET D PA C PB PA C) by (apply axiom_deZolt1; auto).
+assert (HET : ET D PA C PB C PA)
+  by (conclude Area_inconsistent.axiom_congruentequal).
+assert (HF : ~ ET D PA C PB PA C) by (apply axiom_deZolt1; auto).
 apply HF; forward_using axiom_ETpermutation.
 Qed.
 

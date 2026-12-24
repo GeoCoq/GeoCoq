@@ -1,10 +1,13 @@
 Require Export GeoCoq.Elements.OriginalProofs.lemma_triangletoparallelogram.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_PGrotate.
 Require Export GeoCoq.Elements.OriginalProofs.proposition_35.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax : euclidean_euclidean}.
+Context {EN  : euclidean_neutral}
+        {ERC : euclidean_neutral_ruler_compass EN}
+        {Ax  : euclidean_euclidean ERC}.
 
 Existing Instance area_follows_Euclid.
 
@@ -13,27 +16,15 @@ Lemma proposition_37 :
    Par A D B C ->
    ET A B C D B C.
 Proof.
-intros.
-assert (Par B C A D) by (conclude lemma_parallelsymmetric).
-assert (Par C B A D) by (forward_using lemma_parallelflip).
-assert (eq A A) by (conclude cn_equalityreflexive).
-assert (eq D D) by (conclude cn_equalityreflexive).
+intros A B C D H.
 assert (Col A D A) by (conclude_def Col ).
 assert (Col A D D) by (conclude_def Col ).
 let Tf:=fresh in
 assert (Tf:exists E, (PG A E B C /\ Col A D E)) by (conclude lemma_triangletoparallelogram);destruct Tf as [E];spliter.
 let Tf:=fresh in
 assert (Tf:exists F, (PG D F B C /\ Col A D F)) by (conclude lemma_triangletoparallelogram);destruct Tf as [F];spliter.
-assert (PG E B C A) by (conclude lemma_PGrotate).
-assert (PG F B C D) by (conclude lemma_PGrotate).
-assert (Col D A F) by (forward_using lemma_collinearorder).
-assert (Col D A E) by (forward_using lemma_collinearorder).
 assert (nCol C A D) by (forward_using lemma_parallelNC).
-assert (neq A D) by (forward_using lemma_NCdistinct).
-assert (neq D A) by (conclude lemma_inequalitysymmetric).
-assert (Col A F E) by (conclude lemma_collinear4).
-assert (Col E A D) by (forward_using lemma_collinearorder).
-assert (Col E A F) by (forward_using lemma_collinearorder).
+assert (Col E A F) by ColR.
 assert (EF E B C A F B C D) by (conclude proposition_35).
 assert (Cong_3 B E A A C B) by (conclude proposition_34).
 assert (Cong_3 B F D D C B) by (conclude proposition_34).
@@ -43,25 +34,17 @@ let Tf:=fresh in
 assert (Tf:exists m, (BetS F m C /\ BetS B m D)) by (conclude lemma_diagonalsmeet);destruct Tf as [m];spliter.
 assert (Col B M A) by (conclude_def Col ).
 assert (Col B m D) by (conclude_def Col ).
-assert (Col B A M) by (forward_using lemma_collinearorder).
-assert (Col B D m) by (forward_using lemma_collinearorder).
 assert (Par E B C A) by (conclude_def PG ).
-assert (nCol E B A) by (forward_using lemma_parallelNC).
-assert (nCol B A E) by (forward_using lemma_NCorder).
+assert (nCol B A E) by (forward_using lemma_parallelNC).
 assert (TS E B A C) by (conclude_def TS ).
-assert (TS C B A E) by (conclude lemma_oppositesidesymmetric).
 assert (Par D F B C) by (conclude_def PG ).
-assert (nCol D F B) by (forward_using lemma_parallelNC).
-assert (nCol B D F) by (forward_using lemma_NCorder).
+assert (nCol B D F) by (forward_using lemma_parallelNC).
 assert (TS F B D C) by (conclude_def TS ).
-assert (TS C B D F) by (conclude lemma_oppositesidesymmetric).
-assert (nCol B E A) by (forward_using lemma_NCorder).
 assert (Triangle B E A) by (conclude_def Triangle ).
 assert (ET B E A A C B) by (conclude axiom_congruentequal).
 assert (ET B E A C B A) by (forward_using axiom_ETpermutation).
 assert (ET C B A B E A) by (conclude axiom_ETsymmetric).
 assert (ET C B A B A E) by (forward_using axiom_ETpermutation).
-assert (nCol B F D) by (forward_using lemma_NCorder).
 assert (Triangle B F D) by (conclude_def Triangle ).
 assert (ET B F D D C B) by (conclude axiom_congruentequal).
 assert (ET B F D C B D) by (forward_using axiom_ETpermutation).

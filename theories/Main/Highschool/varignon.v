@@ -1,244 +1,109 @@
+Require Export GeoCoq.Main.Annexes.vectors.
 Require Export GeoCoq.Main.Annexes.midpoint_theorems.
 
 Section Varignon.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-(** This is the usual proof presented in classroom based on
-the midpoint theorem but this proof suffers from two problems.
-It needs the fact that IJK are not collinear,
-which is not always the case when the quadrilateral is not convex.
-It also needs the fact that A is different from C, and B is different from D.
-The original proof by Varignon suffer from the same problem.
-The original proof can be found page 138, Corollary IV:
-http://polib.univ-lille3.fr/documents/B590092101_000000011.489_IMT.pdf
-*)
+(** The midpoints of the sides of any quadrilateral ABCD form a (possibly
+    degenerate) parallelogram: the segments IK and JL have the same midpoint.
+    The composition of the point reflections of centers I and J is a
+    translation mapping A to C and so is the composition of the point
+    reflections of centers L and K. *)
 
-Lemma varignon :
- forall A B C D I J K L,
-  A<>C -> B<>D -> ~ Col I J K ->
-  Midpoint I A B ->
-  Midpoint J B C ->
-  Midpoint K C D ->
-  Midpoint L A D ->
-  Parallelogram I J K L.
+Lemma varignon_mid : forall A B C D I J K L,
+  midpoint I A B -> midpoint J B C -> midpoint K C D -> midpoint L A D ->
+  exists N, midpoint N I K /\ midpoint N J L.
 Proof.
-intros.
-assert_diffs.
-assert (Par I L B D).
+intros A B C D I J K L HI HJ HK HL.
+destruct (symmetric_point_construction I J) as [I' HI'].
+destruct (symmetric_point_construction K L) as [K' HK'].
+destruct (vector_construction I I' A) as [C' HC'].
+destruct (vector_construction K K' C) as [A' HA'].
+assert (HC : C' = C).
   {
-  cut (Par B D I L); Par.
-  apply (triangle_mid_par B D A L I); finish.
+  apply (symmetric_point_uniqueness B J); [|assumption].
+  apply (eqv_mid2__mid I I' A C' B J); assumption.
   }
-assert (Par J K B D).
+assert (HA : A' = A).
   {
-  cut (Par B D J K); [Par|].
-  apply (triangle_mid_par B D C K J); finish.
+  apply (symmetric_point_uniqueness D L); [|Midpoint].
+  apply (eqv_mid2__mid K K' C A' D L); assumption.
   }
-assert (Par I L J K) by (apply par_trans with B D; finish).
-assert (Par I J A C).
+subst C' A'.
+assert (HEqV : EqV I I' K' K)
+  by (apply eqv_trans with A C; [|apply eqv_sym, eqv_comm]; assumption).
+apply eqv_mid_char in HEqV; [destruct HEqV as [N [HN1 HN2]]|..].
+destruct (symmetric_point_construction J N) as [L' HL'].
+exists N; split; [assumption|].
+assert (HLL' : L' = L).
   {
-  cut (Par A C I J); [Par|].
-  apply (triangle_mid_par A C B J I); finish.
+  apply (l7_17 K K'); [|assumption].
+  apply (symmetry_preserves_midpoint I J I' K L' K' N); assumption.
   }
-assert (Par L K A C).
-  {
-  cut (Par A C L K); [Par|].
-  apply (triangle_mid_par A C D K L); finish.
-  }
-assert (Par I J K L) by (apply par_trans with A C; finish).
-apply par_2_plg; finish.
+subst; assumption.
 Qed.
 
-(** We propose here a more complex proof to simplify the ndg. 
-If we know that a quadrilateral has its pairs of opposite side congruent and parallel
- then it is a parallelogram. *)
+(** The only degenerate case is when both diagonals are reduced to a point. *)
 
-Lemma varignon_aux_aux :
- forall A B C D I J K L,
-  A<>C ->
-  J<>L -> 
-  Midpoint I A B ->
-  Midpoint J B C ->
-  Midpoint K C D ->
-  Midpoint L A D ->
-  Parallelogram I J K L.
+Lemma varignon' : forall A B C D I J K L,
+  (A <> C \/ B <> D) ->
+  midpoint I A B -> midpoint J B C -> midpoint K C D -> midpoint L A D ->
+  parallelogram I J K L.
 Proof.
-intros.
-induction (eq_dec_points B D).
-treat_equalities.
-apply plg_trivial.
-intro;treat_equalities;intuition.
-Name X the midpoint of B and D.
-assert_diffs.
-
-assert (Par B D L I /\ Cong B X L I)
-  by (apply (triangle_mid_par_cong_1 A B D X L I);finish).
-assert (Par B D K J /\ Cong B X K J)
-  by (apply (triangle_mid_par_cong_1 C B D X K J);finish).
-spliter.
-assert (Par I L J K)
-  by (eapply par_trans with B D;finish).
-assert (Cong I L J K)
-  by (eapply cong_transitivity with B X;finish).
-
-Name X' the midpoint of A and C.
-assert (Par A C J I /\ Cong A X' J I)
-  by (apply (triangle_mid_par_cong_1 B A C X' J  I);finish).
-assert (Par A C K L /\ Cong A X' K L)
-  by (apply (triangle_mid_par_cong_1 D A C X' K L);finish).
-spliter.
-assert (Par I J K L)
-  by (eapply par_trans with A C;finish).
-assert (Cong I J K L)
-   by (eapply cong_transitivity with A X';finish).
-apply par_par_cong_cong_parallelogram;finish.
+intros A B C D I J K L HNEq HI HJ HK HL.
+destruct (varignon_mid A B C D I J K L HI HJ HK HL) as [N [HN1 HN2]].
+split; [|exists N; split; assumption].
+destruct (eq_dec_points I K) as [|HIK]; [subst K|left; assumption].
+destruct (eq_dec_points J L) as [|HJL]; [subst L|right; assumption].
+exfalso.
+assert (HEqV1 : EqV A C D B)
+  by (apply eqv_mid_char; exists I; split; assumption).
+assert (HEqV2 : EqV B D A C)
+  by (apply eqv_mid_char; exists J; split; Midpoint).
+assert (HDB : D = B)
+  by (apply eqv_opp_null, eqv_trans with A C; apply eqv_sym; assumption).
+subst D; destruct HNEq as [HAC|HBB]; [|apply HBB; reflexivity].
+apply HAC, (null_vector B), eqv_sym, HEqV1.
 Qed.
 
+(** The usual proof presented in classroom is based on the midpoint theorem
+    and needs that I, J and K are not collinear, which is not always the case
+    when the quadrilateral is not convex, and that A <> C and B <> D. The
+    original proof by Varignon suffers from the same problem. It can be found
+    page 138, Corollary IV:
+    http://polib.univ-lille3.fr/documents/B590092101_000000011.489_IMT.pdf *)
 
-Lemma varignon_aux :
- forall A B C D I J K L,
-  (A<>C \/ B<>D) ->
-  J<>L ->
-  Midpoint I A B ->
-  Midpoint J B C ->
-  Midpoint K C D ->
-  Midpoint L A D ->
-  Parallelogram I J K L.
+Lemma varignon : forall A B C D I J K L,
+  A <> C -> B <> D -> ~ collinear I J K ->
+  midpoint I A B -> midpoint J B C -> midpoint K C D -> midpoint L A D ->
+  parallelogram I J K L.
 Proof.
-intros.
-induction H.
-eauto using varignon_aux_aux.
-
-induction (eq_dec_points A C).
-treat_equalities.
-apply plg_trivial1.
-intro;treat_equalities;intuition.
-
-Name X the midpoint of B and D.
-assert_diffs.
-
-assert (Par B D L I /\ Cong B X L I)
-  by (apply (triangle_mid_par_cong_1 A B D X L I);finish).
-assert (Par B D K J /\ Cong B X K J)
-  by (apply (triangle_mid_par_cong_1 C B D X K J);finish).
-spliter.
-assert (Par I L J K)
-  by (eapply par_trans with B D;finish).
-assert (Cong I L J K)
-  by (eapply cong_transitivity with B X;finish).
-
-Name X' the midpoint of A and C.
-assert (Par A C J I /\ Cong A X' J I)
-  by (apply (triangle_mid_par_cong_1 B A C X' J  I);finish).
-assert (Par A C K L /\ Cong A X' K L)
-  by (apply (triangle_mid_par_cong_1 D A C X' K L);finish).
-spliter.
-assert (Par I J K L)
-  by (eapply par_trans with A C;finish).
-assert (Cong I J K L)
-   by (eapply cong_transitivity with A X';finish).
-apply par_par_cong_cong_parallelogram;finish.
+intros A B C D I J K L HAC _ _.
+apply varignon'; left; assumption.
 Qed.
 
-Lemma varignon' :
- forall A B C D I J K L,
-  (A<>C \/ B<>D) ->
-  Midpoint I A B ->
-  Midpoint J B C ->
-  Midpoint K C D ->
-  Midpoint L A D ->
-  Parallelogram I J K L.
+(* Unused in GeoCoq. *)
+Lemma varignon_aux_aux : forall A B C D I J K L,
+  A <> C -> J <> L ->
+  midpoint I A B -> midpoint J B C -> midpoint K C D -> midpoint L A D ->
+  parallelogram I J K L.
 Proof.
-intros.
-induction (eq_dec_points J L).
-subst.
-unfold Parallelogram.
-right.
-unfold Parallelogram_flat.
-assert_congs_perm.
-Name X the midpoint of B and D.
-induction (eq_dec_points A B).
- treat_equalities.
- assert_cols.
- repeat split;Cong;Col; intuition.
-induction (eq_dec_points A D).
- treat_equalities.
- induction (eq_dec_points X K).
-  treat_equalities.
-  intuition.
- assert_cols.
- assert (Cong X L K L).
- assert (Par B L L K /\
-       Par B C K X /\
-       Par L C L X /\
-       Cong B X K L /\
-       Cong L X K L /\
-       Cong B L K X /\ Cong C L K X /\ Cong L K L X /\ Cong C K L X).
-  apply (triangle_mid_par_flat_cong B L C K L X);Col;Midpoint.
-   intro;treat_equalities. intuition.
-   intro;treat_equalities. intuition.
-   spliter.
-   Cong.
- repeat split.
- show_distinct L X . intuition.
- assert_diffs.
- ColR.
- Col.
- auto.
- auto.
- left;auto.
-induction (eq_dec_points B D).
- treat_equalities. intuition.
-assert (Midpoint L I K).
-assert (Par A B L X /\
-       Par A D X I /\
-       Par B D L I /\
-       Cong A I X L /\
-       Cong B I X L /\
-       Cong A L X I /\ Cong D L X I /\ Cong B X L I /\ Cong D X L I).
-apply (triangle_mid_par_cong A B D X L I);auto.
-spliter.
-induction (eq_dec_points C D).
- treat_equalities.
- intuition.
-assert_diffs.
-induction (eq_dec_points B C).
- treat_equalities.
- assert_cols.
- apply cong_col_mid.
-  auto.
-  ColR.
- Cong.
-assert (Par B C X K /\
-       Par B D K L /\
-       Par C D X L /\
-       Cong B L K X /\
-       Cong C L K X /\
-       Cong B X K L /\ Cong D X K L /\ Cong C K X L /\ Cong D K X L).
-apply (triangle_mid_par_cong B C D K X L);auto.
-spliter.
-induction (eq_dec_points I K).
-  treat_equalities.
-  assert (Parallelogram A D B C) by (apply mid_plg with I;Midpoint).
-  assert (Parallelogram A B D C) by (apply mid_plg with L;Midpoint).
-  exfalso.
-  apply (plg_not_comm_1 B D A C); [auto| |apply plg_permut; auto].
-  apply plg_permut, plg_sym, plg_comm2; auto.
+intros A B C D I J K L HAC _.
+apply varignon'; left; assumption.
+Qed.
 
-apply cong_col_mid.
- auto.
- assert (Par I L K L).
-  apply par_trans with B D;Par.
- apply col_permutation_2, par_id; Par.
-CongR.
-repeat split;Col;Cong.
-left.
-intro.
-treat_equalities.
-intuition.
-
-apply (varignon_aux A B C D);auto.
+(* Unused in GeoCoq. *)
+Lemma varignon_aux : forall A B C D I J K L,
+  (A <> C \/ B <> D) -> J <> L ->
+  midpoint I A B -> midpoint J B C -> midpoint K C D -> midpoint L A D ->
+  parallelogram I J K L.
+Proof.
+intros A B C D I J K L HNEq _.
+apply varignon', HNEq.
 Qed.
 
 End Varignon.

@@ -8,16 +8,17 @@ From mathcomp Require Import tuple fintype bigop.
 Section Stability_properties.
 
 Context {Pred : predicates}
-        {ITn  : independent_Tarski_neutral_dimensionless Pred}
+        {ITn  : independent_Tarski_neutral Pred}
         {Dim  : dimension}
         {ITnD : independent_Tarski_nD Pred ITn (incr Dim)}.
 
-Definition BetS A B C := A <> B /\ B <> C /\ Bet A B C.
+Definition between A B C := A <> B /\ B <> C /\ betweenNonStrict A B C.
 
 Definition Bstability := forall A B C,
-  ~ ~ BetS A B C -> BetS A B C.
+  ~ ~ between A B C -> between A B C.
 
-Definition Cstability := forall A B C D, ~ ~ Cong A B C D -> Cong A B C D.
+Definition Cstability := forall A B C D, ~ ~ congruent A B C D ->
+  congruent A B C D.
 
 Definition Estability := forall (A B : Tpoint),
   ~ ~ A = B -> A = B.
@@ -37,8 +38,8 @@ Lemma two_points : O <> I.
 Proof.
 pose I1aux := (@tnth (@n (incr Dim)) Tpoint basis (inord 0)).
 pose I1 := I1aux _ _ ITnD; intro HE; destruct lower_dim as [HF [HB [HBC1 _]]].
-assert (HC : Cong O I O I1)
-  by (rewrite big_ltn in HBC1; [destruct HBC1 as [HC _]|]; auto).
+assert (HC : congruent O I O I1)
+  by (rewrite big_ltn // in HBC1; destruct HBC1 as [HC _]; auto).
 apply HF; rewrite HE in HC; apply cong_identity with I, g2_2, HC.
 Qed.
 
@@ -65,10 +66,10 @@ intros ES A B C HB1.
 assert (HAB : A <> B) by (intro; subst; apply HB1; intros [HF _]; auto).
 assert (HBC : B <> C) by (intro; subst; apply HB1; intros [_ [HF _]]; auto).
 destruct (segment_construction A B B C HAB) as [D [HB HC]].
-assert (HB2 : BetS A B D).
+assert (HB2 : between A B D).
   {
   split; [auto| split; [|auto]].
-  intro; subst; apply HBC, cong_identity with D, g2_2, HC.
+  intro H; subst; apply HBC, cong_identity with D, g2_2, HC.
   }
 cut (C = D); [move->=> //|].
 apply ES=> HCD; apply HB1; clear HB1; intros [_ [_ HB1]].

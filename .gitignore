@@ -1,4 +1,4 @@
-_CoqProject
+_RocqProject
 .lia.cache
 .nra.cache
 Makefile
@@ -13,3 +13,4 @@ Makefile.conf
 _build/
 *.install
 .DS_Store
+__pycache__/

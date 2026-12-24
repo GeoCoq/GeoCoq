@@ -6,7 +6,9 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_parallelNC.
 
 Section Euclid.
 
-Context `{Ax : euclidean_euclidean}.
+Context {EN  : euclidean_neutral}
+        {ERC : euclidean_neutral_ruler_compass EN}
+        {Ax  : euclidean_euclidean ERC}.
 
 Existing Instance area_follows_Euclid.
 
@@ -15,23 +17,20 @@ Lemma proposition_43 :
    PG A B C D -> BetS A H D -> BetS A E B -> BetS D F C -> BetS B G C -> BetS A K C -> PG E A H K -> PG G K F C ->
    EF K G B E D F K H.
 Proof.
-intros.
-assert (PG B A D C) by (conclude lemma_PGflip).
+intros A B C D E F G H K H0 H1 H2 H3 H4 H5 H6 H7.
 assert (Cong_3 A B C C D A) by (conclude proposition_34).
-assert ((Par A B C D /\ Par A D B C)) by (conclude_def PG ).
+assert ((Par A B C D /\ Par A D B C)) by (conclude_def PG );split_hyps.
 assert (nCol A B C) by (forward_using lemma_parallelNC).
 assert (Triangle A B C) by (conclude_def Triangle ).
 assert (ET A B C C D A) by (conclude axiom_congruentequal).
 assert (Cong_3 A E K K H A) by (conclude proposition_34).
-assert ((Par E A H K /\ Par E K A H)) by (conclude_def PG ).
-assert (nCol E A K) by (forward_using lemma_parallelNC).
-assert (nCol A E K) by (forward_using lemma_NCorder).
+assert ((Par E A H K /\ Par E K A H)) by (conclude_def PG );split_hyps.
+assert (nCol A E K) by (forward_using lemma_parallelNC).
 assert (Triangle A E K) by (conclude_def Triangle ).
 assert (ET A E K K H A) by (conclude axiom_congruentequal).
 assert (Cong_3 K G C C F K) by (conclude proposition_34).
-assert ((Par G K F C /\ Par G C K F)) by (conclude_def PG ).
-assert (nCol G K C) by (forward_using lemma_parallelNC).
-assert (nCol K G C) by (forward_using lemma_NCorder).
+assert ((Par G K F C /\ Par G C K F)) by (conclude_def PG );split_hyps.
+assert (nCol K G C) by (forward_using lemma_parallelNC).
 assert (Triangle K G C) by (conclude_def Triangle ).
 assert (ET K G C C F K) by (conclude axiom_congruentequal).
 assert (ET K G C K C F) by (forward_using axiom_ETpermutation).
@@ -43,8 +42,6 @@ assert (ET A C D A B C) by (conclude axiom_ETsymmetric).
 assert (ET A C D A C B) by (forward_using axiom_ETpermutation).
 assert (ET A C B A C D) by (conclude axiom_ETsymmetric).
 assert (EF A K G B A K F D) by (conclude axiom_cutoff1).
-assert (BetS B E A) by (conclude axiom_betweennesssymmetry).
-assert (BetS D H A) by (conclude axiom_betweennesssymmetry).
 assert (ET A E K H A K) by (forward_using axiom_ETpermutation).
 assert (ET H A K A E K) by (conclude axiom_ETsymmetric).
 assert (ET H A K E A K) by (forward_using axiom_ETpermutation).

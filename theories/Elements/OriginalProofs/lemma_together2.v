@@ -3,21 +3,21 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_together.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_lessthanadditive.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_lessthantransitive.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_rayimpliescollinear.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax1:euclidean_neutral_ruler_compass}.
+Context {EN  : euclidean_neutral}
+        {Ax1 : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_together2 : 
    forall A B C F G M N a b c, 
    TG A a C c B b -> Cong F G B b -> Out F G M -> Cong F M A a -> Out G F N -> Cong G N C c ->
    Out M F N.
 Proof.
-intros.
+intros A B C F G M N a b c H H0 H1 H2 H3 H4.
 let Tf:=fresh in
 assert (Tf:exists J, (BetS A a J /\ Cong a J C c /\ Lt B b A J)) by (conclude_def TG );destruct Tf as [J];spliter.
-assert (neq a J) by (forward_using lemma_betweennotequal).
-assert (neq C c) by (conclude axiom_nocollapse).
 assert (~ eq M N).
  {
  intro.
@@ -25,20 +25,18 @@ assert (~ eq M N).
  assert (Out G F M) by (conclude cn_equalitysub).
  assert (BetS F M G) by (conclude lemma_tworays).
  assert (Cong G M C c) by (conclude cn_equalitysub).
- assert (Cong M G C c) by (forward_using lemma_congruenceflip).
  assert (Lt F G F G) by (conclude lemma_together).
  assert (~ Lt F G F G) by (conclude lemma_trichotomy2).
  contradict.
  }
-assert (neq F M) by (conclude lemma_raystrict).
-assert (neq M F) by (conclude lemma_inequalitysymmetric).
+assert (neq M F) by (perm_apply lemma_raystrict).
 let Tf:=fresh in
+assert_diffs.
 assert (Tf:exists D, (BetS M F D /\ Cong F D M F)) by (conclude lemma_extension);destruct Tf as [D];spliter.
 assert ((BetS F M G \/ eq G M \/ BetS F G M)) by (conclude lemma_ray1).
 assert (BetS G F D).
 by cases on (BetS F M G \/ eq G M \/ BetS F G M).
 {
- assert (BetS G M F) by (conclude axiom_betweennesssymmetry).
  assert (BetS G F D) by (conclude lemma_3_7a).
  close.
  }
@@ -47,22 +45,16 @@ by cases on (BetS F M G \/ eq G M \/ BetS F G M).
  close.
  }
 {
- assert (BetS M G F) by (conclude axiom_betweennesssymmetry).
  assert (BetS G F D) by (conclude lemma_3_6a).
  close.
  }
 (** cases *)
-assert (BetS D F M) by (conclude axiom_betweennesssymmetry).
-assert (BetS D F G) by (conclude axiom_betweennesssymmetry).
 assert (~ BetS F M N).
  {
  intro.
- assert (neq F M) by (forward_using lemma_betweennotequal).
  let Tf:=fresh in
  assert (Tf:exists P, (BetS F M P /\ Cong M P C c)) by (conclude lemma_extension);destruct Tf as [P];spliter.
  assert (Lt F G F P) by (conclude lemma_together).
- assert (Cong C c G N) by (conclude lemma_congruencesymmetric).
- assert (Cong C c N G) by (forward_using lemma_congruenceflip).
  assert (Cong M P N G) by (conclude lemma_congruencetransitive).
  assert (Cong F M F M) by (conclude cn_congruencereflexive).
  assert (Lt F M F N) by (conclude_def Lt ).
@@ -77,17 +69,15 @@ assert (~ BetS F M N).
  assert (~ BetS G N F).
   {
   intro.
-  assert (BetS F N G) by (conclude axiom_betweennesssymmetry).
   contradict.
   }
  assert ((BetS G N F \/ eq F N \/ BetS G F N)) by (conclude lemma_ray1).
- assert (neq F N) by (forward_using lemma_betweennotequal).
  assert (~ ~ BetS G F N).
   {
   intro.
+  assert_diffs.
   contradict.
   }
- assert (BetS N F G) by (conclude axiom_betweennesssymmetry).
  assert (~ ~ BetS N F M).
   {
   intro.
@@ -112,12 +102,9 @@ assert (~ BetS F M N).
  contradict.
  }
 assert (Col G F N) by (conclude lemma_rayimpliescollinear).
-assert (Col F G M) by (conclude lemma_rayimpliescollinear).
-assert (Col G F M) by (forward_using lemma_collinearorder).
-assert (neq F G) by (forward_using lemma_betweennotequal).
-assert (neq G F) by (conclude lemma_inequalitysymmetric).
-assert (Col F N M) by (conclude lemma_collinear4).
-assert (Col M F N) by (forward_using lemma_collinearorder).
+assert (Col G F M) by (perm_apply lemma_rayimpliescollinear).
+assert (neq G F) by (forward_using lemma_betweennotequal).
+assert (Col M F N) by ColR.
 assert ((eq M F \/ eq M N \/ eq F N \/ BetS F M N \/ BetS M F N \/ BetS M N F)) by (conclude_def Col ).
 assert (Out M F N).
 by cases on (eq M F \/ eq M N \/ eq F N \/ BetS F M N \/ BetS M F N \/ BetS M N F).
@@ -125,6 +112,8 @@ by cases on (eq M F \/ eq M N \/ eq F N \/ BetS F M N \/ BetS M F N \/ BetS M N 
  assert (~ ~ Out M F N).
   {
   intro.
+  assert_diffs.
+  assert_diffs.
   contradict.
   }
  close.
@@ -138,7 +127,7 @@ by cases on (eq M F \/ eq M N \/ eq F N \/ BetS F M N \/ BetS M F N \/ BetS M N 
  close.
  }
 {
- assert (eq N F) by (conclude lemma_equalitysymmetric).
+ assert (eq N F) by (Perm).
  assert (Out M F N) by (conclude lemma_ray4).
  close.
  }

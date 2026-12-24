@@ -1,104 +1,59 @@
 Require Import GeoCoq.Axioms.parallel_postulates.
-Require Import GeoCoq.Main.Tarski_dev.Ch06_out_lines.
+Require Import GeoCoq.Main.Annexes.out_lines.
 
 Section tarski_s_euclid_remove_degenerated_cases.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Lemma tarski_s_euclid_remove_degenerated_cases :
   (forall A B C D T,
-   A <> B ->
-   A <> C ->
-   A <> D ->
-   A <> T ->
-   B <> C ->
-   B <> D ->
-   B <> T ->
-   C <> D ->
-   C <> T ->
-   D <> T ->
-   ~ Col A B C ->
-   Bet A D T ->
-   Bet B D C ->
-   ~ Col B C T ->
-   exists x y : Tpoint, Bet A B x /\ Bet A C y /\ Bet x T y) ->
+   A <> B -> A <> C -> A <> D -> A <> T -> B <> C -> B <> D -> B <> T ->
+   C <> D -> C <> T -> D <> T ->
+   ~ collinear A B C -> betweenNonStrict A D T -> betweenNonStrict B D C ->
+   ~ collinear B C T ->
+   exists x y : Tpoint, betweenNonStrict A B x /\ betweenNonStrict A C y /\
+                        betweenNonStrict x T y) ->
   forall A B C D T,
-  Bet A D T ->
-  Bet B D C ->
-  A <> D -> exists x y : Tpoint, Bet A B x /\ Bet A C y /\ Bet x T y.
+  betweenNonStrict A D T -> betweenNonStrict B D C -> A <> D ->
+  exists x y : Tpoint, betweenNonStrict A B x /\ betweenNonStrict A C y /\
+                       betweenNonStrict x T y.
 Proof.
-intro HGC; intros A B C D T HADT HBDC HAD.
-elim (eq_dec_points A B); intro HAB.
-subst; exists T; exists C; Between.
-elim (eq_dec_points A C); intro HAC.
-subst; exists B; exists T; Between.
-elim (eq_dec_points A T); intro HAT.
-exfalso; apply HAD; treat_equalities; reflexivity.
-elim (eq_dec_points B C); intro HBC.
-treat_equalities; exists T; exists T; Between.
-elim (eq_dec_points B D); intro HBD.
-subst; exists T; exists C; Between.
-elim (eq_dec_points B T); intro HBT.
-subst; exists T; exists C; Between.
-elim (eq_dec_points C D); intro HCD.
-subst; exists B; exists T; Between.
-elim (eq_dec_points C T); intro HCT.
-subst; exists B; exists T; Between.
-elim (eq_dec_points D T); intro HDT.
-subst; exists B; exists C; Between.
-elim (col_dec A B C); intro HABC.
-
-  {
-  elim HABC; clear HABC; intro HABC.
-
-    {
-    assert (H : Bet A B D) by eBetween; assert (Bet A B T) by eBetween.
-    exists T; exists C; Between.
-    }
-
-    {
-    elim HABC; clear HABC; intro HABC.
-
-      {
-      assert (H : Bet A C D) by eBetween; assert (Bet A C T) by eBetween.
-      exists B; exists T; Between.
-      }
-
-      {
-      assert (H : Bet B A D \/ Bet B D A) by (apply l5_3 with C; Between).
-      elim H; clear H; intro H.
-
-        {
-        assert (H' : Bet A C T \/ Bet A T C) by (apply l5_2 with B; eBetween).
-        elim H'; clear H'; intro H'.
-
-          {
-          exists B; exists T; Between.
-          }
-
-          {
-          exists B; exists C; repeat split; Between; eBetween.
-          }
-        }
-        {
-        assert (H' : Bet A B T \/ Bet A T B) by (apply l5_1 with D; Between).
-        elim H'; clear H'; intro H'.
-
-          {
-          exists T; exists C; Between.
-          }
-
-          {
-          exists B; exists C; repeat split; Between; eBetween.
-          }
-        }
-      }
-    }
-  }
-  {
-  assert (~ Col B C T) by (intro; apply HABC, col_permutation_2, (colx D T); Col).
+intros HGC A B C D T HADT HBDC HAD.
+destruct (eq_dec_points A B) as [|HAB]; [subst; exists T, C; Between|].
+destruct (eq_dec_points A C) as [|HAC]; [subst; exists B, T; Between|].
+destruct (eq_dec_points A T) as [|HAT];
+[exfalso; apply HAD; treat_equalities; reflexivity|].
+destruct (eq_dec_points B C) as [|HBC];
+[treat_equalities; exists T, T; Between|].
+destruct (eq_dec_points B D) as [|HBD]; [subst; exists T, C; Between|].
+destruct (eq_dec_points B T) as [|HBT]; [subst; exists T, C; Between|].
+destruct (eq_dec_points C D) as [|HCD]; [subst; exists B, T; Between|].
+destruct (eq_dec_points C T) as [|HCT]; [subst; exists B, T; Between|].
+destruct (eq_dec_points D T) as [|HDT]; [subst; exists B, C; Between|].
+destruct (col_dec A B C) as [HABC|HABC].
+- destruct HABC as [HABC|[HABC|HABC]].
+  + assert (HABD : betweenNonStrict A B D) by eBetween.
+    assert (HABT : betweenNonStrict A B T) by eBetween.
+    exists T, C; Between.
+  + assert (HACD : betweenNonStrict A C D) by eBetween.
+    assert (HACT : betweenNonStrict A C T) by eBetween.
+    exists B, T; Between.
+  + assert (HBet : betweenNonStrict B A D \/ betweenNonStrict B D A)
+      by (apply l5_3 with C; Between).
+    destruct HBet as [HBet|HBet].
+    * assert (HBet' : betweenNonStrict A C T \/ betweenNonStrict A T C)
+        by (apply l5_2 with B; eBetween).
+      destruct HBet' as [HBet'|HBet'];
+      [exists B, T; Between|exists B, C; repeat split; Between; eBetween].
+    * assert (HBet' : betweenNonStrict A B T \/ betweenNonStrict A T B)
+        by (apply l5_1 with D; Between).
+      destruct HBet' as [HBet'|HBet'];
+      [exists T, C; Between|exists B, C; repeat split; Between; eBetween].
+- assert (HNC : ~ collinear B C T)
+    by (intro; apply HABC, col_permutation_2, (colx D T); Col).
   apply HGC with D; assumption.
-  }
 Qed.
 
 End tarski_s_euclid_remove_degenerated_cases.

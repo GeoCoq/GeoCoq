@@ -41,7 +41,7 @@ by rewrite /bet' bet_axx eqxx implybT orbT.
 Qed.
 
 Lemma bet3__Col a b c :
-  bet a b c \/ bet b c a \/ bet c a b -> independence.Col _ bet' a b c.
+  bet a b c \/ bet b c a \/ bet c a b -> independence.collinear _ bet' a b c.
 Proof.
 move=> HC [H1 [H2 H3]];
 by case: HC => [/bet__bet'|[/bet__bet'|/bet__bet']] /orP[];
@@ -136,7 +136,8 @@ exists x; rewrite /bet' /cong' Hb Hc; split; move=> //=; move: ab_neq.
 by case: (a =P b)=> [-> //|/=].
 Qed.
 
-Lemma ColP a b c : @col R n a b c <-> independence.Col _ (@bet' (n.+1) R) a b c.
+Lemma ColP a b c : @col R n a b c <->
+  independence.collinear _ (@bet' (n.+1) R) a b c.
 Proof.
 split=> [|HC]; first exact: bet3__Col.
 case Hb1: (bet a b c); first by left.

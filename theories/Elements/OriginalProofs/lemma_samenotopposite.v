@@ -3,15 +3,15 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_planeseparation.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_samenotopposite : 
    forall A B C D, 
    OS A B C D ->
    ~ TS A C D B.
 Proof.
-intros.
-assert (OS B A C D) by (forward_using lemma_samesidesymmetric).
+intros A B C D H.
 assert (~ TS A C D B).
  {
  intro.

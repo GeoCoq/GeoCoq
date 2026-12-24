@@ -1,19 +1,21 @@
 Require Export GeoCoq.Elements.OriginalProofs.lemma_ray5.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_layoffunique.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_lessthanbetween : 
    forall A B C, 
    Lt A B A C -> Out A B C ->
    BetS A B C.
 Proof.
-intros.
+intros A B C H H0.
 let Tf:=fresh in
 assert (Tf:exists M, (BetS A M C /\ Cong A M A B)) by (conclude_def Lt );destruct Tf as [M];spliter.
-assert (neq A M) by (forward_using lemma_betweennotequal).
+assert_diffs.
 assert (Out A M C) by (conclude lemma_ray4).
 assert (Out A C M) by (conclude lemma_ray5).
 assert (Out A C B) by (conclude lemma_ray5).

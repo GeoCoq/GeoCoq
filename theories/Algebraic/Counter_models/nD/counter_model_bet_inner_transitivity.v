@@ -37,7 +37,7 @@ Definition bet' a b c :=
   bet a b c && ~~ ((a == b) && (b == c)).
 Definition cong' a b c d := cong a b c d.
 
-Lemma bet'_midpoint a b (m := midpoint a b) : a <> b -> bet' a m b.
+Lemma bet'_midpoint a b (m := midpoint_vec a b) : a <> b -> bet' a m b.
 Proof.
 rewrite /m /bet' bet_midpoint /= eq_sym -subr_eq0 midpointBL.
 rewrite scaler_eq0 invr_eq0 subr_eq0 mulr2n paddr_eq0 ?ler01 ?oner_eq0 //.
@@ -145,7 +145,8 @@ by case: (a =P b)=> [-> //|/=].
 Qed.
 
 Lemma Col__col a b c :
-  independence.Col (@Point (n.+1) R) (@bet' (n.+1) R) a b c -> @col R n a b c.
+  independence.collinear (@Point (n.+1) R) (@bet' (n.+1) R) a b c ->
+  @col R n a b c.
 Proof.
 move=> HC; case Hb1: (bet a b c); first by left.
 case Hb2: (bet b c a); first by right; left.
@@ -155,9 +156,9 @@ Qed.
 
 Lemma col__Col a b c :
   a <> b -> @col R n a b c ->
-  independence.Col (@Point (n.+1) R) (@bet' (n.+1) R) a b c.
+  independence.collinear (@Point (n.+1) R) (@bet' (n.+1) R) a b c.
 Proof.
-rewrite /independence.Col /bet' /col /bet /betE [c == a]eq_sym.
+rewrite /independence.collinear /bet' /col /bet /betE [c == a]eq_sym.
 case: (a =P b)=> [-> //|_]; case: (a =P c)=> [->//|_]; case: (b =P c)=> [->//|];
 case: (betS a b c); case: (betS b c a); case: (betS c a b)=> /=; intuition.
 Qed.
@@ -167,7 +168,7 @@ Proof. by rewrite col__colI. Qed.
 
 Lemma colI__Col a b c :
   a <> b -> colI a b c ->
-  independence.Col (@Point (n.+1) R) (@bet' (n.+1) R) a b c.
+  independence.collinear (@Point (n.+1) R) (@bet' (n.+1) R) a b c.
 Proof. by rewrite -col__colI; apply col__Col. Qed.
 
 Lemma ColD a b c : @col R n a b c \/ ~ @col R n a b c.
@@ -178,13 +179,14 @@ case Hb3: (bet c a b); first by left; right; right.
 by right; rewrite /col Hb1 Hb2 Hb3; case=> [|[]].
 Qed.
 
-Lemma coplanar_midpoint a b (m := midpoint a b) :
+Lemma coplanar_midpoint a b (m := midpoint_vec a b) :
   a <> b -> independence.Coplanar (Point n.+1 R) (@bet' n.+1 R) a a b m.
 Proof.
-move=> ab_neq; move: (@tcp_aligned_plane_exists _ (Rcf_to_T_PED R n) a b m).
+move=> ab_neq; move: (@tcp_aligned_plane_exists _ (Rcf_to_T_PED R n)
+                                 (Rcf_to_T_L2D R n) a b m).
 move=> HE; destruct (HE ab_neq (Midpoint_midpoint a b)) as [p [q [r Hpqr]]].
 destruct Hpqr as [mar [mbr [? [? [? [HNC []]]]]]]; exists p, q, r; clear HE.
-move: (@tcp_aligned_inplane _ _ (Rcf_to_T_euclidean R n)
+move: (@tcp_aligned_inplane _ (Rcf_to_T_PED R n) (Rcf_to_T_L2D R n)
                             a b m p q r mar mbr)=> HE.
 destruct HE as [Ha [Hb Hm]]=> //; first by apply Midpoint_midpoint.
 split; [by move => HF; apply HNC, Col__col|repeat split];
@@ -193,10 +195,10 @@ by destruct Hx as [[? [? []]] [? [? []]]]; exists x; split; apply col__Col.
 Qed.
 
 Lemma Col_23 a b c :
-  independence.Col _ (@bet' (n.+1) R) a b c ->
-  independence.Col _ (@bet' (n.+1) R) a c b.
+  independence.collinear _ (@bet' (n.+1) R) a b c ->
+  independence.collinear _ (@bet' (n.+1) R) a c b.
 Proof.
-rewrite /independence.Col /bet' (eq_sym b a) (eq_sym c a) (eq_sym c b).
+rewrite /independence.collinear /bet' (eq_sym b a) (eq_sym c a) (eq_sym c b).
 rewrite !(bet_sym c) (bet_sym b c a); case: (a =P b) => [->|];
 first by rewrite bet_xxa bet_xax; case: (b =P c); intuition.
 case: (a =P c) => [->|]; first by rewrite ?bet_xxa ?bet_xax ?bet_axx; intuition.
@@ -204,13 +206,13 @@ by case: (b =P c) => [->|]; rewrite ?bet_axx ?bet_xax; intuition.
 Qed.
 
 Lemma col__Col_13 a b c :
-  a <> c -> @col R n a b c -> independence.Col _ (@bet' (n.+1) R) a b c.
+  a <> c -> @col R n a b c -> independence.collinear _ (@bet' (n.+1) R) a b c.
 Proof.
 by move => ? ?; apply Col_23, col__Col, (@col_permutation_5 (Rcf_to_T R n)).
 Qed.
 
 Lemma colI__Col_13 a b c :
-  a <> c -> colI a b c -> independence.Col _ (@bet' (n.+1) R) a b c.
+  a <> c -> colI a b c -> independence.collinear _ (@bet' (n.+1) R) a b c.
 Proof. by rewrite -col__colI; apply col__Col_13. Qed.
 
 Lemma inplane__InP p e f g :
@@ -226,22 +228,23 @@ Lemma euclid : euclidP (@Point (n.+1) R) (@bet' (n.+1) R) (@cong' (n.+1) R).
 Proof.
 move => a b c; case: (a =P b) => [->|ab_neq HNC].
 - case: (b =P c) => [->|bc_neq] _; last first.
-  + exists (midpoint b c); rewrite /cong' {1}congE eqxx; split => //.
-    have -> : cong b (midpoint b c) c (midpoint b c)
+  + exists (midpoint_vec b c); rewrite /cong' {1}congE eqxx; split => //.
+    have -> : cong b (midpoint_vec b c) c (midpoint_vec b c)
       by move: (cong_midpoint b c); rewrite /cong' !congE.
     by split => //; apply coplanar_midpoint.
   exists c; rewrite /independence.Coplanar /InP.
   rewrite /cong' !congE subrr mul0mx eqxx; split; [|split]; [intuition..|].
-  destruct (@another_point (Rcf_to_T R n) c) as [d cdP].
-  destruct (@not_col_exists _ (Rcf_to_T_PED R n) c d) as [e HNC] => //.
+  destruct (@another_point (Rcf_to_T R n) (Rcf_to_T_L2D R n) c) as [d cdP].
+  destruct (@not_col_exists _ (Rcf_to_T_PED R n) (Rcf_to_T_L2D R n) c d)
+    as [e HNC] => //.
   exists e, d, c => {a b cdP}.
   split; first by move => HF; apply HNC, col_permutation_3, Col__col.
-  have edP : independence.Col _ (fun a b c => bet' a b c) e d d.
-  + rewrite /independence.Col /bet' eqxx bet_axx.
+  have edP : independence.collinear _ (fun a b c => bet' a b c) e d d.
+  + rewrite /independence.collinear /bet' eqxx bet_axx.
     case: (e =P d) => [E|]; last by intuition.
     by exfalso; apply HNC; rewrite E; Col.
-  have cdP : independence.Col _ (fun a b c => bet' a b c) c c d.
-  + rewrite /independence.Col /bet' eqxx bet_xxa.
+  have cdP : independence.collinear _ (fun a b c => bet' a b c) c c d.
+  + rewrite /independence.collinear /bet' eqxx bet_xxa.
     case: (c =P d) => [E|]; last by intuition.
     by exfalso; apply HNC; rewrite E; Col.
   by repeat split; exists d; split.

@@ -4,2179 +4,774 @@ Require Export GeoCoq.Main.Tarski_dev.Ch13_5_Pappus_Pascal.
 
 Section Desargues_Hessenberg.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
+
+Lemma pappus : forall X Y X' Y' P Q R P' Q' R',
+  X <> Y -> X' <> Y' -> Coplanar X Y X' Y' ->
+  collinear X Y P -> collinear X Y Q -> collinear X Y R ->
+  collinear X' Y' P' -> collinear X' Y' Q' -> collinear X' Y' R' ->
+  ~ collinear X Y P' -> ~ collinear X Y Q' -> ~ collinear X Y R' ->
+  ~ collinear X' Y' P -> ~ collinear X' Y' Q -> ~ collinear X' Y' R ->
+  parallel Q R' R Q' -> parallel R P' P R' -> parallel P Q' Q P'.
+Proof.
+intros X Y X' Y' P Q R P' Q' R' HXY HX'Y' HCop HP HQ HR HP' HQ' HR'
+       HN1 HN2 HN3 HN4 HN5 HN6 HPar1 HPar2.
+destruct (par_dec X Y X' Y') as [HPar|HNPar].
+- assert (HPs : parallelNonReflexive X Y X' Y')
+    by (destruct HPar as [|[_ [_ [? ?]]]];
+        [assumption|exfalso; apply HN1; ColR]).
+  assert (HO : exists O, collinear X Y O /\ O <> P)
+    by (destruct (eq_dec_points X P); [exists Y; subst|exists X]; split; Col).
+  assert (HO' : exists O', collinear X' Y' O' /\ O' <> P')
+    by (destruct (eq_dec_points X' P'); [exists Y'; subst|exists X'];
+        split; Col).
+  destruct HO as [O [HO1 HO2]]; destruct HO' as [O' [HO'1 HO'2]].
+  apply par_right_comm, (l13_14 O P Q R O' P' Q' R'); Par; try ColR.
+  apply (par_strict_col4__par_strict X Y X' Y'); auto.
+- destruct (cop_npar__inter_exists X Y X' Y' HCop HNPar) as [O [HO1 HO2]].
+  assert (HD : P <> O /\ Q <> O /\ R <> O /\ P' <> O /\ Q' <> O /\ R' <> O)
+    by (repeat split; intro; subst; Col).
+  destruct HD as [HPO [HQO [HRO [HP'O [HQ'O HR'O]]]]].
+  apply (l13_11 P Q R P' Q' R' O); try assumption; try ColR.
+  intro; apply HN1; ColR.
+Qed.
 
 Lemma l13_15_1 : forall A B C A' B' C' O,
-  ~ Col A B C -> ~ Par O B A C -> Coplanar O B A C ->
-  Par_strict A B A' B' -> Par_strict A C A' C'->
-  Col O A A' -> Col O B B' -> Col O C C' ->
-  Par B C B' C'.
+  ~ collinear A B C -> ~ parallel O B A C -> Coplanar O B A C ->
+  parallelNonReflexive A B A' B' -> parallelNonReflexive A C A' C'->
+  collinear O A A' -> collinear O B B' -> collinear O C C' ->
+  parallel B C B' C'.
 Proof.
-    intros.
-    assert(~Col B A' B').
-      intro.
-      apply H2.
-      exists B.
-      split; Col.
-    assert(~Col A A' B').
-      intro.
-      apply H2.
-      exists A.
-      split; Col.
-    assert(B <> O).
-      intro.
-      subst B.
-      apply H2.
-      exists A'.
-      split; Col.
-    assert(A <> O).
-      intro.
-      subst A.
-      apply H2.
-      exists B'.
-      split; Col.
-    assert(~ Col A' A C).
-      eapply (par_not_col A' C').
-        Par.
-      Col.
-    assert(C <> O).
-      intro.
-      subst C.
-      apply H11.
-      Col.
-    assert(~Col O A B).
-      intro.
-      apply H2.
-      exists O.
-      split.
-        Col.
-      assert(Col O A B').
-        apply (col_transitivity_1 _ B); Col.
-      apply (col_transitivity_1 _ A); Col.
-    assert(~Col O A C).
-      intro.
-      apply H3.
-      exists O.
-      split.
-        Col.
-      assert(Col O A C').
-        apply (col_transitivity_1 _ C); Col.
-      apply (col_transitivity_1 _ A); Col.
-    assert(~ Col A' B' C').
-      intro.
-      apply H.
-      assert(Par A' C' A B).
-        apply(par_col_par_2 A' B' A B C').
-          apply par_strict_distinct in H3.
-          spliter.
-          auto.
-          auto.
-        left.
-        Par.
-      assert(Par A C A B).
-        apply(par_trans A C A' C'); Par.
-      induction H17.
-        apply False_ind.
-        apply H17.
-        exists A.
-        split; Col.
-      spliter; Col.
-    induction(col_dec O B C).
-      right.
-      repeat split.
-        intro.
-        subst C.
-        apply H.
-        Col.
-        intro.
-        subst C'.
-        apply H15.
-        Col.
-        assert(Col O B C').
-          apply (col_transitivity_1 _ C); Col.
-        apply (col_transitivity_1 _ O); Col.
-      assert(Col O C B').
-        apply (col_transitivity_1 _ B); Col.
-      apply (col_transitivity_1 _ O); Col.
-    assert(B' <> O).
-      intro.
-      subst B'.
-      apply H8.
-      Col.
-    assert(B' <> O).
-      intro.
-      subst B'.
-      apply H8.
-      Col.
-    assert(A' <> O).
-      intro.
-      subst A'.
-      apply H7.
-      Col.
-    assert(~ Col A A' C').
-      apply (par_not_col A C).
-        Par.
-      Col.
-    assert(C' <> O).
-      intro.
-      subst C'.
-      apply H20.
-      Col.
-    assert(~Col O A' B').
-      intro.
-      apply H2.
-      exists O.
-      split.
-        assert(Col O A' B).
-          apply (col_transitivity_1 _ B'); Col.
-        apply (col_transitivity_1 _ A'); Col.
-      Col.
-    assert(~Col O A' C').
-      intro.
-      apply H3.
-      exists O.
-      split.
-        ColR.
-      Col.
-    assert(~Col B' A B).
-      intro.
-      apply H2.
-      exists B'.
-      Col.
-    assert(~Col A' A B).
-      intro.
-      apply H2.
-      exists A'.
-      split; Col.
-    (********** construct L *********)
-    assert(exists C : Tpoint, exists D : Tpoint, C <> D /\ Par O B C D /\ Col A C D).
-      apply(parallel_existence O B A).
-      auto.
-    ex_and H26 X.
-    ex_and H27 Y.
-    assert(Coplanar O B X A) by (apply col_cop__cop with Y; Col; Cop).
-    assert(Coplanar O B Y A) by (apply col_cop__cop with X; Col; Cop).
-    assert(exists L : Tpoint, Col L X Y /\ Col L A' C').
-      apply(cop_npar__inter_exists X Y A' C').
-      apply coplanar_pseudo_trans with O A B; [Cop..|].
-        apply coplanar_perm_12, col_cop__cop with C; Cop.
-      intro.
-      apply H0.
-      eapply (par_trans O B X Y).
-        auto.
-      apply par_symmetry.
-      apply (par_trans A C A' C').
-        left.
-        auto.
-      Par.
-    ex_and H31 L.
-    assert(A <> L).
-      intro.
-      subst L.
-      contradiction.
-    assert(Par A L O B').
-      apply par_symmetry.
-      apply(par_col_par_2 _ B); Col.
-      apply par_symmetry.
-      apply par_left_comm.
-      induction(eq_dec_points X L).
-        subst X.
-        apply (par_col_par_2 _ Y); Col.
-        Par.
-      apply (par_col_par_2 _ X); try auto.
-        ColR.
-      apply par_left_comm.
-      apply (par_col_par_2 _ Y); Col.
-      Par.
-    (********** construct M *********)
-    assert(~ Par X Y O C).
-      intro.
-      assert(Par O B O C).
-        apply (par_trans O B X Y); Par.
-      induction H36.
-        apply H36.
-        exists O.
-        split; Col.
-      spliter.
-      apply H16.
-      Col.
-    assert(Coplanar X Y O C).
-      apply coplanar_pseudo_trans with O A B; Cop.
-    assert(HH:=cop_npar__inter_exists X Y O C H36 H35).
-    ex_and HH M.
-    assert(A <> M).
-      intro.
-      subst M.
-      apply H14.
-      Col.
-    assert(Par O B A M).
-      apply (par_col_par_2 _ B'); Col.
-      apply par_symmetry.
-      apply (par_col_par_2 _ L); try auto.
-      ColR.
-    (*************** construct N ********************)
-    assert(L <> A').
-      intro.
-      subst L.
-      clean_trivial_hyps.
-      apply H13.
-      induction(eq_dec_points A' X).
-        subst X.
-        assert(Par A' A O B).
-          apply (par_col_par_2 _ Y); Col.
-          Par.
-        induction H32.
-          apply False_ind.
-          apply H32.
-          exists O.
-          split; Col.
-        spliter.
-        ColR.
-      assert(Par X A' O B).
-        apply (par_col_par_2 _ Y); Col.
-        Par.
-      assert(Par A' A O B).
-        apply (par_col_par_2 _ X); try auto.
-          ColR.
-        Par.
-      induction H42.
-        apply False_ind.
-        apply H42.
-        exists O.
-        split; Col.
-      spliter.
-      Col.
-    assert(~ Par L B' A' B').
-      intro.
-      induction H42.
-        apply H42.
-        exists B'.
-        split;Col.
-      spliter.
-      apply H15.
-      eapply (col_transitivity_1 _ L); Col.
-    assert(~ Par A B L B').
-      apply(par_not_par A' B' A B L B').
-        left.
-        Par.
-      intro.
-      apply H42.
-      Par.
-    assert(Coplanar A B L B').
-      apply coplanar_perm_4, col_cop__cop with O; Col; Cop.
-    assert(HH:=cop_npar__inter_exists A B L B' H44 H43).
-    ex_and HH N.
-    assert(Par_strict A L O B').
-      induction H34.
-        auto.
-      spliter.
-      apply False_ind.
-      apply H13.
-      apply (col_transitivity_1 _ B'); Col.
-    assert(A <> N).
-      intro.
-      subst N.
-      apply H47.
-      exists B'; Col.
-    assert(Par A N A' B').
-      apply (par_col_par_2 _ B); Col.
-      left.
-      Par.
-    clean_duplicated_hyps.
-    (**********************************)
-    assert(Par O N L A').
-      induction(par_dec A O N L).
-        assert(Par_strict A O N L).
-          induction H18.
-            auto.
-          spliter.
-          apply False_ind.
-          apply H24.
-          assert(Col N A B').
-            eapply (col_transitivity_1 _ L); Col.
-          apply col_permutation_2.
-          eapply (col_transitivity_1 _ N); Col.
-        apply(l13_14 A O A' A N L N B'); Col.
-          Par.
-        Par.
-      assert(N <> L).
-        intro.
-        subst L.
-        apply H47.
-        exists B.
-        split; Col.
-      assert(Coplanar A O N L).
-        assert_diffs; apply coplanar_perm_1, col_cop__cop with B'; Col; Cop.
-      assert(HH:=cop_npar__inter_exists A O N L H51 H18).
-      ex_and HH P.
-      apply par_right_comm.
-      assert(P <> L).
-        intro.
-        subst P.
-        apply H47.
-        exists O.
-        split; Col.
-      assert(P <> O).
-        intro.
-        subst P.
-        apply H47.
-        exists L.
-        split.
-          Col.
-        apply (col_transitivity_1 _ N); Col.
-      assert(L <> B').
-        intro.
-        subst L.
-        apply H47.
-        exists B'.
-        split; Col.
-      assert(A <> P).
-        intro.
-        subst P.
-        assert(Col A B L).
-          apply (col_transitivity_1 _ N); Col.
-        assert(Col L A B').
-          apply (col_transitivity_1 _ N); Col.
-        apply H43.
-        apply par_symmetry.
-        right.
-        repeat split.
-          assumption.
-          intro.
-          subst B.
-          apply H24.
-          Col.
-          Col.
-        ColR.
-      assert(P <> N).
-        intro.
-        subst P.
-        apply H13.
-        apply col_permutation_2.
-        apply (col_transitivity_1 _ N); Col.
-      assert(A' <> P).
-        intro.
-        subst P.
-        apply H42.
-        right.
-        repeat split; try assumption.
-          intro.
-          subst B'.
-          apply H22.
-          Col.
-          ColR.
-        Col.
-      assert(B' <> P).
-        intro.
-        subst P.
-        apply H22.
-        apply (col_transitivity_1 _ A); Col.
-      apply(l13_11 O A' A L N B' P); Par; [|ColR..].
-      intro.
-      apply H47.
-      exists L.
-      split.
-        Col.
-      assert(Col L O N).
-        apply (col_transitivity_1 _ P); Col.
-      apply (col_transitivity_1 _ N); Col.
-    (* apply col_permutation_2.
-    apply (col_transitivity_1 _ A); Col.
-    apply col_permutation_1.
-    apply (col_transitivity_1 _ O); Col.
-    Col.
-    apply col_permutation_2.
-    apply (col_transitivity_1 _ L); Col.
-    *)
-    assert(Par A' C' O N).
-      apply (par_col_par_2 _ L).
-        intro.
-        subst C'.
-        apply H23.
-        Col.
-        Col.
-      Par.
-    assert(Par O N A C).
-      apply (par_trans _ _ A' C'); Par.
-    assert(Par N M B C).
-      induction(par_dec A N O C).
-        assert(Par_strict A N O C).
-          induction H52.
-            auto.
-          spliter.
-          apply False_ind.
-          apply H14.
-          Col.
-        apply par_right_comm.
-        apply(l13_14 A N B A O C M O ); Par; Col.
-      assert(Coplanar A N O C) by Cop.
-      assert(HH:= cop_npar__inter_exists A N O C H53 H52).
-      ex_and HH P.
-      assert(B <> P).
-        intro.
-        subst P.
-        apply H16.
-        Col.
-      assert(A <> P).
-        intro.
-        subst P.
-        apply H14.
-        Col.
-      assert(M <> P).
-        intro.
-        subst P.
-        induction H40.
-          apply H40.
-          exists B.
-          split.
-            Col.
-          apply col_permutation_2.
-          apply (col_transitivity_1 _ N); Col.
-        spliter.
-        apply H13.
-        apply col_permutation_2.
-        apply (col_transitivity_1 _ M); Col.
-      assert(O <> P).
-        intro.
-        subst P.
-        induction H51.
-          apply H51.
-          exists A.
-          split; Col.
-        spliter.
-        apply H14.
-        Col.
-      assert(P <> N).
-        intro.
-        subst P.
-        induction H51.
-          apply H51.
-          exists C.
-          split; Col.
-        spliter.
-        apply H14.
-        Col.
-      apply(l13_11 N B A C M O P); Par; [|ColR..].
-      intro.
-      assert(Col N A C) by ColR.
-      apply H.
-      ColR.
-    (* apply col_permutation_2.
-    apply (col_transitivity_1 _ A); Col.
-    apply col_permutation_1.
-    apply (col_transitivity_1 _ N); Col.
-    apply col_permutation_2.
-    apply (col_transitivity_1 _ O); Col.
-    apply col_permutation_1.
-    apply (col_transitivity_1 _ C); Col.
-    *)
-    assert(Par N M B' C').
-      induction(par_dec N B' O C').
-        assert(Par_strict N B' O C').
-          induction H53.
-            auto.
-          spliter.
-          apply False_ind.
-          induction H51.
-            apply H51.
-            exists C.
-            split.
-              ColR.
-            Col.
-          spliter.
-          contradiction.
-        assert(M <> L).
-          intro.
-          subst M.
-          apply H54.
-          exists L.
-          split.
-            Col.
-          apply col_permutation_2.
-          apply(col_transitivity_1 _ C); Col.
-        assert(L <> C').
-          intro.
-          subst C'.
-          apply H54.
-          exists L.
-          split; Col.
-        assert(Par L M O B').
-          apply (par_col_par_2 _ A); try assumption.
-            auto.
-            ColR.
-          Par.
-        assert(Par L C' O N).
-          apply (par_col_par_2 _ A'); Col.
-          Par.
-        apply par_right_comm.
-        apply(l13_14 B' N B' L O C' M O); Par; ColR.
-      assert(Coplanar N B' O C').
-        apply coplanar_pseudo_trans with O A B; [Cop..|].
-        apply coplanar_perm_12, col_cop__cop with C; Col; Cop.
-      assert(HH:= cop_npar__inter_exists N B' O C' H54 H53).
-      ex_and HH P.
-      assert(B' <> P).
-        intro.
-        subst P.
-        apply H16.
-        ColR.
-      induction(eq_dec_points C'  L).
-        subst L.
-        assert(C' = M).
-          induction (col_dec O X C).
-            apply (l6_21 O C Y X).
-              intro.
-              assert(Col O X Y) by ColR.
-              induction H27.
-                apply H27.
-                exists O.
-                split; Col.
-              spliter.
-              apply H13.
-              apply(col3 X Y); Col.
-              auto.
-              Col.
-              Col.
-              Col.
-              Col.
-          apply (l6_21 O C X Y); Col.
-        subst M.
-        right.
-        repeat split; auto.
-          apply par_distincts in H52; spliter; auto.
-          intro; subst; apply H15; Col.
-          Col.
-        Col.
-      assert(L <> P).
-        intro.
-        subst P.
-        apply H23.
-        apply col_permutation_1.
-        apply (col_transitivity_1 _ L); Col.
-      induction (eq_dec_points L M).
-        subst L.
-        assert(C' = M).
-          apply (l6_21 O C A' C'); Col.
-            intro.
-            apply H23.
-            ColR.
-            intro.
-            subst C'.
-            apply H23.
-            Col.
-            subst M.
-            right.
-            repeat split; auto. Col. Col.
-              assert(Par L M O B').
-            apply (par_col_par_2 _ A); try assumption. ColR.
-              Par.
-            assert(Par L C' N O).
-              apply (par_col_par_2 _ A'); Col.
-              Par.
-            assert(B' <> N).
-              intro.
-              subst N.
-              contradiction.
-            apply(l13_11  N B' L  C' M O P); Par.
-              intro.
-              assert(Col P B' C').
-                apply (col_transitivity_1 _ N).
-                  intro.
-                  subst N.
-                  induction H50.
-                    apply H50.
-                    exists C'.
-                    split; Col.
-                  spliter.
-                  apply H23.
-                  ColR.
-                  Col.
-                Col.
-              assert(Col C' O B' ).
-                apply (col_transitivity_1 _ P).
-                  intro.
-                  subst P.
-                  clean_trivial_hyps.
-                  assert(Col B' C' L).
-                    apply (col_transitivity_1 _ N); Col.
-                  apply H15.
-                  ColR.
-                  Col.
-                Col.
-              assert(Col O B C').
-                apply (col_transitivity_1 _ B'); Col.
-              apply H16.
-              ColR.
-              ColR.
-              intro.
-              subst M.
-              assert(Col B' P L).
-                apply (col_transitivity_1 _ N); Col.
-              assert(Col L A B').
-                assert(Col P A L).
-                  apply (col3 X Y); Col.
-                apply (col_transitivity_1 _ P); Col.
-              apply H47.
-              exists B'.
-              split; Col.
-              intro.
-              subst P.
-              assert(N = B).
-                apply (l6_21 A B O B'); Col.
-                  subst N.
-                  induction H52.
-                    apply H52.
-                    exists B.
-                    split; Col.
-                  spliter.
-                  assert(B = O).
-                    apply (l6_21 O B' M C); Col.
-                  subst B.
-                  induction H61.
-                    apply H61.
-                    exists L.
-                    split; Col.
-                  tauto.
-                  ColR.
-                  ColR.
-                  apply (par_trans _ _ N M); Par.
+intros A B C A' B' C' O HNC HNPar HCop HP1 HP2 HCol1 HCol2 HCol3.
+assert (HN1 := par_strict_not_col_1 A B A' B' HP1).
+assert (HN2 := par_strict_not_col_4 A B A' B' HP1).
+assert (HN3 := par_strict_not_col_3 A B A' B' HP1).
+assert (HN4 := par_strict_not_col_2 A B A' B' HP1).
+assert (HN5 := par_strict_not_col_1 A C A' C' HP2).
+assert (HN7 := par_strict_not_col_3 A C A' C' HP2).
+destruct (par_strict_distinct A B A' B' HP1)
+  as [HAB [HAA' [HAB' [HBA' [HBB' HA'B']]]]].
+destruct (par_strict_distinct A C A' C' HP2)
+  as [HAC [_ [HAC' [HCA' [HCC' HA'C']]]]].
+assert (HAO : A <> O) by (intro; subst; apply HN2; Col).
+assert (HNOAB : ~ collinear O A B) by (intro; apply HN1; ColR).
+assert (HNOAC : ~ collinear O A C) by (intro; apply HN5; ColR).
+assert (HNC' : ~ collinear A' B' C').
+  {
+  intro HC; apply HNC.
+  assert (HPar : parallel A C A B)
+    by (apply par_trans with A' C';
+        [Par|apply par_col_par_2 with B'; Col; Par]).
+  apply par_id in HPar; Col.
+  }
+assert (HA'O : A' <> O) by (intro; subst; apply HN4; Col).
+assert (HB'O : B' <> O) by (intro; subst; apply HN3; Col).
+assert (HOB : O <> B) by (intro; subst; apply HNOAB; Col).
+assert (HOC : O <> C) by (intro; subst; apply HNOAC; Col).
+destruct (col_dec O B C) as [HOBC|HNOBC];
+[right; repeat split; [intro; subst; Col..|ColR|ColR]|].
+assert (HPl : forall P, collinear O A P \/ collinear O B P \/ collinear O C P ->
+                Coplanar O A B P).
+  {
+  intros P [HP|[HP|HP]]; [Cop|Cop|].
+  apply col_cop2__cop with O C; [auto|Cop|Cop|Col].
+  }
+assert (HPl2 : forall P Q R S, Coplanar O A B P -> Coplanar O A B Q ->
+                 Coplanar O A B R -> Coplanar O A B S -> Coplanar P Q R S)
+  by (intros; apply coplanar_pseudo_trans with O A B; Col).
+destruct (parallel_existence O B A) as [X [Y [HXY [HPXY HAXY]]]]; [auto|].
+assert (HCopX : Coplanar O A B X)
+  by (assert (Coplanar O B X A) by (apply col_cop__cop with Y; Col; Cop); Cop).
+assert (HCopY : Coplanar O A B Y)
+  by (assert (Coplanar O B Y A) by (apply col_cop__cop with X; Col; Cop); Cop).
+destruct (cop_npar__inter_exists X Y A' C') as [L [HL1 HL2]];
+[apply HPl2; first [assumption|apply HPl; Col]| |].
+  {
+  intro HPar; apply HNPar, par_trans with X Y; [|apply par_trans with A' C'];
+  Par.
+  }
+assert (HAL : A <> L) by (intro; subst; apply HN7; Col).
+assert (HCopL : Coplanar O A B L) by (apply col_cop2__cop with X Y; Col).
+assert (HPar0 : parallel A L O B)
+  by (apply par_symmetry, par_col2_par with X Y; Col).
+assert (HPS1 : parallelNonReflexive A L O B').
+  {
+  apply par_not_col_strict with O; [apply par_col2_par with O B; Col|Col|].
+  intro HC; apply HNOAB.
+  assert (HC' : collinear A L B) by (apply not_strict_par2 with O O; Col).
+  ColR.
+  }
+assert (HN9 := par_strict_not_col_1 A L O B' HPS1).
+assert (HN10 := par_strict_not_col_2 A L O B' HPS1).
+assert (HN11 := par_strict_not_col_4 A L O B' HPS1).
+destruct (cop_npar__inter_exists A L O C) as [M [HM1 HM2]];
+[apply HPl2; first [assumption|apply HPl; Col]| |].
+  {
+  intro HPar; apply HNOBC.
+  assert (HPar' : parallel O B O C) by (apply par_trans with A L; Par).
+  apply par_id in HPar'; Col.
+  }
+assert (HAM : A <> M) by (intro; subst; apply HNOAC; Col).
+assert (HLA' : L <> A') by (intro; subst; apply HN9; ColR).
+assert (HLB' : L <> B') by (intro; subst; apply HNC'; Col).
+assert (HNLB'A' : ~ collinear L B' A') by (intro; apply HNC'; ColR).
+destruct (cop_npar__inter_exists A B L B') as [N [HN'1 HN'2]];
+[apply HPl2; first [assumption|apply HPl; Col]| |].
+  {
+  intro HPar; apply HNLB'A'.
+  apply not_strict_par1 with B' B';
+  [apply par_trans with A B; [Par|left; assumption]|Col|Col].
+  }
+assert (HAN : A <> N) by (intro; subst; apply HN11; Col).
+assert (HPar1 : parallel O N A C).
+  {
+  apply par_trans with A' C'; [|Par].
+  apply par_col2_par with L A'; [auto| |Col|Col].
+  apply par_right_comm, (pappus O A L B' O A' A L N B'); Col.
+  - apply HPl2; first [assumption|apply HPl; Col].
+  - intro; apply HNOAB; ColR.
+  - intro; apply HNOAB; ColR.
+  - apply par_symmetry, par_col_par_2 with B; [auto|Col|left; assumption].
+  - left; assumption.
+  }
+assert (HNOCN : ~ collinear O C N).
+  {
+  intro HC; apply HNOAC.
+  assert (HPar : parallel C O C A)
+    by (apply par_comm, par_col_par_2 with N; Col).
+  apply par_id in HPar; Col.
+  }
+assert (HPar2 : parallel N M B C).
+  {
+  apply (pappus A B O C N B A C M O); Col;
+  [Cop| |apply par_symmetry, par_col_par_2 with L; [auto|Col|Par]|Par].
+  intro; apply HN9, not_strict_par1 with B B; [assumption|ColR|Col].
+  }
+assert (HPar3 : parallel N M B' C').
+  {
+  assert (HNOCA' : ~ collinear O C A') by (intro; apply HNOAC; ColR).
+  destruct (eq_dec_points L C') as [|HLC'].
+    {
+    subst L; assert (HMC' : M = C') by (apply (l6_21 O C A C'); Col).
+    subst M; right; repeat split; [intro; subst; apply HNOCN; Col|auto|Col|Col].
+    }
+  assert (HNOCL : ~ collinear O C L)
+    by (intro; apply HLC', (l6_21 O C A' C'); Col).
+  assert (HLM : L <> M) by (intro; subst M; apply HNOCL; Col).
+  apply (pappus L B' O C N B' L C' M O); Col.
+  - apply HPl2; first [assumption|apply HPl; Col].
+  - intro; apply HNC'; ColR.
+  - intro; apply HN11; ColR.
+  - intro; apply HNOBC; ColR.
+  - apply par_col2_par with A L;
+    [auto|apply par_symmetry, par_col2_par with O B; Col|Col|Col].
+  - apply par_symmetry, par_col2_par with A' C';
+    [auto|apply par_trans with A C; [Par|left; assumption]|Col|Col].
+  }
+apply par_trans with N M; Par.
 Qed.
 
-Lemma l13_15_2_aux : forall A B C A' B' C' O , ~Col A B C
-                                         -> ~Par O A B C
-                                         -> Par O B A C
-                                         -> Par_strict A B A' B'
-                                         -> Par_strict A C A' C'
-                                         -> Col O A A' -> Col O B B' -> Col O C C'
-                                         -> Par B C B' C'.
+Lemma l13_15_2_aux : forall A B C A' B' C' O,
+  ~ collinear A B C -> ~ parallel O A B C -> parallel O B A C ->
+  parallelNonReflexive A B A' B' -> parallelNonReflexive A C A' C' ->
+  collinear O A A' -> collinear O B B' -> collinear O C C' ->
+  parallel B C B' C'.
 Proof.
-    intros.
-    assert(~Col O A B /\ ~Col O B C /\ ~Col O A C).
-      induction H1; repeat split; intro.
-        apply H1.
-        exists A.
-        split; Col.
-        apply H1.
-        exists C.
-        split; Col.
-        apply H1.
-        exists O.
-        split; Col.
-        spliter.
-        apply H; Col.
-        spliter.
-        apply H; Col.
-      spliter.
-      apply H; Col.
-    spliter.
-    assert( A <> O /\ B <> O /\ C <> O).
-      repeat split; intro; subst O.
-        apply H9.
-        Col.
-        apply H8.
-        Col.
-      apply H9.
-      Col.
-    spliter.
-    assert( A' <> O).
-      intro.
-      subst A'.
-      assert(Par O B A B).
-        apply (par_col_par_2 _ B'); Col.
-        left.
-        Par.
-      induction H13.
-        apply H13.
-        exists B.
-        split; Col.
-      spliter.
-      contradiction.
-    assert(B' <> O).
-      intro.
-      subst B'.
-      assert(Par O A B A).
-        apply(par_col_par_2 _ A'); Col.
-        apply par_comm.
-        apply par_symmetry.
-        left.
-        Par.
-      induction H14.
-        apply H14.
-        exists A.
-        split; Col.
-      spliter.
-      apply H7.
-      Col.
-    assert(C' <> O).
-      intro.
-      subst C'.
-      assert(Par O A C A).
-        apply (par_col_par_2 _ A'); Col.
-        apply par_comm.
-        apply par_symmetry.
-        left.
-        Par.
-      induction H15.
-        apply H15.
-        exists A.
-        split; Col.
-      spliter.
-      apply H9.
-      Col.
-    assert(~Col O A' B').
-      intro.
-      assert(Col O A B').
-        apply (col_transitivity_1 _ A'); Col.
-      apply H7.
-      apply (col_transitivity_1 _ B'); Col.
-    assert(~Col O B' C').
-      intro.
-      assert(Col O B C').
-        apply (col_transitivity_1 _ B'); Col.
-      apply H8.
-      apply (col_transitivity_1 _ C'); Col.
-    assert(~Col O A' C').
-      intro.
-      assert(Col O A C').
-        apply (col_transitivity_1 _ A'); Col.
-      apply H9.
-      apply (col_transitivity_1 _ C'); Col.
-    assert(A <> A').
-      intro.
-      subst A'.
-      apply H3.
-      exists A.
-      split; Col.
-    assert(B <> B').
-      intro.
-      subst B'.
-      apply H2.
-      exists B.
-      split; Col.
-    assert(C <> C').
-      intro.
-      subst C'.
-      apply H3.
-      exists C.
-      split; Col.
-    induction(par_dec B C B' C').
-      auto.
-    assert(B <> C).
-      intro.
-      subst C.
-      apply H.
-      Col.
-    assert(HP:=parallel_existence B C B' H23).
-    ex_and HP X.
-    ex_and H24 Y.
-    assert(~Par X Y O C).
-      intro.
-      assert(Par O C B C).
-        apply (par_trans _ _  X Y); Par.
-      induction H28.
-        apply H28.
-        exists C.
-        split; Col.
-      spliter.
-      contradiction.
-    assert(Coplanar X Y O C).
-      induction H25.
-        apply coplanar_pseudo_trans with B C B'.
-          apply not_col_permutation_1, (par_not_col X Y); Par.
-          apply coplanar_perm_1, col_cop__cop with Y; Col; Cop.
-          apply coplanar_perm_1, col_cop__cop with X; Col; Cop.
-          Cop.
-          Cop.
-      spliter.
-      Cop.
-    assert(HH:=cop_npar__inter_exists X Y O C H28 H27).
-    ex_and HH C''.
-    assert(B' <> C'').
-      intro.
-      subst C''.
-      assert(Col O B C).
-        apply (col_transitivity_1 _ B'); Col.
-      contradiction.
-    assert(Par B' C'' B C ).
-      induction(eq_dec_points B' X).
-        subst X.
-        apply (par_col_par_2 _ Y).
-          auto.
-          Col.
-        Par.
-      apply (par_col_par_2 _ X).
-        auto.
-        apply col_permutation_2.
-        apply(col_transitivity_1 _ Y); Col.
-      apply par_left_comm.
-      apply (par_col_par_2 _ Y); Col.
-      Par.
-    assert(Par A C A' C'').
-      apply(l13_15_1 B A C B' A' C'' O); Col.
-        Cop.
-        apply par_strict_comm.
-        auto.
-      induction H32.
-        Par.
-      spliter.
-      apply False_ind.
-      apply H8.
-      apply col_permutation_2.
-      apply(col_transitivity_1 _ B'); Col.
-    assert(C' <> C'').
-      intro.
-      subst C''.
-      apply H22.
-      Par.
-    assert(Par A' C' A' C'').
-      apply (par_trans _ _ A C).
-        left.
-        Par.
-      Par.
-    assert(C' = C'').
-      apply (l6_21 A' C' O C); Col.
-        induction H35.
-        apply False_ind.
-        apply H35.
-        exists A'.
-        split; Col.
-        spliter.
-        Col.
-    contradiction.
+intros A B C A' B' C' O HNC HNPar HPar HPs1 HPs2 HC1 HC2 HC3.
+assert (HNC1 : ~ collinear O A B /\ ~ collinear O B C /\ ~ collinear O A C).
+  {
+  destruct HPar as [[_ HNI]|[_ [_ [HC4 HC5]]]]; repeat split; intro HC6.
+  - apply HNI; exists A; split; Col.
+  - apply HNI; exists C; split; Col.
+  - apply HNI; exists O; split; Col.
+  - apply HNC; Col.
+  - apply HNC; Col.
+  - apply HNC; Col.
+  }
+destruct HNC1 as [HNC1 [HNC2 HNC3]].
+assert (HAO : A <> O) by (intro; subst; apply HNC1; Col).
+assert (HBO : B <> O) by (intro; subst; apply HNC1; Col).
+assert (HCO : C <> O) by (intro; subst; apply HNC2; Col).
+assert (HA'O : A' <> O)
+  by (intro; subst A'; destruct HPs1 as [_ HNI];
+      apply HNI; exists B; split; Col).
+assert (HB'O : B' <> O)
+  by (intro; subst B'; destruct HPs1 as [_ HNI];
+      apply HNI; exists A; split; Col).
+assert (HC'O : C' <> O)
+  by (intro; subst C'; destruct HPs2 as [_ HNI];
+      apply HNI; exists A; split; Col).
+assert (HNC4 : ~ collinear O A' B') by (intro; apply HNC1; ColR).
+assert (HNC5 : ~ collinear O B' C') by (intro; apply HNC2; ColR).
+assert (HNC6 : ~ collinear O A' C') by (intro; apply HNC3; ColR).
+destruct (par_dec B C B' C') as [|HNPar']; [assumption|exfalso].
+assert (HBC : B <> C) by (intro; subst; apply HNC; Col).
+destruct (parallel_existence B C B' HBC) as [X [Y [HXY [HPar' HC4]]]].
+assert (HNPar2 : ~ parallel X Y O C).
+  {
+  intro HP; apply HNC2.
+  assert (HP' : parallel C O C B) by (apply par_comm, par_trans with X Y; Par).
+  apply par_id in HP'; Col.
+  }
+assert (HCop : Coplanar X Y O C).
+  {
+  destruct HPar' as [HPs'|[_ [_ [HC5 HC6]]]]; [|Cop].
+  apply coplanar_pseudo_trans with B C B'.
+  - apply not_col_permutation_1, (par_not_col X Y); Par.
+  - apply coplanar_perm_1, col_cop__cop with Y; Col; Cop.
+  - apply coplanar_perm_1, col_cop__cop with X; Col; Cop.
+  - Cop.
+  - Cop.
+  }
+destruct (cop_npar__inter_exists X Y O C HCop HNPar2) as [C'' [HC5 HC6]].
+assert (HB'C'' : B' <> C'') by (intro; subst; apply HNC2; ColR).
+assert (HPar3 : parallel B' C'' B C).
+  {
+  destruct (eq_dec_points B' X) as [|HB'X].
+  - subst X; apply par_col_par_2 with Y; [auto|Col|Par].
+  - apply par_col_par_2 with X; [auto|ColR|].
+    apply par_left_comm, par_col_par_2 with Y; Col; Par.
+  }
+assert (HPar4 : parallel A C A' C'').
+  {
+  apply (l13_15_1 B A C B' A' C'' O); Col; [Cop|Par|].
+  destruct HPar3 as [|[_ [_ [HC7 HC8]]]]; [Par|exfalso; apply HNC2; ColR].
+  }
+assert (HC'C'' : C' <> C'') by (intro; subst; apply HNPar'; Par).
+assert (HColA' : collinear A' C' C'') by (apply par2__col with A C; Par).
+apply HC'C'', (l6_21 A' C' O C); Col; ColR.
 Qed.
 
-Lemma l13_15_2 : forall A B C A' B' C' O , ~Col A B C
-                                         -> Par O B A C
-                                         -> Par_strict A B A' B'
-                                         -> Par_strict A C A' C'
-                                         -> Col O A A' -> Col O B B' -> Col O C C'
-                                         -> Par B C B' C'.
+Lemma l13_15_2 : forall A B C A' B' C' O,
+  ~ collinear A B C -> parallel O B A C ->
+  parallelNonReflexive A B A' B' -> parallelNonReflexive A C A' C' ->
+  collinear O A A' -> collinear O B B' -> collinear O C C' ->
+  parallel B C B' C'.
 Proof.
-    intros.
-    induction(par_dec B C B' C').
-      auto.
-    assert(HH:=not_par_one_not_par B C B' C' O A H6).
-    induction HH.
-      apply (l13_15_2_aux A B C A' B' C' O); auto.
-      intro.
-      apply H7.
-      Par.
-    apply par_symmetry.
-    assert(~ Col A' B' C').
-      intro.
-      apply H.
-      assert(Par A' B' A' C').
-        right.
-        repeat split; Col.
-          intro.
-          subst B'.
-          apply H1.
-          exists A.
-          split; Col.
-        intro.
-        subst C'.
-        apply H2.
-        exists A.
-        split; Col.
-      assert(Par A B A C).
-        apply(par_trans _ _ A' B').
-          left.
-          auto.
-        apply(par_trans _ _ A' C').
-          Par.
-        left.
-        Par.
-      induction H10.
-        apply False_ind.
-        apply H10.
-        exists A.
-        split; Col.
-      spliter.
-      Col.
-    assert(B' <> O).
-      intro.
-      subst B'.
-      assert(Par O A B A).
-        apply (par_col_par_2 _ A'); Col.
-          intro.
-          subst A.
-          apply H1.
-          exists O.
-          split; Col.
-        apply par_comm.
-        left.
-        Par.
-      induction H9.
-        apply H9.
-        exists A.
-        split; Col.
-      spliter.
-      apply H1.
-      exists O.
-      split; Col.
-    assert(Par O B O B').
-      right.
-      repeat split; Col.
-      intro.
-      subst B.
-      apply par_distincts in H0.
-      tauto.
-    apply (l13_15_2_aux A' B' C' A B C O); Col; Par.
-      intro.
-      apply H7.
-      apply par_symmetry.
-      apply (par_col_par_2 _ A').
-        intro.
-        subst A.
-        induction H0.
-          apply H0.
-          exists O.
-          split; Col.
-        spliter.
-        apply H.
-        Col.
-        Col.
-      Par.
-    apply (par_trans _ _ O B).
-      Par.
-    apply (par_trans _ _ A C).
-      Par.
-    left.
-    Par.
+intros A B C A' B' C' O HNC HPar HPs1 HPs2 HC1 HC2 HC3.
+destruct (par_dec B C B' C') as [|HNPar]; [assumption|].
+destruct (not_par_one_not_par B C B' C' O A HNPar) as [HNPar1|HNPar1].
+- apply (l13_15_2_aux A B C A' B' C' O); auto; Par.
+- apply par_symmetry.
+  assert (HNC' : ~ collinear A' B' C').
+    {
+    intro HC; apply HNC.
+    assert (HP : parallel A' B' A' C') by (assert_diffs; finish).
+    assert (HP' : parallel A B A C)
+      by (apply (par_trans _ _ A' B'); [Par|apply (par_trans _ _ A' C'); Par]).
+    ColR.
+    }
+  assert (HB'O : B' <> O).
+    {
+    intro; subst B'.
+    assert (HP : parallel O A B A)
+      by (apply (par_col_par_2 _ A'); Col; [assert_diffs; auto|Par]).
+    destruct HP as [[_ HNI]|[_ [_ [HC4 HC5]]]];
+    [apply HNI; exists A; split; Col|].
+    destruct HPs1 as [_ HNI]; apply HNI; exists O; split; Col.
+    }
+  assert (HPar' : parallel O B O B') by (assert_diffs; finish).
+  apply (l13_15_2_aux A' B' C' A B C O); Col; Par.
+  + intro HP; apply HNPar1, par_symmetry, (par_col_par_2 _ A');
+    [intro; treat_equalities; finish|Col|Par].
+  + apply (par_trans _ _ O B); [Par|apply (par_trans _ _ A C); [Par|left; Par]].
 Qed.
 
+(** 13.15 *)
 
-Lemma l13_15 : forall A B C A' B' C' O , ~Col A B C -> Coplanar O B A C
-                                         -> Par_strict A B A' B'
-                                         -> Par_strict A C A' C'
-                                         -> Col O A A' -> Col O B B' -> Col O C C'
-                                         -> Par B C B' C'.
+Lemma l13_15 : forall A B C A' B' C' O,
+  ~ collinear A B C -> Coplanar O B A C ->
+  parallelNonReflexive A B A' B' -> parallelNonReflexive A C A' C' ->
+  collinear O A A' -> collinear O B B' -> collinear O C C' ->
+  parallel B C B' C'.
 Proof.
-    intros.
-    induction(par_dec O B A C).
-      apply (l13_15_2 A B C A' B' C' O); Col; Par.
-    apply (l13_15_1 A B C A' B' C' O); Col; Par.
+intros A B C A' B' C' O HNC HCop HPs1 HPs2 HC1 HC2 HC3.
+destruct (par_dec O B A C) as [HPar|HNPar].
+- apply (l13_15_2 A B C A' B' C' O); Col; Par.
+- apply (l13_15_1 A B C A' B' C' O); Col; Par.
 Qed.
 
-
-Lemma l13_15_par : forall A B C A' B' C', ~Col A B C
-                                         -> Par_strict A B A' B'
-                                         -> Par_strict A C A' C'
-                                         -> Par A A' B B'
-                                         -> Par A A' C C'
-                                         -> Par B C B' C'.
+Lemma l13_15_bis : forall A B C A' B' C' O,
+  ~ collinear A B C -> Coplanar O B A C ->
+  ~ collinear O A B -> ~ collinear O A C -> A <> A' ->
+  parallel A B A' B' -> parallel A C A' C' ->
+  collinear O A A' -> collinear O B B' -> collinear O C C' ->
+  parallel B C B' C'.
 Proof.
-    intros.
-    assert(Plg B' A' A B).
-      apply(pars_par_plg B' A' A B).
-        apply par_strict_left_comm.
-        Par.
-      Par.
-    apply plg_to_parallelogram in H4.
-    apply plg_permut in H4.
-    assert(Plg  A' C' C A).
-      apply(pars_par_plg  A' C' C A).
-        apply par_strict_right_comm.
-        Par.
-      Par.
-    apply plg_to_parallelogram in H5.
-    apply plg_permut in H5.
-    assert(Parallelogram B B' C' C \/ B = B' /\ A' = A /\ C = C' /\ B = C).
-      apply(plg_pseudo_trans B B' A' A C C').
-        apply plg_sym.
-        auto.
-      apply plg_comm2.
-      apply plg_permut.
-      apply plg_permut.
-      auto.
-    assert(Par B B' C C').
-      apply (par_trans _ _ A A'); Par.
-    induction H7.
-      induction H6.
-        assert(B <> B').
-          apply par_distincts in H2.
-          tauto.
-        apply plg_par in H6.
-          spliter.
-          Par.
-          auto.
-        intro.
-        subst C'.
-        apply H7.
-        exists B'.
-        split; Col.
-      spliter.
-      subst C.
-      subst C'.
-      apply False_ind.
-      apply H7.
-      exists B.
-      split; Col.
-    induction H6.
-      apply plg_par in H6.
-        spliter.
-        Par.
-        spliter.
-        auto.
-      spliter.
-      intro.
-      subst C'.
-      assert(Par A B A C).
-        apply (par_trans _ _ A' B'); left; Par.
-      induction H11.
-        apply H11.
-        exists A.
-        split; Col.
-      spliter.
-      apply H.
-      Col.
-    spliter.
-    subst B'.
-    subst A'.
-    subst C'.
-    subst C.
-    apply False_ind.
-    apply H1.
-    exists A.
-    split; Col.
+intros A B C A' B' C' O HNC HCop HNC1 HNC2 HAA' HPar1 HPar2 HC1 HC2 HC3.
+assert (HAO : A <> O) by (intro; subst; apply HNC1; Col).
+apply (l13_15 A B C A' B' C' O); try assumption.
+- apply (par_not_col_strict _ _ _ _ A'); [exact HPar1|Col|].
+  intro; apply HNC1; ColR.
+- apply (par_not_col_strict _ _ _ _ A'); [exact HPar2|Col|].
+  intro; apply HNC2; ColR.
 Qed.
 
-Lemma l13_18_2 : forall A B C A' B' C' O, ~Col A B C
-                               -> Par_strict A B A' B'
-                               -> Par_strict A C A' C'
-                               -> (Par_strict B C B' C' /\ Col O A A' /\ Col O B B' -> Col O C C').
+Lemma l13_15_par : forall A B C A' B' C',
+  ~ collinear A B C ->
+  parallelNonReflexive A B A' B' -> parallelNonReflexive A C A' C' ->
+  parallel A A' B B' -> parallel A A' C C' -> parallel B C B' C'.
 Proof.
-    intros.
-    spliter.
-    assert(~ Col O A B).
-      intro.
-      apply H0.
-      exists O.
-      split.
-        Col.
-      apply(col_transitivity_1 _ A); Col.
-        intro.
-        subst A.
-        apply H0.
-        exists B'.
-        split; Col.
-      apply(col_transitivity_1 _ B); Col.
-      intro.
-      subst B.
-      apply H0.
-      exists A'.
-      split; Col.
-    assert(exists X : Tpoint, Col X B' C' /\ Col X O C).
-      apply cop_npar__inter_exists.
-        assert_diffs; apply coplanar_perm_13, col_cop__cop with B; Col; Cop.
-      apply par_not_par with B C; Par.
-      intro.
-      induction H6.
-        apply H6.
-        exists C.
-        split; Col.
-      spliter.
-      apply H2.
-      exists B'.
-      split;Col.
-      apply col_permutation_2.
-      apply (col_transitivity_1 _ O); Col.
-      intro.
-      subst O.
-      apply H0.
-      exists A'.
-      split; Col.
-    ex_and H6 C''.
-    induction(col_dec O C C').
-      auto.
-    apply False_ind.
-    assert(Par C' C'' B C ).
-      apply (par_col_par_2 _ B').
-        intro.
-        subst C''.
-        Col.
-        Col.
-      apply par_left_comm.
-      left.
-      Par.
-    assert(Par_strict C' C'' B C).
-      induction H9.
-        auto.
-      spliter.
-      apply False_ind.
-      apply H8.
-      apply col_permutation_2.
-      apply (col_transitivity_1 _ C'').
-        intro.
-        subst C''.
-        apply H2.
-        exists C.
-        split; Col.
-        apply (col_transitivity_1 _ B); Col.
-      Col.
-    assert(~Col O B C).
-      intro.
-      apply H10.
-      exists B'.
-      split; Col.
-      apply col_permutation_2.
-      apply (col_transitivity_1 _ O); Col.
-      intro.
-      subst B.
-      apply H5.
-      Col.
-    assert(Par B' C'' B C).
-      apply (par_col_par_2 _ C') ; Col.
-        intro.
-        subst B'.
-        apply H11.
-        apply(col_transitivity_1 _ C''); Col.
-        intro.
-        subst C''.
-        apply H0.
-        exists A.
-        split; Col.
-      left.
-      Par.
-    assert(Par_strict B' C'' B C).
-      induction H12.
-        auto.
-      spliter.
-      apply False_ind.
-      apply H11.
-      apply col_permutation_2.
-      apply (col_transitivity_1 _ B'); Col.
-      intro.
-      subst B'.
-      apply H2.
-      exists B.
-      split; Col.
-    assert(Par A C A' C'').
-      apply(l13_15 B A C B' A' C'' O); Par; Col.
-      assert_diffs; apply coplanar_perm_3, coplanar_trans_1 with C'; Col.
-        apply coplanar_perm_4, col_cop__cop with A'; Col; Cop.
-        apply coplanar_perm_4, col_cop__cop with B'; Col; Cop.
-    assert(Par A' C' A' C'').
-      apply (par_trans _ _ A C).
-        left.
-        Par.
-      Par.
-    induction H15.
-      apply H15.
-      exists A'.
-      split; Col.
-    spliter.
-    assert(~ Col A' B' C').
-      intro.
-      apply H.
-      apply(col_par_par_col A' B' C' A B C H19); left; Par.
-    assert( C' = C'').
-      apply(l6_21 A' C' B' C'); Col.
-      intro.
-      subst C'.
-      apply H19.
-      Col.
-    subst C''.
-    Col.
+intros A B C A' B' C' HNC HPs1 HPs2 HPar1 HPar2.
+assert (HPlg1 : parallelogram B' A' A B) by (apply pars_par_plg; Par).
+apply plg_permut in HPlg1.
+assert (HPlg2 : parallelogram A' C' C A) by (apply pars_par_plg; Par).
+apply plg_permut in HPlg2.
+assert (HPlg : parallelogram B B' C' C \/ B = B' /\ A' = A /\ C = C' /\ B = C)
+  by (apply (plg_pseudo_trans B B' A' A C C');
+      [apply plg_sym; assumption
+      |apply plg_comm2, plg_permut, plg_permut; assumption]).
+assert (HPar3 : parallel B B' C C') by (apply (par_trans _ _ A A'); Par).
+destruct HPar3 as [HPs3|[HBB' [HCC' [HC1 HC2]]]].
+- destruct HPlg as [HPlg|[_ [_ [HCC' HBC]]]]; [assert_diffs; finish|].
+  subst C C'; Par.
+- destruct HPlg as [HPlg|[HBB'' _]]; [|contradiction].
+  apply plg_par in HPlg; [destruct HPlg as [_ HP]; Par|auto|].
+  intro; subst C'.
+  assert (HC3 : collinear A B C) by (apply par2__col with A' B'; left; Par).
+  ColR.
 Qed.
 
-Lemma l13_18_3 : forall A B C A' B' C', ~Col A B C
-                               -> Par_strict A B A' B'
-                               -> Par_strict A C A' C'
-                               -> (Par_strict B C B' C' /\ Par A A' B B')
-                               -> (Par C C' A A' /\ Par C C' B B').
+Lemma l13_18_2 : forall A B C A' B' C' O,
+  ~ collinear A B C ->
+  parallelNonReflexive A B A' B' -> parallelNonReflexive A C A' C' ->
+  (parallelNonReflexive B C B' C' /\ collinear O A A' /\ collinear O B B' ->
+   collinear O C C').
 Proof.
-    intros.
-    spliter.
-    assert(Par C C' A A').
-      apply par_distincts in H3.
-      spliter.
-      assert(HH:= parallel_existence1 B B' C H5).
-      ex_and HH P.
-      induction(par_dec C P B C).
-        induction H7.
-          apply False_ind.
-          apply H7.
-          exists C.
-          split; Col.
-        spliter.
-        assert(Col P B' C).
-          induction H6.
-            apply False_ind.
-            apply H6.
-            exists B.
-            split; Col.
-          spliter.
-          Col.
-        assert(Col C B B').
-          apply (col_transitivity_1 _ P); Col.
-        apply False_ind.
-        apply H2.
-        exists B'.
-        split; Col.
-      assert(~ Par C P B' C').
-        intro.
-        apply H7.
-        apply(par_trans _ _ B' C'); Par.
-      assert(Coplanar C P B' C').
-        apply coplanar_perm_2, coplanar_trans_1 with B; [|Cop..].
-        apply not_col_permutation_1, par_not_col with B' C'; Par; Col.
-      assert(HH:=cop_npar__inter_exists C P B' C' H9 H8).
-      ex_and HH C''.
-      induction(eq_dec_points B' C'').
-        subst C''.
-        apply False_ind.
-        induction H6.
-          apply H6.
-          exists B'.
-          split; Col.
-        spliter; apply H2.
-        exists B'.
-        split; Col.
-        apply col_permutation_1.
-        apply(col_transitivity_1 _ P); Col.
-      assert(Par C C'' B B' ).
-        apply (par_col_par_2 _ P); Col.
-          intro.
-          subst C''.
-          apply H2.
-          exists C.
-          split; Col.
-        Par.
-      assert(Par B' C'' B C).
-        apply (par_col_par_2 _ C'); Col.
-        left.
-        Par.
-      assert(~ Col A' B' C').
-        intro.
-        apply H.
-        assert(Par C' A' B C).
-          apply (par_col_par_2 _ B').
-            apply par_strict_distinct in H1.
-            spliter.
-            auto.
-            Col.
-          apply par_left_comm.
-          left.
-          Par.
-        assert(Par B C A C).
-          apply (par_trans _ _ A' C'); Par.
-        induction H17.
-          apply False_ind.
-          apply H17.
-          exists C.
-          split; Col.
-        spliter; Col.
-      assert(Par A C A' C'').
-        apply(l13_15_par B A C B' A' C'').
-          intro.
-          apply H.
-          Col.
-          apply par_strict_comm.
-          Par.
-          induction H14.
-            Par.
-          spliter.
-          apply False_ind.
-          apply H2.
-          exists B'.
-          split; Col.
-          Par.
-        Par.
-      assert(C' = C'').
-        apply (l6_21 C' A' B' C'); Col.
-          intro.
-          subst C'.
-          apply H15.
-          Col.
-          eapply (col_par_par_col A C A); Col.
-            apply par_right_comm.
-            left.
-            Par.
-          Par.
-      subst C''.
-      apply (par_trans _ _ B B'); Par.
-    split.
-      Par.
-    apply (par_trans _ _ A A'); Par.
+intros A B C A' B' C' O HNC HPs1 HPs2 [HPs3 [HC1 HC2]].
+assert (HBC : B <> C) by (intro; subst; apply HNC; Col).
+assert (HNC1 : ~ collinear O A B).
+  {
+  intro HC; destruct HPs1 as [_ HNI].
+  destruct (eq_dec_points A O) as [|HAO];
+  [subst; apply HNI; exists B'; split; Col|].
+  destruct (eq_dec_points B O) as [|HBO];
+  [subst; apply HNI; exists A'; split; Col|].
+  apply HNI; exists O; split; [Col|ColR].
+  }
+assert (HBO : B <> O) by (intro; subst; apply HNC1; Col).
+destruct (cop_npar__inter_exists B' C' O C) as [C'' [HC3 HC4]].
+  {
+  assert_diffs; apply coplanar_perm_13, col_cop__cop with B; Col; Cop.
+  }
+  {
+  apply par_not_par with B C; [Par|].
+  intro HP; destruct HP as [HPs|[_ [_ [HC5 HC6]]]]; [assert_diffs; auto|].
+  destruct HPs3 as [_ HNI]; apply HNI; exists B'; split; [ColR|Col].
+  }
+destruct (col_dec O C C') as [|HNC2]; [assumption|exfalso].
+assert (HPar1 : parallel C' C'' B C)
+  by (apply (par_col_par_2 _ B'); [intro; treat_equalities; finish|Col|Par]).
+assert (HPs4 : parallelNonReflexive C' C'' B C).
+  {
+  destruct HPar1 as [|[_ [_ [HC5 HC6]]]]; [assumption|exfalso].
+  destruct (eq_dec_points C'' C) as [|HC''C];
+  [subst; destruct HPs3 as [_ HNI]; apply HNI; exists C; split; Col|].
+  apply HNC2; ColR.
+  }
+assert (HNC3 : ~ collinear O B C)
+  by (intro; destruct HPs4 as [_ HNI]; apply HNI; exists B'; split; [Col|ColR]).
+assert (HPar2 : parallel B' C'' B C).
+  {
+  apply (par_col_par_2 _ C'); Col; [|Par].
+  intro HE; rewrite <- HE in HC4; apply HNC3.
+  destruct (eq_dec_points B' O) as [|HB'O]; [|ColR].
+  subst; exfalso; destruct HPs1 as [_ HNI]; apply HNI; exists A; split; Col.
+  }
+assert (HPs5 : parallelNonReflexive B' C'' B C)
+  by (destruct HPar2 as [|[_ [_ [HC5 HC6]]]];
+      [assumption|exfalso; apply HNC3; ColR]).
+assert (HPar3 : parallel A C A' C'').
+  {
+  apply (l13_15 B A C B' A' C'' O); Par; Col.
+  assert_diffs; apply coplanar_perm_3, coplanar_trans_1 with C'; Col.
+  - apply coplanar_perm_4, col_cop__cop with A'; Col; Cop.
+  - apply coplanar_perm_4, col_cop__cop with B'; Col; Cop.
+  }
+assert (HColA' : collinear A' C' C'') by (apply par2__col with A C; Par).
+assert (HNC' : ~ collinear A' B' C')
+  by (intro HC; apply HNC, (col_par_par_col A' B' C' A B C HC); left; Par).
+assert (HC'C'' : C' = C'')
+  by ((apply (l6_21 A' C' B' C'); Col); assert_diffs; auto).
+subst C''; Col.
 Qed.
 
-Lemma l13_18 :  forall A B C A' B' C' O, ~Col A B C /\ Par_strict A B A' B' /\  Par_strict A C A' C'
-                                        ->(Par_strict B C B' C' /\ Col O A A' /\ Col O B B' -> Col O C C')
-                                          /\ ((Par_strict B C B' C' /\ Par A A' B B') -> (Par C C' A A' /\ Par C C' B B'))
-                                          /\ (Par A A' B B' /\ Par A A' C C' -> Par B C B' C').
+Lemma l13_18_3 : forall A B C A' B' C',
+  ~ collinear A B C ->
+  parallelNonReflexive A B A' B' -> parallelNonReflexive A C A' C' ->
+  (parallelNonReflexive B C B' C' /\ parallel A A' B B') ->
+  (parallel C C' A A' /\ parallel C C' B B').
 Proof.
-    intros.
-    spliter.
-    split.
-      intros.
-      apply (l13_18_2 A B C A' B' C' O); auto.
-    split.
-      intros.
-      spliter.
-      apply l13_18_3; auto.
-    intros.
-    spliter.
-    apply (l13_15_par A B C A' B' C'); auto.
+intros A B C A' B' C' HNC HPs1 HPs2 [HPs3 HPar1].
+destruct (par_distincts A A' B B' HPar1) as [_ [_ HBB']].
+destruct (parallel_existence1 B B' C HBB') as [P HP].
+destruct (par_distincts B B' C P HP) as [_ [_ HCP]].
+assert (HPar2 : parallel C C' A A').
+  {
+  destruct (par_dec C P B C) as [HPar|HNPar].
+    {
+    exfalso; destruct HPar as [HPs|[_ [_ [HC1 HC2]]]]; [assert_diffs; auto|].
+    assert (HC3 : collinear P B' C).
+      {
+      destruct HP as [[_ HNI]|[_ [_ [HC3 HC4]]]]; [|Col].
+      exfalso; apply HNI; exists B; split; Col.
+      }
+    assert (HC4 : collinear C B B') by (apply (col_transitivity_1 _ P); Col).
+    destruct HPs3 as [_ HNI]; apply HNI; exists B'; split; Col.
+    }
+  assert (HNPar' : ~ parallel C P B' C')
+    by (intro; apply HNPar, (par_trans _ _ B' C'); Par).
+  assert (HCop : Coplanar C P B' C').
+    {
+    apply coplanar_perm_2, coplanar_trans_1 with B; [|Cop..].
+    apply not_col_permutation_1, par_not_col with B' C'; Par; Col.
+    }
+  destruct (cop_npar__inter_exists C P B' C' HCop HNPar') as [C'' [HC1 HC2]].
+  destruct (eq_dec_points B' C'') as [|HB'C''].
+    {
+    subst C''; exfalso.
+    destruct HP as [[_ HNI]|[_ [_ [HC3 HC4]]]];
+    [apply HNI; exists B'; split; Col|].
+    destruct HPs3 as [_ HNI]; apply HNI; exists B'; split; [ColR|Col].
+    }
+  assert (HPar3 : parallel C C'' B B').
+    {
+    apply (par_col_par_2 _ P); Col; [|Par].
+    intro; subst C''; destruct HPs3 as [_ HNI]; apply HNI; exists C; split; Col.
+    }
+  assert (HPar4 : parallel B' C'' B C)
+    by (apply (par_col_par_2 _ C'); Col; Par).
+  assert (HNC' : ~ collinear A' B' C').
+    {
+    intro HC; apply HNC.
+    assert (HP' : parallel C' A' B C)
+      by (apply (par_col_par_2 _ B'); [assert_diffs; auto|Col|Par]).
+    assert (HC' : collinear C B A) by (apply par2__col with A' C'; Par).
+    ColR.
+    }
+  assert (HPar5 : parallel A C A' C'').
+    {
+    apply (l13_15_par B A C B' A' C''); [Col|Par| |Par|Par].
+    destruct HPar4 as [|[_ [_ [HC3 HC4]]]]; [Par|].
+    exfalso; destruct HPs3 as [_ HNI]; apply HNI; exists B'; split; Col.
+    }
+  assert (HC'C'' : C' = C'').
+    {
+    apply (l6_21 C' A' B' C'); Col; [assert_diffs; auto|].
+    apply (col_par_par_col A C A); Col; Par.
+    }
+  subst C''; apply (par_trans _ _ B B'); Par.
+  }
+split; [Par|apply (par_trans _ _ A A'); Par].
 Qed.
 
-Lemma l13_19_aux : forall A B C D A' B' C' D' O, ~Col O A B -> A <> A' -> A <> C
-                                          -> O <> A -> O <> A' -> O <> C -> O <> C'
-                                          -> O <> B -> O <> B' -> O <> D -> O <> D'
-                                          -> Col O A C -> Col O A A' -> Col O A C'
-                                          -> Col O B D -> Col O B B' -> Col O B D'
-                                          -> ~Par A B C D
-                                          -> Par A B A' B' -> Par A D A' D' -> Par B C B' C'
-                                          -> Par C D C' D'.
+(** 13.18 *)
+
+Lemma l13_18 : forall A B C A' B' C' O,
+  ~ collinear A B C /\ parallelNonReflexive A B A' B' /\
+  parallelNonReflexive A C A' C' ->
+  (parallelNonReflexive B C B' C' /\ collinear O A A' /\ collinear O B B' ->
+   collinear O C C') /\
+  (parallelNonReflexive B C B' C' /\ parallel A A' B B' ->
+   parallel C C' A A' /\ parallel C C' B B') /\
+  (parallel A A' B B' /\ parallel A A' C C' -> parallel B C B' C').
 Proof.
-    intros.
-    assert(Coplanar A B C D) by (exists O; right; left; split; Col).
-    assert(HH:= cop_npar__inter_exists A B C D H20 H16).
-    ex_and HH E.
-    assert(~Par A' B' O E).
-      intro.
-      assert(Par A B O E).
-        apply (par_trans _ _ A' B'); Par.
-      induction H24.
-        apply H24.
-        exists E.
-        split; Col.
-      spliter.
-      apply H.
-      apply (col_transitivity_1 _ E); Col.
-    assert(Coplanar A' B' O E).
-      apply coplanar_pseudo_trans with O A B; Cop.
-    assert(HH:= cop_npar__inter_exists A' B' O E H24 H23).
-    ex_and HH E'.
-    assert(C <> E).
-      intro.
-      subst E.
-      apply H.
-      apply col_permutation_2.
-      apply (col_transitivity_1 _ C); Col.
-    induction(col_dec A D E).
-      assert(B = D).
-        apply(l6_21 O B A E); Col.
-        intro.
-        subst E.
-        apply H.
-        assert(Col A O D).
-          apply (col_transitivity_1 _ C); Col.
-        apply (col_transitivity_1 _ D); Col.
-      subst D.
-      assert(Par A' B' A' D').
-        apply (par_trans _ _ A B); Par.
-      induction H29.
-        apply False_ind.
-        apply H29.
-        exists A'.
-        split; Col.
-      spliter.
-      assert(B' = D').
-        eapply(l6_21 A' B' O B'); Col.
-        intro.
-        apply H.
-        apply (col_transitivity_1 _ A'); Col.
-        apply (col_transitivity_1 _ B'); Col.
-        apply (col_transitivity_1 _ B); Col.
-      subst D'.
-      Par.
-    assert(B <> B').
-      intro.
-      subst B'.
-      induction H17.
-        apply H17.
-        exists B.
-        split; Col.
-      spliter.
-      apply H.
-      apply col_permutation_2.
-      apply (col_transitivity_1 _ A'); Col.
-    assert(Par D E D' E').
-      apply (l13_15 A _ _ A' _ _ O); Col.
-        exists B; left; split; Col.
-        induction H18.
-          auto.
-        spliter.
-        apply False_ind.
-        assert(Col A' A D).
-          apply (col_transitivity_1 _ D'); Col.
-        assert(Col A O D).
-          apply (col_transitivity_1 _ A'); Col.
-        apply H.
-        apply (col_transitivity_1 _ D); Col.
-        assert(Par A E A' E').
-          apply(par_col_par_2 _ B); Col.
-            intro.
-            subst E.
-            apply H28.
-            Col.
-          apply par_symmetry.
-          apply(par_col_par_2 _ B'); Col.
-            intro.
-            subst E'.
-            assert(Col O A E).
-              apply(col_transitivity_1 _ A'); Col.
-            apply H.
-            apply col_permutation_2.
-            apply(col_transitivity_1 _ E); Col.
-            intro.
-            subst E.
-            apply H28.
-            Col.
-          Par.
-        induction H30.
-          auto.
-        spliter.
-        apply False_ind.
-        assert(Col A' A E).
-          apply(col_transitivity_1 _ E'); Col.
-        assert(Col A O E).
-          apply(col_transitivity_1 _ A'); Col.
-        apply H.
-        apply col_permutation_2.
-        apply(col_transitivity_1 _ E); Col.
-      apply(col_transitivity_1 _ B); Col.
-    apply par_comm.
-    induction(col_dec B C E).
-      assert(B = D).
-        apply(l6_21 O B C E); Col.
-        intro.
-        apply H.
-        apply (col_transitivity_1 _ C); Col.
-      subst D.
-      assert(Par A' B' A' D').
-        apply (par_trans _ _ A B); Par.
-      induction H32.
-        apply False_ind.
-        apply H32.
-        exists A'.
-        split; Col.
-      spliter.
-      assert(B' = D').
-        eapply(l6_21 A' B' O B'); Col.
-          Col5.
-        ColR.
-      subst D'.
-      Par.
-    assert(Par C E C' E').
-      apply (l13_15 B _ _ B' _ _ O); Col.
-        exists D; right; left; split; Col.
-        induction H19.
-          auto.
-        spliter.
-        apply False_ind.
-        apply H.
-        assert(Col B O C').
-          apply (col_transitivity_1 _ B'); Col.
-        apply (col_transitivity_1 _ C'); Col.
-        assert(Par B E B' E').
-          apply (par_col_par_2 _ A); Col.
-            intro.
-            subst E.
-            apply H31.
-            Col.
-          apply par_symmetry.
-          apply (par_col_par_2 _ A'); Col.
-            intro.
-            subst E'.
-            assert(Col O B E).
-              apply (col_transitivity_1 _ B'); Col.
-            apply H.
-            apply col_permutation_1.
-            apply (col_transitivity_1 _ E); Col.
-            intro.
-            subst E.
-            apply H31.
-            Col.
-          Par.
-        induction H32.
-          auto.
-        spliter.
-        apply False_ind.
-        apply H.
-        assert(Col O B' E').
-          apply col_permutation_2.
-          apply (col_transitivity_1 _ B); Col.
-        assert(Col B' A' O).
-          apply (col_transitivity_1 _ E'); Col.
-        apply (col_transitivity_1 _ A'); Col.
-        apply (col_transitivity_1 _ B'); Col.
-      apply (col_transitivity_1 _ A); Col.
-    apply(par_col_par_2 _ E); Col.
-      intro.
-      subst D.
-      apply H.
-      apply(col_transitivity_1 _ C); Col.
-    apply par_symmetry.
-    apply(par_col_par_2 _ E'); Col.
-      intro.
-      subst D'.
-      apply H.
-      apply(col_transitivity_1 _ C'); Col.
-      apply (col_par_par_col D E C); Par.
-      Col.
-    Par.
+intros A B C A' B' C' O [HNC [HPs1 HPs2]].
+split; [apply (l13_18_2 A B C A' B' C' O); assumption|].
+split; [apply l13_18_3; assumption|].
+intros [HPar1 HPar2]; apply (l13_15_par A B C A' B' C'); assumption.
 Qed.
 
-
-Lemma l13_19 : forall A B C D A' B' C' D' O, ~Col O A B
-                                          -> O <> A -> O <> A' -> O <> C -> O <> C'
-                                          -> O <> B -> O <> B' -> O <> D -> O <> D'
-                                          -> Col O A C -> Col O A A' -> Col O A C'
-                                          -> Col O B D -> Col O B B' -> Col O B D'
-                                          -> Par A B A' B' -> Par A D A' D' -> Par B C B' C'
-                                          -> Par C D C' D'.
+Lemma l13_19_aux : forall A B C D A' B' C' D' O,
+  ~ collinear O A B -> A <> A' -> A <> C -> B <> D ->
+  O <> A -> O <> A' -> O <> C -> O <> C' ->
+  O <> B -> O <> B' -> O <> D -> O <> D' ->
+  collinear O A C -> collinear O A A' -> collinear O A C' ->
+  collinear O B D -> collinear O B B' -> collinear O B D' ->
+  ~ parallel A B C D ->
+  parallel A B A' B' -> parallel A D A' D' -> parallel B C B' C' ->
+  parallel C D C' D'.
 Proof.
-    intros.
-    induction (eq_dec_points A A').
-      subst A'.
-      assert(B = B').
-        apply(l6_21 A B O B); Col.
-        induction H14.
-          apply False_ind.
-          apply H14.
-          exists A.
-          split; Col.
-        spliter.
-        Col.
-      subst B'.
-      assert(D = D').
-        apply(l6_21 A D O B); Col.
-          intro.
-          apply H.
-          apply (col_transitivity_1 _ D); Col.
-          induction H15.
-            apply False_ind.
-            apply H15.
-            exists A.
-            split; Col.
-          spliter.
-          Col.
-      subst D'.
-      assert(C = C').
-        apply(l6_21 B C O A); Col.
-          intro.
-          apply H.
-          apply (col_transitivity_1 _ C); Col.
-          induction H16.
-            apply False_ind.
-            apply H16.
-            exists B.
-            split; Col.
-          spliter.
-          Col.
-      subst C'.
-      apply par_reflexivity.
-      intro.
-      subst D.
-      apply H.
-      apply (col_transitivity_1 _ C); Col.
-    induction(eq_dec_points A C).
-      subst C.
-      assert(A' = C').
-        assert(Par A' B' B' C').
-          apply (par_trans _ _ A B); Par.
-        induction H18.
-          apply False_ind.
-          apply H18.
-          exists B'.
-          split; Col.
-        spliter.
-        eapply (l6_21 B' C' O A); Col.
-        intro.
-        apply H.
-        apply (col_transitivity_1 _ B'); Col.
-        apply (col_transitivity_1 _ C'); Col.
-      subst C'.
-      auto.
-    induction(eq_dec_points A' C').
-      subst C'.
-      assert(A = C).
-        assert(Par A B B C).
-          apply (par_trans _ _ A' B'); Par.
-        induction H19.
-          apply False_ind.
-          apply H19.
-          exists B.
-          split; Col.
-        spliter.
-        eapply (l6_21 B C O A'); Col.
-          intro.
-          apply H.
-          apply (col_transitivity_1 _ C); Col.
-          apply (col_transitivity_1 _ A); Col.
-      contradiction.
-    induction(par_dec C D C' D').
-      auto.
-    assert(HH:=not_par_one_not_par C D C' D' A' B' H20).
-    induction HH.
-      assert(~ Par C D A B).
-        intro.
-        apply H21.
-        apply (par_trans _ _ A B); Par.
-      (*assert(HH:= not_par_inter C D C' D' A B H19).
-      ex_and HH E.
-      induction H21.*)
-      apply (l13_19_aux A B C D A' B' C' D' O); Col.
-      intro.
-      apply H21.
-      apply (par_trans _ _ A B); Par.
-    apply par_symmetry.
-    apply (l13_19_aux A' B' C' D' A B C D O); Par.
-      intro.
-      apply H.
-      apply (col_transitivity_1 _ A'); Col.
-      apply (col_transitivity_1 _ B'); Col.
-      apply (col_transitivity_1 _ A); Col.
-      Col.
-      apply (col_transitivity_1 _ A); Col.
-      apply (col_transitivity_1 _ B); Col.
-      Col.
-    apply (col_transitivity_1 _ B); Col.
+intros A B C D A' B' C' D' O HNC HAA' HAC HBD HOA HOA' HOC HOC' HOB HOB' HOD
+       HOD' HC1 HC2 HC3 HC4 HC5 HC6 HNPar HPar1 HPar2 HPar3.
+assert (HCop : Coplanar A B C D) by (exists O; right; left; split; Col).
+destruct (cop_npar__inter_exists A B C D HCop HNPar) as [E [HE1 HE2]].
+assert (HNPar' : ~ parallel A' B' O E).
+  {
+  intro HPar.
+  assert (HPar' : parallel A B O E) by (apply (par_trans _ _ A' B'); Par).
+  destruct HPar' as [[_ HNI]|[_ [HOE [HC7 HC8]]]].
+  - apply HNI; exists E; split; Col.
+  - apply HNC; ColR.
+  }
+assert (HCop' : Coplanar A' B' O E)
+  by (apply coplanar_pseudo_trans with O A B; Cop).
+destruct (cop_npar__inter_exists A' B' O E HCop' HNPar') as [E' [HE'1 HE'2]].
+assert (HCE : C <> E) by (intro; subst E; apply HNC; ColR).
+assert (HNC7 : ~ collinear A D E).
+  {
+  intro HC7.
+  destruct (eq_dec_points A E) as [|HAE]; [subst E; apply HNC; ColR|].
+  apply HBD, (l6_21 O B A B); Col; [intro; subst; apply HNC; Col|ColR].
+  }
+assert (HBB' : B <> B').
+  {
+  intro; subst B'.
+  destruct HPar1 as [HPs|[_ [_ [HC8 HC9]]]]; [assert_diffs; auto|].
+  apply HNC; ColR.
+  }
+assert (HAE : A <> E) by (intro; subst; apply HNC7; Col).
+assert (HPar4 : parallel D E D' E').
+  {
+  apply (l13_15_bis A _ _ A' _ _ O);
+  [Col|exists B; left; split; Col|intro; apply HNC; ColR|intro; apply HNC; ColR
+  |auto|exact HPar2| |Col|ColR|Col].
+  apply (par_col4__par A B A' B'); Col.
+  intro; subst E'; apply HNC; ColR.
+  }
+apply par_comm.
+assert (HNC8 : ~ collinear B C E).
+  {
+  intro HC8.
+  destruct (eq_dec_points B E) as [|HBE]; [subst E; apply HNC; ColR|].
+  apply HAC, (l6_21 O A B A); Col; [intro; subst; apply HNC; Col|ColR].
+  }
+assert (HBE : B <> E) by (intro; subst; apply HNC8; Col).
+assert (HPar5 : parallel C E C' E').
+  {
+  apply (l13_15_bis B _ _ B' _ _ O);
+  [Col|exists D; right; left; split; Col|intro; apply HNC; ColR
+  |intro; apply HNC; ColR|auto|exact HPar3| |Col|ColR|Col].
+  apply (par_col4__par A B A' B'); Col.
+  intro; subst E'; apply HNC; ColR.
+  }
+apply (par_col_par_2 _ E); Col.
+- intro; subst D; apply HNC, (col_transitivity_1 _ C); Col.
+- apply par_symmetry, (par_col_par_2 _ E'); Col.
+  + intro; subst D'; apply HNC, (col_transitivity_1 _ C'); Col.
+  + apply (col_par_par_col D E C); Par; Col.
+  + Par.
 Qed.
 
+(** 13.19 *)
+
+Lemma l13_19 : forall A B C D A' B' C' D' O,
+  ~ collinear O A B ->
+  O <> A -> O <> A' -> O <> C -> O <> C' ->
+  O <> B -> O <> B' -> O <> D -> O <> D' ->
+  collinear O A C -> collinear O A A' -> collinear O A C' ->
+  collinear O B D -> collinear O B B' -> collinear O B D' ->
+  parallel A B A' B' -> parallel A D A' D' -> parallel B C B' C' ->
+  parallel C D C' D'.
+Proof.
+intros A B C D A' B' C' D' O HNC HOA HOA' HOC HOC' HOB HOB' HOD HOD'
+       HC1 HC2 HC3 HC4 HC5 HC6 HPar1 HPar2 HPar3.
+destruct (eq_dec_points A A') as [|HAA'].
+  {
+  subst A'.
+  assert (HBB' : B = B') by (apply (par_col_ncol__eq O A B B'); Col).
+  subst B'.
+  assert (HDD' : D = D')
+    by (apply (par_col_ncol__eq O A D D'); [exact HPar2|ColR|];
+        intro; apply HNC; ColR).
+  subst D'.
+  assert (HCC' : C = C')
+    by (apply (par_col_ncol__eq O B C C'); [exact HPar3|ColR|];
+        intro; apply HNC; ColR).
+  subst C'; apply par_reflexivity; intro; subst D; apply HNC; ColR.
+  }
+destruct (eq_dec_points A C) as [|HAC].
+  {
+  subst C.
+  assert (HA'C' : A' = C')
+    by (apply (par_col_ncol__eq O B' A' C');
+        [apply (par_trans _ _ A B); Par|ColR|intro; apply HNC; ColR]).
+  subst C'; exact HPar2.
+  }
+destruct (eq_dec_points A' C') as [|HA'C'].
+  {
+  subst C'; exfalso; apply HAC.
+  apply (par_col_ncol__eq O B A C);
+  [apply (par_trans _ _ A' B'); Par|ColR|intro; apply HNC; ColR].
+  }
+destruct (eq_dec_points B D) as [|HBD].
+  {
+  subst D.
+  assert (HB'D' : B' = D')
+    by (apply (par_col_ncol__eq O A' B' D');
+        [apply (par_trans _ _ A B); Par|ColR|intro; apply HNC; ColR]).
+  subst D'; Par.
+  }
+destruct (par_dec C D C' D') as [|HNPar]; [assumption|].
+destruct (not_par_one_not_par C D C' D' A' B' HNPar) as [HNPar1|HNPar1].
+- assert (HNPar2 : ~ parallel C D A B)
+    by (intro; apply HNPar1, (par_trans _ _ A B); Par).
+  apply (l13_19_aux A B C D A' B' C' D' O); Col; Par.
+- apply par_symmetry, (l13_19_aux A' B' C' D' A B C D O); Par.
+  + intro; apply HNC; ColR.
+  + intro; subst D'; apply HBD, (par_col_ncol__eq O A B D);
+    [apply (par_trans _ _ A' B'); Par|ColR|intro; apply HNC; Col].
+  + apply (col_transitivity_1 _ A); Col.
+  + Col.
+  + apply (col_transitivity_1 _ A); Col.
+  + apply (col_transitivity_1 _ B); Col.
+  + Col.
+  + apply (col_transitivity_1 _ B); Col.
+Qed.
 
 Lemma l13_19_par_aux : forall A B C D A' B' C' D' X Y,
-                                             X <> A -> X <> A' -> X <> C -> X <> C'
-                                          -> Y <> B -> Y <> B' -> Y <> D -> Y <> D'
-                                          -> Col X A C -> Col X A A' -> Col X A C'
-                                          -> Col Y B D -> Col Y B B' -> Col Y B D'
-                                          -> A <> C -> B <> D -> A <> A'
-                                          -> Par_strict X A Y B
-                                          -> ~Par A B C D
-                                          -> Par A B A' B' -> Par A D A' D' -> Par B C B' C'
-                                          -> Par C D C' D'.
+  X <> A -> X <> A' -> X <> C -> X <> C' ->
+  Y <> B -> Y <> B' -> Y <> D -> Y <> D' ->
+  collinear X A C -> collinear X A A' -> collinear X A C' ->
+  collinear Y B D -> collinear Y B B' -> collinear Y B D' ->
+  A <> C -> B <> D -> A <> A' ->
+  parallelNonReflexive X A Y B -> ~ parallel A B C D ->
+  parallel A B A' B' -> parallel A D A' D' -> parallel B C B' C' ->
+  parallel C D C' D'.
 Proof.
-    intros.
-    assert(Coplanar A B C D).
-      apply coplanar_perm_2, col_cop__cop with Y; Col.
-      apply coplanar_perm_16, col_cop__cop with X; Col; Cop.
-    assert(HH := cop_npar__inter_exists A B C D H21 H17).
-    ex_and HH E.
-    assert(HH:= parallel_existence1 X A E H).
-    ex_and HH Z.
-    assert(~Par A B E Z).
-      intro.
-      assert(Par Y B E Z).
-        apply (par_trans _ _ X A); Par.
-      induction H25.
-        apply H25.
-        exists E.
-        split; Col.
-      spliter.
-      induction H24.
-        apply H24.
-        exists A.
-        split; Col.
-      spliter.
-      induction H26.
-        apply H26.
-        exists B.
-        split; Col.
-      spliter.
-      apply H16.
-      exists E.
-      split;ColR.
-    assert(~Par A' B' E Z).
-      intro.
-      apply H25.
-      apply (par_trans _ _ A' B'); Par.
-    assert(Coplanar A' B' E Z).
-      induction H24.
-        CopR.
-      spliter.
-      exfalso.
-      apply H25.
-      right.
-      assert_diffs.
-      repeat split; auto.
-      assert (A <> E).
-        intro.
-        subst E.
-        apply H16.
-        exists D; split; ColR.
-      ColR.
-    assert(HH:= cop_npar__inter_exists A' B' E Z H27 H26).
-    ex_and HH E'.
-    assert(~Col A D E).
-      intro.
-      induction (eq_dec_points A E).
-        subst E.
-        apply H13.
-        apply (l6_21 X A D A); Col.
-          intro.
-          apply H16.
-          exists D.
-          split; Col.
-        apply par_distincts in H19.
-        spliter.
-        auto.
-      assert(Col A B D) by ColR.
-      apply H16.
-      exists A.
-      split; Col.
-      ColR.
-    assert(Par_strict X A E Z).
-      induction H24.
-        Par.
-      spliter.
-      apply False_ind.
-      assert(Col E X A) by ColR.
-      assert(Col A C E) by ColR.
-      apply H13.
-      apply (l6_21 A E D C); Col.
-        intro.
-        subst D.
-        contradiction.
-        apply col_permutation_2.
-        apply (col_transitivity_1  _ E); Col.
-        intro.
-        subst E.
-        clean_trivial_hyps.
-        apply H16.
-        exists B.
-        split; Col.
-        apply col_permutation_1.
-        apply (col_transitivity_1  _ C); Col.
-    assert(Par Y B E Z).
-      apply (par_trans _ _ X A); Par.
-    assert(Par_strict Y B E Z).
-      induction H32.
-        Par.
-      spliter.
-      apply False_ind.
-      assert(Col E Y B) by ColR.
-      assert(Col B D E) by ColR.
-      apply H14.
-      apply (l6_21 B E C D); Col.
-        intro.
-        apply H16.
-        exists C.
-        split; Col.
-        apply col_permutation_1.
-        apply (col_transitivity_1  _ E); Col.
-        intro.
-        subst E.
-        apply H16.
-        exists C.
-        split; Col.
-        clean_trivial_hyps.
-        apply col_permutation_1.
-        apply (col_transitivity_1  _ D); Col.
-      intro.
-      subst D.
-      apply H16.
-      exists C.
-      split; Col.
-      ColR.
-    assert(~Col A' D' E').
-      intro.
-      assert(Col A' B' D').
-        apply (col_transitivity_1  _ E'); Col.
-        intro.
-        subst E'.
-        apply H31.
-        exists A'.
-        split; Col.
-      apply H16.
-      exists A'.
-      split; Col.
-      assert(Col Y B' D').
-        apply (col_transitivity_1  _ B); Col.
-      assert(Col B' A' Y).
-        apply (col_transitivity_1  _ D'); Col.
-        intro.
-        subst D'.
-        assert(Par A D A B).
-          apply(par_trans _ _ A' B'); Par.
-        induction H37.
-          apply H37.
-          exists A.
-          split; Col.
-        spliter.
-        apply H16.
-        exists A.
-        split; Col.
-        apply col_permutation_1.
-        apply (col_transitivity_1  _ D); Col.
-      apply col_permutation_2.
-      apply (col_transitivity_1  _ B'); Col.
-    assert(~ Col X A B).
-      intro.
-      apply H16.
-      exists B.
-      split; Col.
-    assert(~ Col Y A B).
-      intro.
-      apply H16.
-      exists A.
-      split; Col.
-    assert(B <> B').
-      intro.
-      subst B'.
-      apply H15.
-      apply(l6_21 X A B A); Col.
-        intro.
-        subst B.
-        apply H35.
-        Col.
-        induction H18.
-          apply False_ind.
-          apply H18.
-          exists B.
-          split; Col.
-        spliter.
-        Col.
-    assert(C <> C').
-      intro.
-      subst C'.
-      induction H20.
-        apply H20.
-        exists C.
-        split; Col.
-      spliter.
-      apply H16.
-      exists C.
-      split; Col.
-      apply col_permutation_1.
-      apply (col_transitivity_1  _ B'); Col.
-    assert(D <> D').
-      intro.
-      subst D'.
-      induction H19.
-        apply H19.
-        exists D.
-        split; Col.
-      spliter.
-      apply H16.
-      exists D.
-      split; Col.
-      apply col_permutation_1.
-      apply (col_transitivity_1  _ A'); Col.
-    assert(A' <> C').
-      intro.
-      subst C'.
-      assert(Par B C A B).
-        apply (par_trans _ _ A' B'); Par.
-      induction H40.
-        apply H40.
-        exists B.
-        split; Col.
-      spliter.
-      apply H16.
-      exists B.
-      split; ColR.
-    assert(B' <> D').
-      intro.
-      subst D'.
-      assert(Par A D A B).
-        apply (par_trans _ _ A' B'); Par.
-      induction H41.
-        apply H41.
-        exists A.
-        split; Col.
-      spliter.
-      apply H16.
-      exists A.
-      split; Col.
-      apply col_permutation_1.
-      apply (col_transitivity_1  _ D); Col.
-    assert(A <> E).
-      intro.
-      subst E.
-      apply H30.
-      Col.
-    assert(A' <> E').
-      intro.
-      subst E'.
-      apply H34.
-      Col.
-    assert(B <> E).
-      intro.
-      subst E.
-      apply H33.
-      exists B.
-      split; Col.
-    assert(B' <> E').
-      intro.
-      subst E'.
-      apply H33.
-      exists B'.
-      split; Col.
-    (*-------------------*)
-    assert(Par A E A' E').
-      apply (par_col_par_2 _ B); Col.
-      apply par_symmetry.
-      apply (par_col_par_2 _ B'); Col.
-      Par.
-    assert(Par_strict A E A' E').
-      induction H46.
-        Par.
-      spliter.
-      apply False_ind.
-      apply H47.
-      apply (l6_21 X A' B' E'); Col.
-        intro.
-        apply H16.
-        exists B'.
-        split; Col.
-        apply col_permutation_2.
-        apply (col_transitivity_1  _ A'); Col.
-      apply col_permutation_2.
-      apply (col_transitivity_1  _ A); Col.
-    assert(Par D E D' E').
-      apply(l13_15_par A D E A' D' E'); Par.
-        induction H19.
-          Par.
-        spliter.
-        apply False_ind.
-        apply H16.
-        exists D.
-        split; Col.
-        apply col_permutation_1.
-        apply (col_transitivity_1  _ A'); Col.
-        apply col_permutation_2.
-        apply (col_transitivity_1  _ D'); Col.
-        apply (par_col_par_2 _ X); Col.
-        apply par_symmetry.
-        apply (par_col_par_2 _ Y); Col.
-          apply col_permutation_2.
-          apply (col_transitivity_1  _ B); Col.
-        apply par_comm.
-        apply (par_col_par_2 _ B); Col.
-        apply (par_trans _ _ E Z); Par.
-      apply (par_col_par_2 _ X); Par; Col.
-      apply par_symmetry.
-      apply (par_col_par_2 _ Z); Col.
-        intro.
-        subst E'.
-        apply H47.
-        exists E.
-        split; Col.
-      Par.
-    assert(Par C E C' E').
-      eapply(l13_15_par B C E B' C' E'); Par.
-        intro.
-        assert(Col B A C) by ColR.
-        apply H16.
-        exists B.
-        split; ColR.
-        induction H20.
-          Par.
-        spliter.
-        apply False_ind.
-        apply H16.
-        exists B'.
-        split; Col.
-        assert(Col X C C').
-          apply (col_transitivity_1  _ A); Col.
-        assert(Col C B' X).
-          apply (col_transitivity_1  _ C'); Col.
-        apply col_permutation_2.
-        apply (col_transitivity_1  _ C); Col.
-        assert(Par B E B' E').
-          apply (par_col_par_2 _ A); Col.
-          apply par_symmetry.
-          apply (par_col_par_2 _ A'); Col.
-          Par.
-        induction H49.
-          Par.
-        spliter.
-        apply False_ind.
-        assert(Col B' A' B) by ColR.
-        apply H16.
-        exists A'.
-        split; ColR.
-        apply (par_col_par_2 _ Y); Col.
-        apply par_symmetry.
-        apply (par_col_par_2 _ X); Col.
-          apply col_permutation_2.
-          apply (col_transitivity_1  _ A); Col.
-        apply par_left_comm.
-        apply (par_col_par_2 _ A); Col.
-        apply (par_trans _ _ E Z); Par.
-      apply (par_col_par_2 _ Y); Col.
-      apply par_symmetry.
-      apply (par_col_par_2 _ Z); Col.
-        intro.
-        subst E'.
-        apply H47.
-        exists E.
-        split; Col.
-      Par.
-    apply (par_col_par_2 _ E); Col.
-      intro.
-      subst D.
-      apply H16.
-      exists C.
-      split; Col.
-    apply par_symmetry.
-    apply (par_col_par_2 _ E'); Col.
-      intro.
-      subst D'.
-      apply H16.
-      exists C'.
-      split; Col.
-      apply (col_par_par_col C E D); Col ; Par.
-    Par.
+intros A B C D A' B' C' D' X Y HXA HXA' HXC HXC' HYB HYB' HYD HYD'
+       HXAC HXAA' HXAC' HYBD HYBB' HYBD' HAC HBD HAA' HPs HNPar HPAB HPAD HPBC.
+assert (HL : forall P, collinear X A P -> collinear Y B P -> False)
+  by (intros P HP1 HP2; apply HPs; exists P; split; Col).
+assert (HCop : Coplanar A B C D).
+  {
+  apply coplanar_perm_2, col_cop__cop with Y; Col.
+  apply coplanar_perm_16, col_cop__cop with X; Col; Cop.
+  }
+destruct (cop_npar__inter_exists A B C D HCop HNPar) as [E [HE1 HE2]].
+assert (HAE : A <> E) by (intro; subst E; apply (HL D); ColR).
+assert (HBE : B <> E) by (intro; subst E; apply (HL C); ColR).
+assert (HCD : C <> D) by (intro; subst D; apply (HL C); Col).
+assert (HNCol1 : ~ collinear A D E) by (intro; apply (HL A); ColR).
+assert (HNCol2 : ~ collinear B C E) by (intro; apply (HL B); ColR).
+destruct (parallel_existence1 X A E HXA) as [Z HZ].
+assert (HPs1 : parallelNonReflexive X A E Z)
+  by (apply par_not_col_strict with E; Col; intro; apply (HL B); ColR).
+assert (HPs2 : parallelNonReflexive Y B E Z)
+  by ((apply par_not_col_strict with E; Col; [apply par_trans with X A; Par|]);
+      intro; apply (HL A); ColR).
+assert (HNPar' : ~ parallel A' B' E Z).
+  {
+  intro HPar; apply (HL B); Col.
+  assert (HP : parallel A B A X)
+    by (apply par_trans with E Z; [apply par_trans with A' B'|]; Par).
+  apply par_id in HP; Col.
+  }
+assert (HCop' : Coplanar A' B' E Z).
+  {
+  assert (HCop1 : Coplanar X A E Z) by (apply pars__coplanar; auto).
+  assert (HCop2 : Coplanar X A Y B) by (apply pars__coplanar; auto).
+  CopR.
+  }
+destruct (cop_npar__inter_exists A' B' E Z HCop' HNPar') as [E' [HE'1 HE'2]].
+assert (HA'E' : A' <> E')
+  by (intro; subst E'; apply HPs1; exists A'; split; Col).
+assert (HB'E' : B' <> E')
+  by (intro; subst E'; apply HPs2; exists B'; split; Col).
+assert (HEE' : E <> E').
+  {
+  intro; subst E'.
+  destruct HPAB as [HPs'|[HAB [HA'B' [HC1 HC2]]]];
+  [apply HPs'; exists E; split; Col|apply (HL B); ColR].
+  }
+assert (HBB' : B <> B')
+  by (intro; subst B'; apply HAA', (par_col_ncol__eq X B A A');
+      [Par|Col|intro; apply (HL B); Col]).
+assert (HCC' : C <> C')
+  by (intro; subst C'; apply HBB', (par_col_ncol__eq Y C B B');
+      [Par|Col|intro; apply (HL C); Col]).
+assert (HDD' : D <> D')
+  by (intro; subst D'; apply HAA', (par_col_ncol__eq X D A A');
+      [Par|Col|intro; apply (HL D); Col]).
+assert (HPDE : parallel D E D' E').
+  {
+  apply l13_15_par with A A'; auto.
+  - apply par_not_col_strict with A'; Col; intro; apply (HL D); ColR.
+  - apply par_not_col_strict with A'; Col;
+    [apply par_col4__par with A B A' B'; Col|intro; apply (HL B); ColR].
+  - apply par_col4__par with X A Y B; Col; Par.
+  - apply par_col4__par with X A E Z; Col.
+  }
+assert (HPCE : parallel C E C' E').
+  {
+  apply l13_15_par with B B'; auto.
+  - apply par_not_col_strict with B'; Col; intro; apply (HL C); ColR.
+  - apply par_not_col_strict with B'; Col;
+    [apply par_col4__par with A B A' B'; Col|intro; apply (HL A); ColR].
+  - apply par_col4__par with Y B X A; Col; Par.
+  - apply par_col4__par with Y B E Z; Col; apply par_strict_par; auto.
+  }
+assert (HC : collinear C' E' D')
+  by (apply col_par_par_col with C E D; Col; Par).
+apply par_col4__par with C E C' E'; Col.
+intro; subst D'; apply (HL C'); Col.
 Qed.
 
-
 Lemma l13_19_par : forall A B C D A' B' C' D' X Y,
- X <> A -> X <> A' -> X <> C -> X <> C'-> Y <> B -> Y <> B' -> Y <> D -> Y <> D' ->
- Col X A C -> Col X A A' -> Col X A C' -> Col Y B D -> Col Y B B' -> Col Y B D' ->
- Par_strict X A Y B -> Par A B A' B' -> Par A D A' D' -> Par B C B' C' ->
- Par C D C' D'.
+  X <> A -> X <> A' -> X <> C -> X <> C'->
+  Y <> B -> Y <> B' -> Y <> D -> Y <> D' ->
+  collinear X A C -> collinear X A A' -> collinear X A C' ->
+  collinear Y B D -> collinear Y B B' -> collinear Y B D' ->
+  parallelNonReflexive X A Y B ->
+  parallel A B A' B' -> parallel A D A' D' -> parallel B C B' C' ->
+  parallel C D C' D'.
 Proof.
-    intros.
-    induction(eq_dec_points A C).
-      subst C.
-      assert(Par A' B' B' C').
-        apply(par_trans _ _ A B); Par.
-      induction H17.
-        apply False_ind.
-        apply H17.
-        exists B'.
-        split; Col.
-      spliter.
-      assert(A' = C').
-        apply (l6_21 X A B' A'); Col.
-        intro.
-        apply H13.
-        exists B'.
-        split; Col.
-      subst C'.
-      Par.
-    induction(eq_dec_points B D).
-      subst D.
-      assert(Par A' B' A' D').
-        apply(par_trans _ _ A B); Par.
-      induction H18.
-        apply False_ind.
-        apply H18.
-        exists A'.
-        split; Col.
-      spliter.
-      assert(B' = D').
-        apply (l6_21 Y B A' B'); Col.
-        intro.
-        apply H13.
-        exists A'.
-        split; Col.
-      subst D'.
-      Par.
-    induction(eq_dec_points A A').
-      subst A'.
-      induction H14.
-        apply False_ind.
-        apply H14.
-        exists A.
-        split; Col.
-      spliter.
-      assert(B = B').
-        apply (l6_21 Y B A B); Col.
-        intro.
-        apply H13.
-        exists A.
-        split; Col.
-      subst B'.
-      assert(C = C').
-        induction H16.
-          apply False_ind.
-          apply H16.
-          exists B.
-          split; Col.
-        spliter.
-        apply (l6_21 X A B C); Col.
-        intro.
-        apply H13.
-        exists B.
-        split; Col.
-      subst C'.
-      assert(D = D').
-        induction H15.
-          apply False_ind.
-          apply H15.
-          exists A.
-          split; Col.
-        spliter.
-        apply (l6_21 Y B A D); Col.
-        intro.
-        apply H13.
-        exists A.
-        split; Col.
-      subst D'.
-      auto.
-      apply par_reflexivity.
-      intro.
-      subst D.
-      clean_trivial_hyps.
-      apply H13.
-      exists C.
-      split; Col.
-    induction(par_dec C D C' D').
-      auto.
-    assert(HH:=not_par_one_not_par C D C' D' A B H20).
-    induction HH.
-      eapply (l13_19_par_aux A B C D A' B' C' D' X Y); Col.
-      intro.
-      apply H21.
-      Par.
-    apply par_distincts in H14.
-    spliter.
-    apply par_symmetry.
-    eapply (l13_19_par_aux A' B' C' D' A B C D X Y); finish; [ColR..| | | |].
-      intro.
-      subst C'.
-      apply H17.
-      apply (l6_21 X A B A); Col.
-        intro.
-        apply H13.
-        exists B.
-        split; Col.
-        assert(Par B C B A).
-          apply(par_trans _ _ A' B'); Par.
-        induction H24.
-          apply False_ind.
-          apply H24.
-          exists B.
-          split; Col.
-        spliter.
-        Col.
-      intro.
-      apply H18.
-      subst D'.
-      assert(Par A D A B).
-        apply(par_trans _ _ A' B'); Par.
-      apply (l6_21 Y B A B); Col.
-        intro.
-        apply H13.
-        exists A.
-        split; Col.
-        induction H24.
-          apply False_ind.
-          apply H24.
-          exists A.
-          split; Col.
-        spliter.
-        Col.
-      unfold Par_strict in H13.
-      spliter.
-      unfold Par_strict.
-      split.
-        apply coplanar_perm_16, col_cop__cop with A; Col.
-        apply coplanar_perm_16, col_cop__cop with B; Col.
-      intro.
-      apply H24.
-      ex_and H25 P.
-      exists P.
-      split.
-        ColR.
-      ColR.
-    intro.
-    apply H21.
-    apply (par_trans _ _ A' B'); Par.
+intros A B C D A' B' C' D' X Y HXA HXA' HXC HXC' HYB HYB' HYD HYD'
+       HXAC HXAA' HXAC' HYBD HYBB' HYBD' HPs HPAB HPAD HPBC.
+assert (HL : forall P, collinear X A P -> collinear Y B P -> False)
+  by (intros P HP1 HP2; apply HPs; exists P; split; Col).
+destruct (eq_dec_points A C) as [|HAC].
+  {
+  subst C.
+  assert (HA'C' : A' = C')
+    by (apply (par_col_ncol__eq X B' A' C');
+        [apply (par_trans _ _ A B); Par|ColR|intro; apply (HL B'); ColR]).
+  subst C'; exact HPAD.
+  }
+destruct (eq_dec_points B D) as [|HBD].
+  {
+  subst D.
+  assert (HB'D' : B' = D')
+    by (apply (par_col_ncol__eq Y A' B' D');
+        [apply (par_trans _ _ A B); Par|ColR|intro; apply (HL A'); ColR]).
+  subst D'; Par.
+  }
+destruct (eq_dec_points A A') as [|HAA'].
+  {
+  subst A'.
+  assert (HBB' : B = B')
+    by (apply (par_col_ncol__eq Y A B B'); [exact HPAB|Col|];
+        intro; apply (HL A); Col).
+  subst B'.
+  assert (HCC' : C = C')
+    by (apply (par_col_ncol__eq X B C C'); [exact HPBC|ColR|];
+        intro; apply (HL B); ColR).
+  subst C'.
+  assert (HDD' : D = D')
+    by (apply (par_col_ncol__eq Y A D D'); [exact HPAD|ColR|];
+        intro; apply (HL A); ColR).
+  subst D'; apply par_reflexivity; intro; subst D; apply (HL C); Col.
+  }
+destruct (par_dec C D C' D') as [|HNPar]; [assumption|].
+destruct (not_par_one_not_par C D C' D' A B HNPar) as [HNPar1|HNPar1].
+- apply (l13_19_par_aux A B C D A' B' C' D' X Y); Col; Par.
+- destruct (par_distincts A B A' B' HPAB) as [_ [HAB HA'B']].
+  apply par_symmetry.
+  apply (l13_19_par_aux A' B' C' D' A B C D X Y); finish; [ColR..| | | |].
+  + intro; subst C'; apply HAC.
+    apply (par_col_ncol__eq X B A C);
+    [apply (par_trans _ _ A' B'); Par|ColR|intro; apply (HL B); ColR].
+  + intro; subst D'; apply HBD.
+    apply (par_col_ncol__eq Y A B D);
+    [apply (par_trans _ _ A' B'); Par|ColR|intro; apply (HL A); ColR].
+  + destruct HPs as [HCop HNI]; split.
+    * apply coplanar_perm_16, col_cop__cop with A; Col.
+      apply coplanar_perm_16, col_cop__cop with B; Col.
+    * intros [P [HP1 HP2]]; apply HNI; exists P; split; ColR.
+  + intro HP; apply HNPar1, (par_trans _ _ A' B'); Par.
 Qed.
 
 End Desargues_Hessenberg.

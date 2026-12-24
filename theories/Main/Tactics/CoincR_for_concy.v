@@ -1,12 +1,16 @@
 Require Import GeoCoq.Main.Tarski_dev.Ch09_plane.
-Require Import NArith.
+From Stdlib Require Import NArith.
 Require Import GeoCoq.Coinc.Utils.sets.
-Require Import GeoCoq.Main.Meta_theory.Models.tarski_to_coinc_theory_for_concyclic.
+Require Import
+  GeoCoq.Main.Meta_theory.Models.tarski_to_coinc_theory_for_concyclic.
 Require Import GeoCoq.Coinc.CoincR.
 
 Section CoincR_for_concyclic.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
 Definition ss_ok_for_concy ss interp :=
   @ss_ok Tarski_is_a_Arity_for_concy
@@ -39,7 +43,7 @@ Lemma st_ok_empty_for_concy : forall interp, st_ok_for_concy STempty interp.
 Proof. exact st_ok_empty. Qed.
 
 Lemma collect_wds_for_concy : forall A B C pa pb pc st interp,
-  ~ Col A B C ->
+  ~ collinear A B C ->
   interp pa = A ->
   interp pb = B ->
   interp pc = C ->
@@ -140,19 +144,28 @@ Ltac Concy_refl Tpoint Col Concyclic_gen :=
 (*
 Section Test.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Goal forall P24 P23 P22 P21 P20 P19 P18 P17 P16 P15 P14 P13 P12 P11 P10 P9 P8 P7 P6 P5 P4 P3 P2 P1 P0,
-  Concyclic_gen P1 P0 P2 P12 -> Concyclic_gen P8 P2 P0 P1 -> ~ Col P18 P20 P19 ->
-  Concyclic_gen P19 P2 P1 P0 -> Concyclic_gen P1 P15 P2 P0 -> Concyclic_gen P23 P13 P12 P14 ->
-  ~ Col P10 P9 P11 -> Concyclic_gen P1 P2 P18 P0 -> Concyclic_gen P11 P2 P1 P0 ->
-  ~ Col P2 P1 P0 -> Concyclic_gen P0 P1 P2 P6 -> Concyclic_gen P16 P2 P1 P0 ->
-  Concyclic_gen P15 P22 P16 P17 -> Concyclic_gen P2 P1 P0 P17 -> Concyclic_gen P20 P0 P2 P1 ->
-  Concyclic_gen P1 P2 P0 P4 -> Concyclic_gen P13 P1 P2 P0 -> ~ Col P7 P8 P6 ->
-  Concyclic_gen P2 P9 P1 P0 -> Concyclic_gen P2 P10 P0 P1 -> Concyclic_gen P1 P0 P14 P2 ->
-  Concyclic_gen P1 P7 P0 P2 -> ~ Col P4 P5 P3 -> Concyclic_gen P0 P3 P1 P2 ->
-  Concyclic_gen P24 P11 P9 P10 -> ~ Col P14 P13 P12 -> ~ Col P15 P17 P16 ->
-  Concyclic_gen P18 P21 P20 P19 -> Concyclic_gen P0 P5 P2 P1 ->
+Goal forall P24 P23 P22 P21 P20 P19 P18 P17 P16 P15 P14 P13 P12 P11 P10 P9 P8 P7
+            P6 P5 P4 P3 P2 P1 P0,
+  Concyclic_gen P1 P0 P2 P12 -> Concyclic_gen P8 P2 P0 P1 ->
+  ~ collinear P18 P20 P19 -> Concyclic_gen P19 P2 P1 P0 ->
+  Concyclic_gen P1 P15 P2 P0 -> Concyclic_gen P23 P13 P12 P14 ->
+  ~ collinear P10 P9 P11 -> Concyclic_gen P1 P2 P18 P0 ->
+  Concyclic_gen P11 P2 P1 P0 -> ~ collinear P2 P1 P0 ->
+  Concyclic_gen P0 P1 P2 P6 -> Concyclic_gen P16 P2 P1 P0 ->
+  Concyclic_gen P15 P22 P16 P17 -> Concyclic_gen P2 P1 P0 P17 ->
+  Concyclic_gen P20 P0 P2 P1 -> Concyclic_gen P1 P2 P0 P4 ->
+  Concyclic_gen P13 P1 P2 P0 -> ~ collinear P7 P8 P6 ->
+  Concyclic_gen P2 P9 P1 P0 -> Concyclic_gen P2 P10 P0 P1 ->
+  Concyclic_gen P1 P0 P14 P2 -> Concyclic_gen P1 P7 P0 P2 ->
+  ~ collinear P4 P5 P3 -> Concyclic_gen P0 P3 P1 P2 ->
+  Concyclic_gen P24 P11 P9 P10 -> ~ collinear P14 P13 P12 ->
+  ~ collinear P15 P17 P16 -> Concyclic_gen P18 P21 P20 P19 ->
+  Concyclic_gen P0 P5 P2 P1 ->
   Concyclic_gen P21 P22 P23 P24.
 Proof.
 intros.

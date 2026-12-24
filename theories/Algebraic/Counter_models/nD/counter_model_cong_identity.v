@@ -28,7 +28,7 @@ Proof. by rewrite /five_segmentP /cong. Qed.
 Lemma inner_pasch : inner_paschP point bet.
 Proof.
 move=> ? ? ? ? ? _ _ _ _ _ _ Hnc; exfalso.
-apply Hnc; rewrite /Col /bet; intuition.
+apply Hnc; rewrite /collinear /bet; intuition.
 Qed.
 
 Lemma bet_symmetry : bet_symmetryP point bet.
@@ -49,13 +49,13 @@ Qed.
 Lemma upper_dim : forall n,
   upper_dimP _ bet cong n.+1 ord0 ord0 (nseq_tuple n.+1 ord_max).
 Proof.
-rewrite /upper_dimP /no_more_orthogonal_point /Col /bet.
+rewrite /upper_dimP /no_more_orthogonal_point /collinear /bet.
 by move => n; case n => //; intuition.
 Qed.
 
 Lemma euclid : euclidP point bet cong.
 Proof.
-by move=> ? ? ? Hnc; exfalso; apply Hnc; rewrite /Col /bet; intuition.
+by move=> ? ? ? Hnc; exfalso; apply Hnc; rewrite /collinear /bet; intuition.
 Qed.
 
 Lemma continuity : continuityP point bet.

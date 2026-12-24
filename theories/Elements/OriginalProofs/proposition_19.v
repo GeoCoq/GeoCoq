@@ -1,27 +1,25 @@
 Require Export GeoCoq.Elements.OriginalProofs.lemma_angletrichotomy.
 Require Export GeoCoq.Elements.OriginalProofs.proposition_18.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_trichotomy1.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma proposition_19 : 
    forall A B C, 
    Triangle A B C -> LtA B C A A B C ->
    Lt A B A C.
 Proof.
-intros.
+intros A B C H H0.
 assert (nCol A B C) by (conclude_def Triangle ).
-assert (nCol B C A) by (forward_using lemma_NCorder).
-assert (nCol A C B) by (forward_using lemma_NCorder).
 assert (~ Cong A C A B).
  {
  intro.
- assert (Cong A B A C) by (conclude lemma_congruencesymmetric).
  assert (isosceles A B C) by (conclude_def isosceles ).
  assert (CongA A B C A C B) by (conclude proposition_05).
- assert (CongA A C B A B C) by (conclude lemma_equalanglessymmetric).
  assert (CongA B C A A C B) by (conclude lemma_ABCequalsCBA).
  assert (CongA B C A A B C) by (conclude lemma_equalanglestransitive).
  assert (LtA B C A B C A) by (conclude lemma_angleorderrespectscongruence).
@@ -41,13 +39,11 @@ assert (~ Lt A C A B).
  contradict.
  }
 assert (CongA A B C A B C) by (conclude lemma_equalanglesreflexive).
-assert (neq A B) by (forward_using lemma_angledistinct).
-assert (neq A C) by (forward_using lemma_angledistinct).
 assert (~ ~ Lt A B A C).
  {
  intro.
- assert (Cong A B A C) by (conclude lemma_trichotomy1).
- assert (Cong A C A B) by (conclude lemma_congruencesymmetric).
+ assert_diffs.
+ assert (Cong A C A B) by (perm_apply lemma_trichotomy1).
  contradict.
  }
 close.

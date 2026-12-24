@@ -3,14 +3,15 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_TGsymmetric.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_TTflip : 
    forall A B C D E F G H, 
    TT A B C D E F G H ->
    TT B A D C E F G H.
 Proof.
-intros.
+intros A B C D E F G H H0.
 let Tf:=fresh in
 assert (Tf:exists J, (BetS E F J /\ Cong F J G H /\ TG A B C D E J)) by (conclude_def TT );destruct Tf as [J];spliter.
 assert (TG B A C D E J) by (forward_using lemma_TGflip).

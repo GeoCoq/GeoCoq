@@ -1,281 +1,274 @@
-Require Import GeoCoq.Main.Tarski_dev.Ch08_orthogonality.
-Require Import Relations.
+Require Import GeoCoq.Main.Annexes.orthogonality.
+From Stdlib Require Import Relations.
 
 Section Grad.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
-Lemma grad__bet : forall A B C, Grad A B C -> Bet A B C.
+Lemma grad__bet : forall A B C, Grad A B C -> betweenNonStrict A B C.
 Proof.
-  intros A B C HG.
-  elim HG; clear HG A B C; [Between|eBetween].
+intros A B C HG; induction HG; [Between|eBetween].
 Qed.
 
-Lemma grad__col : forall A B C, Grad A B C -> Col A B C.
+Lemma grad__col : forall A B C, Grad A B C -> collinear A B C.
 Proof.
-  intros; apply bet_col, grad__bet; assumption.
+intros A B C HG; apply bet_col, grad__bet, HG.
 Qed.
 
 Lemma grad_neq__neq13 : forall A B C, Grad A B C -> A <> B -> A <> C.
 Proof.
-  intros A B C HG HAB Heq.
-  subst C.
-  apply HAB.
-  apply between_identity, grad__bet; trivial.
-Qed.
-
-Lemma grad_neq__neq12 : forall A B C, Grad A B C -> A <> C -> A <> B.
-Proof.
-  intros A B C HG.
-  elim HG; clear HG A B C; intros; intro; treat_equalities.
-    auto.
-  apply H0; auto.
+intros A B C HG HAB HAC; subst C.
+apply HAB, between_identity, grad__bet, HG.
 Qed.
 
 Lemma grad112__eq : forall A B, Grad A A B -> A = B.
 Proof.
-  intros A B HG.
-  assert (HA' : exists A', A' = A /\ Grad A A' B) by (exists A; auto).
-  destruct HA' as [A' [Heq HG']].
-  clear HG.
-  revert Heq.
-  elim HG'; auto.
-  clear HG' A B A'.
-  intros; treat_equalities; auto.
+intros A B HG.
+assert (HG' : exists A', A' = A /\ Grad A A' B)
+  by (exists A; split; [reflexivity|assumption]).
+destruct HG' as [A' [HEq HG']]; clear HG; revert HEq.
+induction HG' as [|A B C C' HG IH HBet HCong]; [auto|intro HEq].
+treat_equalities; auto.
+Qed.
+
+(* Unused in GeoCoq. *)
+Lemma grad_neq__neq12 : forall A B C, Grad A B C -> A <> C -> A <> B.
+Proof.
+intros A B C HG HAC HAB; subst B; apply HAC, grad112__eq, HG.
 Qed.
 
 Lemma grad121__eq : forall A B, Grad A B A -> A = B.
 Proof.
-  intros A B HG.
-  apply between_identity, grad__bet; trivial.
+intros A B HG; apply between_identity, grad__bet, HG.
 Qed.
 
-Lemma grad__le : forall A B C, Grad A B C -> Le A B A C.
+Lemma grad__le : forall A B C, Grad A B C -> lessEqual A B A C.
 Proof.
-  intros.
-  apply grad__bet in H.
-  exists B; split; Cong.
+intros A B C HG; apply grad__bet in HG.
+exists B; split; Cong.
 Qed.
 
 Lemma bet_cong2_grad__grad2 : forall A B C D E F,
-  Grad A B C -> Bet D E F -> Cong A B D E -> Cong B C E F -> Grad2 A B C D E F.
+  Grad A B C -> betweenNonStrict D E F ->
+  congruent A B D E -> congruent B C E F ->
+  Grad2 A B C D E F.
 Proof.
-  intros A B C D E F HGrad.
-  destruct (eq_dec_points D E).
-  { intros; treat_equalities.
-    apply grad112__eq in HGrad.
-    treat_equalities; apply grad2_init.
+intros A B C D E F HGrad.
+destruct (eq_dec_points D E) as [|HDE].
+  {
+  intros HBet HCong1 HCong2; treat_equalities.
+  apply grad112__eq in HGrad; treat_equalities; apply grad2_init.
   }
-  revert F.
-  induction HGrad.
-    intros; treat_equalities; apply grad2_init.
-  intros F' HBet HCong1 HCong2.
-  destruct (segment_construction D E B C) as [F []].
-  destruct (eq_dec_points E F).
-    treat_equalities; apply grad2_stab with B E; trivial; [apply grad2_init|CongR].
-  assert (Bet B C C').
-    apply grad__bet in HGrad; apply between_exchange3 with A; assumption.
-  assert (Bet E F F').
-  { apply cong_preserves_bet with B C C'; Cong.
-    assert_diffs.
+revert F.
+induction HGrad as [A B|A B C C' HGrad IH HBet1 HCong1].
+- intros F HBet HCong1 HCong2; treat_equalities; apply grad2_init.
+- intros F' HBet HCong2 HCong3.
+  destruct (segment_construction D E B C) as [F [HBet2 HCong4]].
+  destruct (eq_dec_points E F) as [|HEF];
+  [treat_equalities; apply grad2_stab with B E; [apply grad2_init|..|CongR];
+   assumption|].
+  assert (HBet3 : betweenNonStrict B C C')
+    by (apply grad__bet in HGrad; apply between_exchange3 with A; assumption).
+  assert (HBet4 : betweenNonStrict E F F').
+    {
+    apply cong_preserves_bet with B C C'; Cong.
+    assert (HBC : B <> C) by (intro; treat_equalities; auto).
     apply l6_2 with D; Between.
-  }
+    intro; treat_equalities; auto.
+    }
   apply grad2_stab with C F; Cong.
-    apply outer_transitivity_between2 with E; trivial.
-  apply cong_transitivity with A B; Cong.
-  apply cong_transitivity with C C'; trivial.
-  apply l4_3_1 with B E; Cong.
+  + apply outer_transitivity_between2 with E; assumption.
+  + apply cong_transitivity with A B; [Cong|].
+    apply cong_transitivity with C C'; [assumption|].
+    apply l4_3_1 with B E; Cong.
 Qed.
 
 Lemma grad2__grad123 : forall A B C D E F, Grad2 A B C D E F -> Grad A B C.
 Proof.
-  intros A B C D E F.
-  induction 1.
-    apply grad_init.
-    apply (grad_stab _ _ C); auto.
+intros A B C D E F HG; induction HG;
+[apply grad_init|apply (grad_stab _ _ C); auto].
 Qed.
 
 Lemma grad2__grad456 : forall A B C D E F, Grad2 A B C D E F -> Grad D E F.
 Proof.
-  intros A B C D E F.
-  induction 1.
-    apply grad_init.
-    apply (grad_stab _ _ F); auto.
+intros A B C D E F HG; induction HG;
+[apply grad_init|apply (grad_stab _ _ F); auto].
 Qed.
 
 Lemma grad_sum : forall A B C D E,
-  Grad A B C -> Grad A B D -> Bet A C E -> Cong A D C E ->
+  Grad A B C -> Grad A B D -> betweenNonStrict A C E -> congruent A D C E ->
   Grad A B E.
 Proof.
-  intros A B C D E HGC HGD.
-  elim (eq_dec_points A B).
-  { intros; subst B.
-    assert(A = C) by (apply grad112__eq; trivial).
-    assert(A = D) by (apply grad112__eq; trivial).
-    treat_equalities; trivial.
+intros A B C D E HGC HGD.
+destruct (eq_dec_points A B) as [|HAB].
+  {
+  intros HBet HCong; subst B.
+  assert (HAC : A = C) by (apply grad112__eq; assumption).
+  assert (HAD : A = D) by (apply grad112__eq; assumption).
+  treat_equalities; assumption.
   }
-  intro HAB.
-  revert E.
-  induction HGD.
-    intro E; apply grad_stab; trivial.
-  rename C0 into D; rename C' into D'.
-  intros E' HBet' HCong'.
-  destruct(segment_construction A C A D) as [E [HBet HCong]].
-  assert (HBet1 : Bet A B C) by (apply grad__bet; trivial).
-  assert (HBet2 : Bet A B D) by (apply grad__bet; trivial).
-  assert(HBet3 : Bet C E E').
-  { apply l6_13_1.
-      assert_diffs; apply l6_2 with A; Between.
-    apply (l5_6 A D A D'); Cong.
-    apply bet__le1213; trivial.
+revert E.
+induction HGD as [A B|A B D D' HGD IH HBet0 HCong0];
+[intro E; apply grad_stab; assumption|].
+intros E' HBet' HCong'.
+destruct (segment_construction A C A D) as [E [HBet HCong]].
+assert (HBet1 : betweenNonStrict A B C) by (apply grad__bet; assumption).
+assert (HBet2 : betweenNonStrict A B D) by (apply grad__bet; assumption).
+assert (HBet3 : betweenNonStrict C E E').
+  {
+  apply l6_13_1.
+  - assert (HAD : A <> D) by (intro; treat_equalities; auto).
+    assert (HAD' : A <> D') by (intro; treat_equalities; auto).
+    assert (HAC : A <> C) by (intro; treat_equalities; auto).
+    assert (HCE : C <> E) by (intro; treat_equalities; auto).
+    assert (HCE' : C <> E') by (intro; treat_equalities; auto).
+    apply l6_2 with A; Between.
+  - apply (l5_6 A D A D'); Cong.
+    apply bet__le1213; assumption.
   }
-  apply grad_stab with E; auto with cong; eBetween.
-  apply cong_transitivity with D D'; auto.
-  apply l4_3_1 with A C; Cong.
+apply grad_stab with E; auto with cong; [eBetween|].
+apply cong_transitivity with D D'; [assumption|].
+apply l4_3_1 with A C; Cong.
 Qed.
 
 Lemma gradexp__grad : forall A B C, GradExp A B C -> Grad A B C.
 Proof.
-  induction 1.
-    apply grad_init.
-  apply grad_sum with C C; auto.
+intros A B C HG; induction HG;
+[apply grad_init|apply grad_sum with C C; auto].
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma gradexp_le__reach : forall A B C D B',
-  GradExp A B B' -> Le C D A B' ->
+  GradExp A B B' -> lessEqual C D A B' ->
   Reach A B C D.
 Proof.
-  intros A B C D B' HGE HLe.
-  exists B'; split; trivial.
-  apply gradexp__grad; trivial.
+intros A B C D B' HGE HLe.
+exists B'; split; [apply gradexp__grad|]; assumption.
 Qed.
 
 Lemma grad__ex_gradexp_le : forall A B C,
   Grad A B C ->
-  exists D, GradExp A B D /\ Le A C A D.
+  exists D, GradExp A B D /\ lessEqual A C A D.
 Proof.
-  intros A B C.
-  induction 1.
-    exists B; split; Le; apply gradexp_init.
-  destruct IHGrad as [D [HGE HLe]].
-  destruct (segment_construction A D A D) as [D' [HBet HCong]].
-  exists D'; split.
-    apply gradexp_stab with D; Cong.
+intros A B C HG; induction HG as [A B|A B C C' HG IH HBet HCong].
+- exists B; split; [apply gradexp_init|Le].
+- destruct IH as [D [HGE HLe]].
+  destruct (segment_construction A D A D) as [D' [HBet' HCong']].
+  exists D'; split; [apply gradexp_stab with D; Cong|].
   apply bet2_le2__le1346 with C D; Le.
   apply gradexp__grad, grad__bet in HGE.
   apply l5_6 with A B A D; Cong; Le.
 Qed.
 
-Lemma reach__ex_gradexp_le : forall A B C D, Reach A B C D ->
-  exists B', GradExp A B B' /\ Le C D A B'.
+Lemma reach__ex_gradexp_le : forall A B C D,
+  Reach A B C D -> exists B', GradExp A B B' /\ lessEqual C D A B'.
 Proof.
-  intros A B C D HR.
-  destruct HR as [B0 [HG HLe]].
-  destruct (grad__ex_gradexp_le A B B0 HG) as [B' [HG2 HLe2]].
-  exists B'; split; trivial.
-  apply le_transitivity with A B0; trivial.
+intros A B C D [B0 [HG HLe]].
+destruct (grad__ex_gradexp_le A B B0 HG) as [B' [HG2 HLe2]].
+exists B'; split; [assumption|].
+apply le_transitivity with A B0; assumption.
 Qed.
 
 Lemma gradexp2__gradexp123 : forall A B C D E F,
-  GradExp2 A B C D E F ->
-  GradExp A B C.
+  GradExp2 A B C D E F -> GradExp A B C.
 Proof.
-  intros A B C D E F.
-  induction 1.
-    apply gradexp_init.
-  apply (gradexp_stab _ _ C); auto.
+intros A B C D E F HG; induction HG;
+[apply gradexp_init|apply (gradexp_stab _ _ C); auto].
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma gradexp2__gradexp456 : forall A B C D E F,
-  GradExp2 A B C D E F ->
-  GradExp D E F.
+  GradExp2 A B C D E F -> GradExp D E F.
 Proof.
-  intros A B C D E F.
-  induction 1.
-    apply gradexp_init.
-  apply (gradexp_stab _ _ F); auto.
+intros A B C D E F HG; induction HG;
+[apply gradexp_init|apply (gradexp_stab _ _ F); auto].
 Qed.
-
 
 Inductive GradExpInv : Tpoint -> Tpoint -> Tpoint -> Prop :=
     gradexpinv_init : forall A B, GradExpInv A B B
-  | gradexpinv_stab : forall A B B' C, Bet A B' B -> Cong A B' B' B -> GradExpInv A B C ->
-                    GradExpInv A B' C.
+  | gradexpinv_stab : forall A B B' C,
+                        betweenNonStrict A B' B -> congruent A B' B' B ->
+                        GradExpInv A B C -> GradExpInv A B' C.
 
 Lemma gradexp_clos_trans : forall A B C, GradExp A B C <->
-  clos_refl_trans_n1 Tpoint (fun X Y => Midpoint X A Y) B C.
+  clos_refl_trans_n1 Tpoint (fun X Y => midpoint X A Y) B C.
 Proof.
-  intros; split; induction 1; try constructor.
-    apply Relation_Operators.rtn1_trans with C; [split|]; assumption.
-    apply gradexp_stab with y; Between; Cong.
+intros A B C; split; intro HG; induction HG; try constructor.
+- apply Relation_Operators.rtn1_trans with C; [split|]; assumption.
+- apply gradexp_stab with y; Between; Cong.
 Qed.
 
 Lemma gradexpinv_clos_trans : forall A B C, GradExpInv A B C <->
-  clos_refl_trans_1n Tpoint (fun X Y => Midpoint X A Y) B C.
+  clos_refl_trans_1n Tpoint (fun X Y => midpoint X A Y) B C.
 Proof.
-  intros; split; induction 1; try constructor.
-    apply Relation_Operators.rt1n_trans with B; [split|]; assumption.
-    apply gradexpinv_stab with y; Between; Cong.
+intros A B C; split; intro HG; induction HG; try constructor.
+- apply Relation_Operators.rt1n_trans with B; [split|]; assumption.
+- apply gradexpinv_stab with y; Between; Cong.
 Qed.
 
-Lemma gradexp__gradexpinv : forall A B C, GradExp A B C <-> GradExpInv A B C.
+Lemma gradexp__gradexpinv : forall A B C,
+  GradExp A B C <-> GradExpInv A B C.
 Proof.
-  intros.
-  rewrite gradexp_clos_trans, gradexpinv_clos_trans.
-  rewrite <- clos_rt_rt1n_iff, <- clos_rt_rtn1_iff.
-  reflexivity.
+intros A B C.
+rewrite gradexp_clos_trans, gradexpinv_clos_trans.
+rewrite <- clos_rt_rt1n_iff, <- clos_rt_rtn1_iff.
+reflexivity.
 Qed.
 
-(** D is the last graduation of AB before or equal to C, and E the first graduation after C *)
-Lemma reach__grad_min : forall A B C, A <> B -> Bet A B C -> Reach A B A C ->
-  exists D E, Bet A D C /\ Grad A B D /\ E <> C /\ Bet A C E /\ Bet A D E /\ Cong A B D E.
+(** D is the last graduation of A B before or equal to C, and E the first
+    graduation after C. *)
+
+Lemma reach__grad_min : forall A B C,
+  A <> B -> betweenNonStrict A B C -> Reach A B A C ->
+  exists D E, betweenNonStrict A D C /\ Grad A B D /\ E <> C /\
+              betweenNonStrict A C E /\ betweenNonStrict A D E /\
+              congruent A B D E.
 Proof.
-  intros A B C HAB HBet HReach.
-  destruct HReach as [D [HD1 HD2]].
-  apply l6_13_1 in HD2;
-    [|apply l6_7 with B; [apply l6_6|]; apply bet_out; auto; apply grad__bet, HD1].
-  generalize dependent C.
-  induction HD1.
-    intros; assert (B = C) by (apply between_equality with A; Between); subst C.
-    destruct (segment_construction A B A B) as [C []].
-    assert_diffs.
-    exists B, C; repeat split; Between; Cong; constructor.
-  intros; destruct (l5_3 A C0 C C'); trivial.
-    apply IHHD1; assumption.
-  destruct (eq_dec_points C' C0).
-  - subst C0.
-    destruct (segment_construction A C' A B) as [C'' []].
-    assert_diffs.
-    exists C', C''; repeat split; Cong.
-    apply grad_stab with C; assumption.
-  - exists C, C'; repeat split; assumption.
+intros A B C HAB HBet [D [HD1 HD2]].
+apply l6_13_1 in HD2;
+[|apply l6_7 with B; [apply l6_6|]; apply bet_out; auto; apply grad__bet, HD1].
+generalize dependent C.
+induction HD1 as [A B|A B C0 C' HD1 IH HBet0 HCong0]; intros C HBet HD2.
+- assert (HBC : B = C) by (apply between_equality with A; Between); subst C.
+  destruct (segment_construction A B A B) as [C [HBet' HCong']].
+  assert (HBC : B <> C) by (intro; treat_equalities; auto).
+  exists B, C; repeat split; Between; Cong; constructor.
+- destruct (l5_3 A C C0 C') as [HBet1|HBet1]; [assumption..| |].
+  + apply IH; assumption.
+  + destruct (eq_dec_points C' C) as [|HC'C].
+    * subst C.
+      destruct (segment_construction A C' A B) as [C'' [HBet' HCong']].
+      assert (HC'C'' : C' <> C'') by (intro; treat_equalities; auto).
+      exists C', C''; repeat split; Cong.
+      apply grad_stab with C0; assumption.
+    * exists C0, C'; repeat split; assumption.
 Qed.
 
-Lemma reach__ex_gradexp_lt : forall A B P Q, A <> B -> Reach P Q A B ->
-  exists C, GradExp A C B /\ Lt A C P Q.
+Lemma reach__ex_gradexp_lt : forall A B P Q,
+  A <> B -> Reach P Q A B -> exists C, GradExp A C B /\ lessThan A C P Q.
 Proof.
-  intros A B P Q HAB HReach.
-  apply reach__ex_gradexp_le in HReach.
-  destruct HReach as [R [HR1 HR2]].
-  generalize dependent B.
-  induction HR1; rename A0 into P, B into Q; intros.
-  { destruct (midpoint_existence A B) as [C []].
-    exists C; split.
-      rewrite gradexp__gradexpinv.
-      apply gradexpinv_stab with B; auto; constructor.
-    apply le3456_lt__lt with A B; trivial.
-    split; Le.
-    intro; assert (C = B) by (apply (between_cong A); assumption).
+intros A B P Q HAB HReach.
+apply reach__ex_gradexp_le in HReach; [destruct HReach as [R [HR1 HR2]]|..].
+generalize dependent B.
+induction HR1 as [P Q|P Q R R' HR1 IH HBet HCong];
+intros B HAB HLe.
+- destruct (midpoint_existence A B) as [C [HBet' HCong']].
+  exists C; split.
+  + rewrite gradexp__gradexpinv.
+    apply gradexpinv_stab with B; [assumption|assumption|constructor].
+  + apply le3456_lt__lt with A B; [|assumption].
+    split; [Le|].
+    intro HCong''; assert (HCB : C = B) by (apply (between_cong A); assumption).
     treat_equalities; auto.
-  }
-  rename C into R, C' into R'.
-  destruct (midpoint_existence A B) as [M HM].
-  assert_diffs.
-  destruct (IHHR1 M) as [C []]; auto.
-    apply le_mid2__le12 with B R'; [|split|]; trivial.
-  exists C; split; trivial.
-  destruct HM.
-  apply gradexp_stab with M; trivial.
+- destruct (midpoint_existence A B) as [M HM].
+  assert (HAM : A <> M) by (intro; treat_equalities; auto).
+  destruct (IH M) as [C [HC1 HC2]]; [assumption| |].
+  + apply le_mid2__le12 with B R'; [|split|]; assumption.
+  + exists C; split; [|assumption].
+    destruct HM as [HBetM HCongM].
+    apply gradexp_stab with M; assumption.
 Qed.
 
 End Grad.

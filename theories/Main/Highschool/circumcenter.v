@@ -3,84 +3,80 @@ Require Export GeoCoq.Main.Highschool.exercises.
 
 Section Circumcenter.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Definition is_circumcenter G A B C := Cong A G B G /\ Cong B G C G /\ Coplanar G A B C.
+Definition circumcenter G A B C :=
+  congruent A G B G /\ congruent B G C G /\ Coplanar G A B C.
 
-Lemma is_circumcenter_coplanar : forall A B C G, is_circumcenter G A B C -> Coplanar G A B C.
+Lemma is_circumcenter_coplanar : forall A B C G,
+  circumcenter G A B C -> Coplanar G A B C.
 Proof.
-unfold is_circumcenter; intros; spliter; assumption.
+intros A B C G [_ [_ HCop]]; assumption.
 Qed.
 
 Lemma circumcenter_cong : forall G A B C,
- is_circumcenter G A B C ->
- Cong A G B G /\ Cong B G C G /\ Cong C G A G.
+  circumcenter G A B C ->
+  congruent A G B G /\ congruent B G C G /\ congruent C G A G.
 Proof.
-unfold is_circumcenter.
-intros.
-intuition eCong.
+intros G A B C [HCong1 [HCong2 _]].
+repeat split; [assumption|assumption|].
+apply cong_transitivity with B G; Cong.
 Qed.
 
 Lemma is_circumcenter_perm : forall A B C G,
- is_circumcenter G A B C ->
- is_circumcenter G A B C /\ is_circumcenter G A C B /\
- is_circumcenter G B A C /\ is_circumcenter G B C A /\
- is_circumcenter G C A B /\ is_circumcenter G C B A.
+  circumcenter G A B C ->
+  circumcenter G A B C /\ circumcenter G A C B /\
+  circumcenter G B A C /\ circumcenter G B C A /\
+  circumcenter G C A B /\ circumcenter G C B A.
 Proof.
-unfold is_circumcenter.
-intros.
-spliter.
-repeat split;eauto using cong_transitivity with cong;Cop.
+intros A B C G HG.
+destruct (circumcenter_cong G A B C HG) as [HCong1 [HCong2 HCong3]].
+destruct HG as [_ [_ HCop]].
+repeat split; Cong; Cop.
 Qed.
 
-Lemma is_circumcenter_cases :
-  forall A B C G,
-  is_circumcenter G A B C \/
-  is_circumcenter G A C B \/
-  is_circumcenter G B A C \/
-  is_circumcenter G B C A \/
-  is_circumcenter G C A B \/
-  is_circumcenter G C B A ->
-  is_circumcenter G A B C.
+(* Unused in GeoCoq. *)
+Lemma is_circumcenter_cases : forall A B C G,
+  circumcenter G A B C \/ circumcenter G A C B \/
+  circumcenter G B A C \/ circumcenter G B C A \/
+  circumcenter G C A B \/ circumcenter G C B A ->
+  circumcenter G A B C.
 Proof.
-intros.
-decompose [or] H;clear H; first [apply is_circumcenter_perm in H0|apply is_circumcenter_perm in H1];
-spliter; assumption.
+intros A B C G [HG|[HG|[HG|[HG|[HG|HG]]]]];
+apply is_circumcenter_perm in HG; tauto.
 Qed.
 
 Lemma is_circumcenter_perm_1 : forall A B C G,
- is_circumcenter G A B C -> is_circumcenter G A C B.
+  circumcenter G A B C -> circumcenter G A C B.
 Proof.
-intros.
-apply is_circumcenter_perm in H;intuition.
+intros A B C G HG; apply is_circumcenter_perm in HG; tauto.
 Qed.
 
 Lemma is_circumcenter_perm_2 : forall A B C G,
- is_circumcenter G A B C -> is_circumcenter G B A C.
+  circumcenter G A B C -> circumcenter G B A C.
 Proof.
-intros.
-apply is_circumcenter_perm in H;intuition.
+intros A B C G HG; apply is_circumcenter_perm in HG; tauto.
 Qed.
 
 Lemma is_circumcenter_perm_3 : forall A B C G,
- is_circumcenter G A B C -> is_circumcenter G B C A.
+  circumcenter G A B C -> circumcenter G B C A.
 Proof.
-intros.
-apply is_circumcenter_perm in H;intuition.
+intros A B C G HG; apply is_circumcenter_perm in HG; tauto.
 Qed.
 
 Lemma is_circumcenter_perm_4 : forall A B C G,
- is_circumcenter G A B C -> is_circumcenter G C A B.
+  circumcenter G A B C -> circumcenter G C A B.
 Proof.
-intros.
-apply is_circumcenter_perm in H;intuition.
+intros A B C G HG; apply is_circumcenter_perm in HG; tauto.
 Qed.
 
 Lemma is_circumcenter_perm_5 : forall A B C G,
- is_circumcenter G A B C -> is_circumcenter G C B A.
+  circumcenter G A B C -> circumcenter G C B A.
 Proof.
-intros.
-apply is_circumcenter_perm in H;intuition.
+intros A B C G HG; apply is_circumcenter_perm in HG; tauto.
 Qed.
 
 End Circumcenter.
@@ -96,72 +92,22 @@ Hint Resolve
 #[global]
 Hint Resolve is_circumcenter_coplanar : cop.
 
-Ltac assert_cops :=
- repeat match goal with
-      | H:Perp ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply perp__coplanar, H)
-      | H:TS ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply ts__coplanar, H)
-      | H:OS ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply os__coplanar, H)
-      | H:ReflectL ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply reflectl__coplanar, H)
-      | H:Reflect ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply reflect__coplanar, H)
-      | H:InAngle ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply inangle__coplanar, H)
-      | H:Par_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply pars__coplanar, H)
-      | H:Par ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply par__coplanar, H)
-      | H:Plg ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply plg__coplanar, H)
-      | H:Parallelogram_strict ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply plgs__coplanar, H)
-      | H:Parallelogram_flat ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply plgf__coplanar, H)
-      | H:Parallelogram ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply parallelogram__coplanar, H)
-      | H:Rhombus ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply rhombus__coplanar, H)
-      | H:Rectangle ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply rectangle__coplanar, H)
-      | H:Square ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply square__coplanar, H)
-      | H:Saccheri ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply sac__coplanar, H)
-      | H:Lambert ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply lambert__coplanar, H)
-      | H:is_circumcenter ?X1 ?X2 ?X3 ?X4 |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4; assert (Coplanar X1 X2 X3 X4) by (apply is_circumcenter_coplanar, H)
- end.
+Ltac assert_cops_new_circumcenter :=
+  match goal with
+  | H : circumcenter ?X1 ?X2 ?X3 ?X4 |- _ =>
+      not_exist_hyp_perm_cop X1 X2 X3 X4;
+      assert (Coplanar X1 X2 X3 X4) by (apply is_circumcenter_coplanar, H)
+  end.
 
-Ltac Cop := auto; try (intros; solve [apply col__coplanar; Col
-     |apply coplanar_perm_1, col__coplanar; Col|apply coplanar_perm_4, col__coplanar; Col
-     |apply coplanar_perm_18, col__coplanar; Col
-     |assert_cops; auto 2 with cop_perm]).
+Ltac assert_cops_step ::=
+  first [assert_cops_step_ch10|assert_cops_new_circumcenter].
 
-Ltac copr_aux :=
- repeat match goal with
-      | H: ~ Col ?X1 ?X2 ?X3, X4 : Tpoint |- _ =>
-     not_exist_hyp_perm_cop X1 X2 X3 X4;
-     first[exist_hyp_perm_col X1 X2 X4; assert (Coplanar X1 X2 X4 X3) by (apply col__coplanar; Col)
-          |exist_hyp_perm_col X2 X3 X4; assert (Coplanar X2 X3 X4 X1) by (apply col__coplanar; Col)
-          |exist_hyp_perm_col X1 X3 X4; assert (Coplanar X1 X3 X4 X2) by (apply col__coplanar; Col)]
- end.
+Section Circumcenter2.
 
-Ltac CopR :=
- let tpoint := constr:(Tpoint) in
- let col := constr:(Col) in
- let cop := constr:(Coplanar) in
-   treat_equalities; assert_cols; clean; assert_ncols; assert_cops; auto 2 with cop_perm;
-   solve[apply col__coplanar; Col|apply coplanar_perm_1, col__coplanar; Col
-        |apply coplanar_perm_4, col__coplanar; Col|apply coplanar_perm_18, col__coplanar; Col
-        |copr_aux; Cop_refl tpoint col cop] || fail "Can not be deduced".
-
-Section Circumcenter2 .
-
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
 (**
 #
@@ -171,591 +117,138 @@ data-param-showResetIcon="false" data-param-enableLabelDrags="false" data-param-
 #
 **)
 
+(* Unused in GeoCoq. *)
 Lemma circumcenter_perp : forall A B C A' G,
-  A<>B -> B<>C -> A<>C -> G <> A' ->
-  is_circumcenter G A B C ->
-  Midpoint A' B C ->
-  Perp_bisect G A' B C.
+  A <> B -> B <> C -> A <> C -> G <> A' ->
+  circumcenter G A B C -> midpoint A' B C ->
+  perpendicularBisector G A' B C.
 Proof.
-intros.
-apply cong_cop_perp_bisect; try assumption;
-unfold Midpoint, is_circumcenter in *; spliter; Cong; Cop.
+intros A B C A' G HAB HBC HAC HGA' [HCong1 [HCong2 HCop]] [HBet HCong].
+apply cong_cop_perp_bisect; [assumption|assumption|Cop|Cong|Cong].
 Qed.
-
 
 Lemma exists_circumcenter : forall A B C,
-  ~ Col A B C -> exists G, is_circumcenter G A B C.
+  ~ collinear A B C -> exists G, circumcenter G A B C.
 Proof.
-intros.
-assert (triangle_circumscription_principle).
-apply (inter_dec_plus_par_perp_perp_imply_triangle_circumscription).
-unfold decidability_of_intersection; apply inter_dec.
-unfold perpendicular_transversal_postulate.
-intros; apply cop_par_perp__perp with A0 B0; auto.
-unfold triangle_circumscription_principle in *.
-destruct (H0 A B C H) as [G HG].
-exists G.
-unfold is_circumcenter.
-spliter.
-repeat split;Cop;CongR.
+intros A B C HNCol.
+assert (HP : triangle_circumscription_principle).
+  {
+  apply inter_dec_plus_par_perp_perp_imply_triangle_circumscription;
+  [unfold decidability_of_intersection; apply inter_dec|].
+  unfold perpendicular_transversal_postulate; intros.
+  apply cop_par_perp__perp with A0 B0; assumption.
+  }
+destruct (HP A B C HNCol) as [G [HCong1 [HCong2 HCop]]].
+exists G; repeat split; [CongR|CongR|Cop].
 Qed.
 
+(* Unused in GeoCoq. *)
 Lemma circumcenter_perp_all : forall A B C A' B' C' G,
-  A<>B -> B<>C -> A<>C -> G <> A' -> G <> B' -> G <> C' ->
-  is_circumcenter G A B C ->
-  Midpoint A' B C ->
-  Midpoint B' A C ->
-  Midpoint C' A B ->
-  Perp_bisect G A' B C /\ Perp_bisect G B' A C /\ Perp_bisect G C' A B.
+  A <> B -> B <> C -> A <> C -> G <> A' -> G <> B' -> G <> C' ->
+  circumcenter G A B C ->
+  midpoint A' B C -> midpoint B' A C -> midpoint C' A B ->
+  perpendicularBisector G A' B C /\ perpendicularBisector G B' A C /\
+  perpendicularBisector G C' A B.
 Proof.
-intros.
-unfold is_circumcenter in *; spliter.
-split; [|split]; apply cong_mid_perp_bisect; trivial; CongR.
+intros A B C A' B' C' G HAB HBC HAC HGA' HGB' HGC' HG HA' HB' HC'.
+destruct (circumcenter_cong G A B C HG) as [HCong1 [HCong2 HCong3]].
+split; [|split]; apply cong_mid_perp_bisect; Cong.
 Qed.
 
 Lemma circumcenter_intersect : forall A B C A' B' C' G,
-  A<>B -> B<>C -> A<>C -> G <> A' -> G <> B' -> G <> C' ->
-  Midpoint A' B C ->
-  Midpoint B' A C ->
-  Midpoint C' A B ->
-  Perp_bisect G A' B C ->
-  Perp_bisect G B' A C ->
-  Perp G C' A B.
+  A <> B -> G <> A' -> G <> B' -> G <> C' ->
+  midpoint A' B C -> midpoint B' A C -> midpoint C' A B ->
+  perpendicularBisector G A' B C -> perpendicularBisector G B' A C ->
+  perpendicular G C' A B.
 Proof.
-intros.
-assert (Cong B G C G).
- apply (perp_bisect_cong2 G A' B C ).
- assumption.
-assert (Cong A G B G).
- assert (Cong A G C G).
-  apply (perp_bisect_cong2 G B' A C).
-  assumption.
- CongR.
+intros A B C A' B' C' G HAB HGA' HGB' HGC' HA' HB' HC' HPB1 HPB2.
+destruct (eq_dec_points B C) as [|HBC]; [treat_equalities; finish|].
+destruct (eq_dec_points A C) as [|HAC]; [treat_equalities; finish|].
+destruct (perp_bisect_cong2 G A' B C HPB1) as [HCong1 _].
+destruct (perp_bisect_cong2 G B' A C HPB2) as [HCong2 _].
+assert (HC'A : C' <> A) by (apply midpoint_distinct_1 with B; Midpoint).
 apply perp_col1 with C'; Col.
-apply perp_right_comm.
-apply per_perp; auto.
- apply midpoint_distinct_1 with B; Midpoint.
-exists B.
-split; Cong.
+apply perp_right_comm, per_perp; [auto|auto|].
+exists B; split; [assumption|CongR].
 Qed.
 
-Lemma is_circumcenter_uniqueness :
-   forall A B C O O',
-  A<>B -> B<>C -> A<>C ->
-  is_circumcenter O A B C ->
-  is_circumcenter O' A B C ->
+(** Two distinct points P and Q, both equidistant from A, B and C, would lie
+    on the perpendicular bisectors of A B and A C: B and C would both be the
+    image of A by the reflection about P Q. *)
+
+(* Unused in GeoCoq. *)
+Lemma is_circumcenter_uniqueness : forall A B C O O',
+  A <> B -> B <> C -> A <> C ->
+  circumcenter O A B C -> circumcenter O' A B C ->
   O = O'.
 Proof.
-intros A B C O O' HAB HBC HAC HIC1 HIC2.
-elim (col_dec A B C); intro HABC.
-
+intros A B C O O' HAB HBC HAC [HO1 [HO2 HCop1]] [HO'1 [HO'2 HCop2]].
+assert (Hmain : forall P Q, P <> Q -> Coplanar P Q A B -> Coplanar P Q A C ->
+                  congruent A P B P -> congruent B P C P ->
+                  congruent A Q B Q -> congruent B Q C Q -> False).
   {
-  Name C' the midpoint of A and B.
-  assert (HPer1 : Perp_bisect O C' A B).
-    {
-    unfold is_circumcenter in *; spliter; apply cong_mid_perp_bisect; Cong.
-    intro; treat_equalities; assert (HFalse := l7_20 O B C).
-    destruct HFalse; Cong.
-      ColR.
-    treat_equalities; auto.
-    }
-  Name A' the midpoint of B and C.
-  assert (HPer2 : Perp_bisect O A' B C).
-    {
-    unfold is_circumcenter in *; spliter; apply cong_mid_perp_bisect; Cong.
-    intro; treat_equalities; assert (HFalse := l7_20 O A B).
-    destruct HFalse; Cong.
-      ColR.
-    treat_equalities; auto.
-    }
-  assert (HPar : Par_strict O A' O C').
-    {
-    apply par_not_col_strict with C'; Col.
-
-      {
-      apply l12_9 with A B; [Cop..| |Cop| |apply perp_bisect_perp; assumption].
-        apply col__coplanar; ColR.
-      apply perp_col0 with B C; Perp; Col.
-      }
-
-      {
-      show_distinct A' C'; try (apply HAC; apply symmetric_point_uniqueness with B A';
-      unfold Midpoint in *; spliter; split; Cong; Between).
-      intro; assert (HFalse := l7_20 O A B); elim HFalse; clear HFalse; try intro HFalse;
-      unfold is_circumcenter in *; spliter; Cong; assert_diffs; assert_cols; try ColR.
-      assert (HOC' : O <> C').
-        {
-        apply perp_bisect_equiv_def in HPer1.
-        apply perp_bisect_equiv_def in HPer2.
-        unfold Perp_bisect in *; unfold Perp_at in *;
-        destruct HPer1 as [I [HOC' Hc1]]; assert_diffs; Col.
-        }
-      apply HOC'; apply l7_17 with A B; Col.
-      }
-    }
-  assert (HFalse := not_par_strict_id O A' C'); exfalso; apply HFalse; Col.
+  intros P Q HPQ HCopB HCopC HP1 HP2 HQ1 HQ2.
+  destruct (cong_cop_perp_bisect P Q A B) as [HRB _]; auto.
+  destruct (cong_cop_perp_bisect P Q A C) as [HRC _];
+  [auto|auto|assumption|apply cong_transitivity with B P; Cong
+  |apply cong_transitivity with B Q; Cong|].
+  apply HBC, (l10_2_uniqueness_spec P Q A); apply l10_4_spec; assumption.
   }
-
-  {
-  Name C' the midpoint of A and B.
-  elim (eq_dec_points O C'); intro HOC'; elim (eq_dec_points O' C'); intro HO'C';
-  treat_equalities; Col.
-
-    {
-    assert (HPer : Per A C B).
-      {
-      apply midpoint_thales with O; Col.
-      apply circumcenter_cong in HIC1; spliter; Cong.
-      }
-    Name B' the midpoint of A and C.
-    assert (HO'B' : O' <> B').
-      {
-      intro; treat_equalities.
-      assert (HPer2 : Per A B C).
-        {
-        apply midpoint_thales with O'; Col.
-        unfold is_circumcenter in *; spliter; Cong.
-        }
-      assert (HPar : Par_strict A B A C).
-        {
-        apply par_not_col_strict with C; Col.
-        apply l12_9 with B C; [Cop..| |apply perp_right_comm]; apply per_perp; Perp.
-        }
-      assert (HFalse := not_par_strict_id A B C); exfalso; apply HFalse; Col.
-      }
-    Name A' the midpoint of B and C.
-    assert (HO'A' : O' <> A').
-      {
-      intro; treat_equalities.
-      assert (HPer2 : Per B A C).
-        {
-        apply midpoint_thales with O'; Col.
-        unfold is_circumcenter in *; spliter; Cong.
-        }
-      assert (HPar : Par_strict B A B C).
-        {
-        apply par_not_col_strict with C; Col.
-        apply l12_9 with A C; [Cop..| |apply perp_right_comm]; apply per_perp; Perp.
-        }
-      assert (HFalse := not_par_strict_id B A C); exfalso; apply HFalse; Col.
-      }
-    assert (H : Perp_bisect O' A' B C /\ Perp_bisect O' B' A C /\ Perp_bisect O' O A B).
-      {
-      apply circumcenter_perp_all; Col.
-      }
-    destruct H as [HPer3 [HPer4 Hc]]; clear Hc.
-    assert (HPer1 : Perp_bisect O A' B C).
-      {
-      unfold is_circumcenter in *; spliter.
-      apply cong_mid_perp_bisect; Cong.
-      intro; treat_equalities; apply HABC; Col.
-      }
-    assert (HPer2 : Perp_bisect O B' A C).
-      {
-      apply circumcenter_cong in HIC1; spliter.
-      apply cong_mid_perp_bisect; Cong.
-      intro; treat_equalities; apply HABC; Col.
-      }
-    apply l6_21 with O A' B' O'; Col.
-
-      {
-      assert (HRect : Rectangle C B' O A').
-        {
-        apply Per_mid_rectangle with B A; Perp; unfold Midpoint in *; spliter;
-        split; Between; Cong.
-        }
-      destruct HRect as [HPara Hc]; clear Hc.
-      apply plg_to_parallelogram in HPara.
-      apply plg_permut in HPara.
-      intro HOA'B'; apply plg_col_plgf in HPara; Col.
-      destruct HPara as [Hc1 [HCol2 Hc2]]; clear Hc1; clear Hc2.
-      assert_diffs; assert_cols; apply HABC; ColR.
-      }
-
-      {
-      apply col_permutation_2, cop_perp2__col with B C; Perp; CopR.
-      }
-
-      {
-      apply col_permutation_5, cop_perp2__col with A C; Perp; CopR.
-      }
-    }
-
-    {
-    assert (HPer : Per A C B).
-      {
-      apply midpoint_thales with O'; Col.
-      apply circumcenter_cong in HIC2; spliter; Cong.
-      }
-    Name B' the midpoint of A and C.
-    assert (HOB' : O <> B').
-      {
-      intro; treat_equalities.
-      assert (HPer2 : Per A B C).
-        {
-        apply midpoint_thales with O; Col.
-        unfold is_circumcenter in *; spliter; Cong.
-        }
-      assert (HPar : Par_strict A B A C).
-        {
-        apply par_not_col_strict with C; Col.
-        apply l12_9 with B C; [Cop..| |apply perp_right_comm]; apply per_perp; Perp.
-        }
-      assert (HFalse := not_par_strict_id A B C); exfalso; apply HFalse; Col.
-      }
-    Name A' the midpoint of B and C.
-    assert (HOA' : O <> A').
-      {
-      intro; treat_equalities.
-      assert (HPer2 : Per B A C).
-        {
-        apply midpoint_thales with O; Col.
-        unfold is_circumcenter in *; spliter; Cong.
-        }
-      assert (HPar : Par_strict B A B C).
-        {
-        apply par_not_col_strict with C; Col.
-        apply l12_9 with A C; [Cop..| |apply perp_right_comm]; apply per_perp; Perp.
-        }
-      assert (HFalse := not_par_strict_id B A C); exfalso; apply HFalse; Col.
-      }
-    assert (H : Perp_bisect O A' B C /\ Perp_bisect O B' A C /\ Perp_bisect O O' A B).
-      {
-      apply circumcenter_perp_all; Col.
-      }
-    destruct H as [HPer3 [HPer4 Hc]]; clear Hc.
-    assert (HPer1 : Perp_bisect O' A' B C).
-      {
-      unfold is_circumcenter in *; spliter.
-      apply cong_mid_perp_bisect; Cong.
-      intro; treat_equalities; apply HABC; Col.
-      }
-    assert (HPer2 : Perp_bisect O' B' A C).
-      {
-      apply circumcenter_cong in HIC2; spliter.
-      apply cong_mid_perp_bisect; Cong.
-      intro; treat_equalities; apply HABC; Col.
-      }
-    apply l6_21 with O' A' B' O; Col.
-
-      {
-      assert (HRect : Rectangle C B' O' A').
-        {
-        apply Per_mid_rectangle with B A; Perp; split; Between; Cong.
-        }
-      destruct HRect as [HPara Hc]; clear Hc.
-      apply plg_to_parallelogram in HPara.
-      apply plg_permut in HPara.
-      intro HO'A'B'; apply plg_col_plgf in HPara; Col.
-      destruct HPara as [Hc1 [HCol2 Hc2]]; clear Hc1; clear Hc2.
-      assert_diffs; assert_cols; apply HABC; ColR.
-      }
-
-      {
-      apply col_permutation_2, cop_perp2__col with B C; Perp; CopR.
-      }
-
-      {
-      apply col_permutation_5, cop_perp2__col with A C; Perp; CopR.
-      }
-    }
-
-    {
-    Name B' the midpoint of A and C.
-    elim (eq_dec_points O B'); intro HOB'; elim (eq_dec_points O' B'); intro HO'B';
-    treat_equalities; Col.
-
-      {
-      assert (HPer : Per A B C).
-        {
-        apply midpoint_thales with O; Col.
-        unfold is_circumcenter in *; spliter; Cong.
-        }
-      Name A' the midpoint of B and C.
-      assert (HO'A' : O' <> A').
-        {
-        intro; treat_equalities.
-        assert (HPer2 : Per B A C).
-          {
-          apply midpoint_thales with O'; Col.
-          unfold is_circumcenter in *; spliter; Cong.
-          }
-        assert (HPar : Par_strict A C B C).
-          {
-          apply par_not_col_strict with B; Col.
-          apply l12_9 with A B; [Cop..|apply perp_left_comm|apply perp_comm]; apply per_perp; Perp.
-          }
-        assert (HFalse := not_par_strict_id C A B); exfalso; apply HFalse; Par.
-        }
-      assert (H : Perp_bisect O' A' B C /\ Perp_bisect O' O A C /\ Perp_bisect O' C' A B).
-        {
-        apply circumcenter_perp_all; Col.
-        }
-      destruct H as [HPer3 [Hc HPer4]]; clear Hc.
-      assert (HPer1 : Perp_bisect O A' B C).
-        {
-        unfold is_circumcenter in *; spliter.
-        apply cong_mid_perp_bisect; Cong.
-        intro; treat_equalities; apply HABC; Col.
-        }
-      assert (HPer2 : Perp_bisect O C' A B).
-        {
-        unfold is_circumcenter in *; spliter.
-        apply cong_mid_perp_bisect; Cong.
-        }
-      apply l6_21 with O A' C' O'; Col.
-
-        {
-        assert (HRect : Rectangle B A' O C').
-          {
-          apply Per_mid_rectangle with A C; Perp; split; Between; Cong.
-          }
-        destruct HRect as [HPara Hc]; clear Hc.
-        apply plg_to_parallelogram in HPara.
-        apply plg_permut in HPara.
-        intro HOA'C'; apply plg_col_plgf in HPara; Col.
-        destruct HPara as [Hc1 [HCol2 Hc2]]; clear Hc1; clear Hc2.
-        assert_diffs; assert_cols; apply HABC; ColR.
-        }
-
-        {
-        apply col_permutation_2, cop_perp2__col with B C; Perp; CopR.
-        }
-
-        {
-        apply col_permutation_5, cop_perp2__col with A B; Perp; CopR.
-        }
-      }
-
-      {
-      assert (HPer : Per A B C).
-        {
-        apply midpoint_thales with O'; Col.
-        unfold is_circumcenter in *; spliter; Cong.
-        }
-      Name A' the midpoint of B and C.
-      assert (HOA' : O <> A').
-        {
-        intro; treat_equalities.
-        assert (HPer2 : Per B A C).
-          {
-          apply midpoint_thales with O; Col.
-          unfold is_circumcenter in *; spliter; Cong.
-          }
-        assert (HPar : Par_strict A C B C).
-          {
-          apply par_not_col_strict with B; Col.
-          apply l12_9 with A B; [Cop..|apply perp_left_comm|apply perp_comm]; apply per_perp; Perp.
-          }
-        assert (HFalse := not_par_strict_id C A B); exfalso; apply HFalse; Par.
-        }
-      assert (H : Perp_bisect O A' B C /\ Perp_bisect O O' A C /\ Perp_bisect O C' A B).
-        {
-        apply circumcenter_perp_all; Col.
-        }
-      destruct H as [HPer3 [Hc HPer4]]; clear Hc.
-      assert (HPer1 : Perp_bisect O' A' B C).
-        {
-        unfold is_circumcenter in *; spliter.
-        apply cong_mid_perp_bisect; Cong.
-        intro; treat_equalities; apply HABC; Col.
-        }
-      assert (HPer2 : Perp_bisect O' C' A B).
-        {
-        unfold is_circumcenter in *; spliter.
-        apply cong_mid_perp_bisect; Cong.
-        }
-      apply l6_21 with O' A' C' O; Col.
-
-        {
-        assert (HRect : Rectangle B A' O' C').
-          {
-          apply Per_mid_rectangle with A C; Perp; split; Between; Cong.
-          }
-        destruct HRect as [HPara Hc]; clear Hc.
-        apply plg_to_parallelogram in HPara.
-        apply plg_permut in HPara.
-        intro HO'A'C'; apply plg_col_plgf in HPara; Col.
-        destruct HPara as [Hc1 [HCol2 Hc2]]; clear Hc1; clear Hc2.
-        assert_diffs; assert_cols; apply HABC; ColR.
-        }
-
-        {
-        apply col_permutation_2, cop_perp2__col with B C; Perp; CopR.
-        }
-
-        {
-        apply col_permutation_5, cop_perp2__col with A B; Perp; CopR.
-        }
-      }
-
-      {
-      Name A' the midpoint of B and C.
-      elim (eq_dec_points O A'); intro HOA'; elim (eq_dec_points O' A'); intro HO'A';
-      treat_equalities; Col.
-        {
-        assert (HPer : Per C A B).
-          {
-          unfold is_circumcenter in *; spliter.
-          apply l8_2, midpoint_thales with O; Col; Cong.
-          }
-        assert (H : Perp_bisect O' O B C /\ Perp_bisect O' B' A C /\ Perp_bisect O' C' A B).
-          {
-          apply circumcenter_perp_all; Col.
-          }
-        destruct H as [Hc [HPer3 HPer4]]; clear Hc.
-        assert (HPer1 : Perp_bisect O B' A C).
-          {
-          apply circumcenter_cong in HIC1; spliter.
-          apply cong_mid_perp_bisect; Cong.
-          }
-        assert (HPer2 : Perp_bisect O C' A B).
-          {
-          unfold is_circumcenter in *; spliter.
-          apply cong_mid_perp_bisect; Cong.
-          }
-        apply l6_21 with O B' C' O'; Col.
-
-          {
-          assert (HRect : Rectangle A B' O C').
-            {
-            apply Per_mid_rectangle with B C; Perp; split; Between; Cong.
-            }
-          destruct HRect as [HPara Hc]; clear Hc.
-          apply plg_to_parallelogram in HPara.
-          apply plg_permut in HPara.
-          intro HOB'C'; apply plg_col_plgf in HPara; Col.
-          destruct HPara as [Hc1 [HCol2 Hc2]]; clear Hc1; clear Hc2.
-          assert_diffs; assert_cols; apply HABC; ColR.
-          }
-
-          {
-          apply col_permutation_2, cop_perp2__col with A C; Perp; CopR.
-          }
-
-          {
-          apply col_permutation_5, cop_perp2__col with A B; Perp; CopR.
-          }
-        }
-
-        {
-        assert (HPer : Per C A B).
-          {
-          unfold is_circumcenter in *; spliter.
-          apply l8_2, midpoint_thales with O'; Col; Cong.
-          }
-        assert (H : Perp_bisect O O' B C /\ Perp_bisect O B' A C /\ Perp_bisect O C' A B).
-          {
-          apply circumcenter_perp_all; auto.
-          }
-        destruct H as [Hc [HPer3 HPer4]]; clear Hc.
-        assert (HPer1 : Perp_bisect O' B' A C).
-          {
-          apply circumcenter_cong in HIC2; spliter; apply cong_mid_perp_bisect; Cong.
-          }
-        assert (HPer2 : Perp_bisect O' C' A B).
-          {
-          unfold is_circumcenter in *; spliter; apply cong_mid_perp_bisect; Cong.
-          }
-        apply l6_21 with O' B' C' O; Col.
-
-          {
-          assert (HRect : Rectangle A B' O' C').
-            {
-            apply Per_mid_rectangle with B C; Perp; split; Between; Cong.
-            }
-          destruct HRect as [HPara Hc]; clear Hc.
-          apply plg_to_parallelogram in HPara.
-          apply plg_permut in HPara.
-          intro HO'B'C'; apply plg_col_plgf in HPara; Col.
-          destruct HPara as [Hc1 [HCol2 Hc2]]; clear Hc1; clear Hc2.
-          assert_diffs; assert_cols; apply HABC; ColR.
-          }
-
-          {
-          apply col_permutation_2, cop_perp2__col with A C; Perp; CopR.
-          }
-
-          {
-          apply col_permutation_5, cop_perp2__col with A B; Perp; CopR.
-          }
-        }
-
-        {
-        assert (H : Perp_bisect O A' B C /\ Perp_bisect O B' A C /\ Perp_bisect O C' A B).
-          {
-          apply circumcenter_perp_all; auto.
-          }
-        destruct H as [HPer1 [HPer2 Hc]]; clear Hc.
-        assert (H : Perp_bisect O' A' B C /\ Perp_bisect O' B' A C /\ Perp_bisect O' C' A B).
-          {
-          apply circumcenter_perp_all; auto.
-          }
-        destruct H as [HPer3 [HPer4 Hc]]; clear Hc.
-        apply l6_21 with O A' B' O; Col.
-
-          {
-          intro HOA'B'; assert (HPar : Par_strict A C C B).
-            {
-            apply par_not_col_strict with B; Col.
-            apply l12_9 with O A'; try CopR.
-              apply perp_col0 with O B'; Col; Perp.
-            Perp.
-            }
-          assert (HFalse := not_par_strict_id C A B); apply HFalse; Par.
-          }
-
-          {
-          apply col_permutation_2, cop_perp2__col with B C; Perp; CopR.
-          }
-
-          {
-          apply col_permutation_5, cop_perp2__col with A C; Perp; CopR.
-          }
-        }
-      }
-    }
-  }
+destruct (col_dec A B C) as [HCol|HNCol].
+- exfalso; destruct (l10_2_existence A B O) as [O'' HO''].
+  assert (Hc : forall X, collinear A B X -> congruent O X O'' X)
+    by (intros; apply (is_image_col_cong A B); [auto|apply l10_4|]; assumption).
+  destruct (eq_dec_points O O'') as [|HNE].
+  + subst O''; apply l10_8 in HO''.
+    destruct (l7_20 O A B) as [|HM1]; [ColR|Cong|contradiction|].
+    destruct (l7_20 O A C) as [|HM2];
+    [ColR|apply cong_transitivity with B O; Cong|contradiction|].
+    apply HBC, (symmetric_point_uniqueness A O); assumption.
+  + assert (HCop : Coplanar O O'' A B)
+      by (apply reflect__coplanar in HO''; Cop).
+    assert (HA := Hc A); assert (HB := Hc B); assert (HC := Hc C).
+    assert (HCongA : congruent O A O'' A) by (apply HA; Col).
+    assert (HCongB : congruent O B O'' B) by (apply HB; Col).
+    assert (HCongC : congruent O C O'' C) by (apply HC; Col).
+    apply (Hmain O O''); [assumption|assumption| |assumption|assumption|CongR
+                         |CongR].
+    apply col_cop__cop with B; Col; Cop.
+- destruct (eq_dec_points O O') as [|HNE]; [assumption|exfalso].
+  apply (Hmain O O'); try assumption;
+  apply coplanar_pseudo_trans with A B C; Cop.
 Qed.
-
 
 End Circumcenter2.
 
 Section Circumcenter3.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Lemma midpoint_thales_reci_circum :
-  forall A B C O: Tpoint,
-   Per A C B ->
-   Midpoint O A B ->
-   is_circumcenter O A B C.
+Lemma midpoint_thales_reci_circum : forall A B C O,
+  rightAngle A C B -> midpoint O A B ->
+  circumcenter O A B C.
 Proof.
-intros.
-assert (T:= midpoint_thales_reci A B C O H H0).
-spliter.
-split;finish.
+intros A B C O HPer HO.
+assert (HCong := midpoint_thales_reci A B C O HPer HO); spliter.
+split; finish.
 Qed.
 
-Lemma circumcenter_per :
- forall A B C O,
- A<>B -> B<>C ->
- Per A B C ->
- is_circumcenter O A B C ->
- Midpoint O A C.
+(* Unused in GeoCoq. *)
+Lemma circumcenter_per : forall A B C O,
+  A <> B -> B <> C -> rightAngle A B C -> circumcenter O A B C ->
+  midpoint O A C.
 Proof.
-intros.
-
-Name O' the midpoint of A and C.
-assert (T:= midpoint_thales_reci_circum A C B O' H1 H4).
-assert (O=O').
-apply is_circumcenter_uniqueness with A B C;finish.
-intro.
-treat_equalities.
-apply l8_8 in H1.
-intuition.
-auto using is_circumcenter_perm_1.
-subst;auto.
+intros A B C O HAB HBC HPer HO.
+destruct (midpoint_existence A C) as [O' HO'].
+assert (HO'' := midpoint_thales_reci_circum A C B O' HPer HO').
+assert (HAC : A <> C) by (intro; treat_equalities; apply l8_8 in HPer; auto).
+assert (HOO' : O = O')
+  by (apply is_circumcenter_uniqueness with A B C;
+      [assumption..|apply is_circumcenter_perm_1, HO'']).
+subst; assumption.
 Qed.
 
 End Circumcenter3.

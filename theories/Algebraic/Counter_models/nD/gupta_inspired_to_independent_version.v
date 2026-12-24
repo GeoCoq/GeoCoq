@@ -7,14 +7,14 @@ Require Export GeoCoq.Main.Meta_theory.Parallel_postulates.parallel_postulates.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat.
 From mathcomp Require Import tuple fintype bigop.
 
-Section Gupta_inspired_variant_of_Tarski_neutral_dimensionless_to_independent_Tarski_neutral_dimensionless.
+Section Gupta_neutral_to_independent_Tarski_neutral.
 
-Context `{GTnEQD : Gupta_inspired_variant_of_Tarski_neutral_dimensionless_with_decidable_point_equality}.
+Context {GTnEQD : Gupta_neutral_dec}.
 
 Global Instance PredGIT : predicates.
 Proof. exact (Build_predicates TpointG BetG CongG). Defined.
 
-Global Instance GI_to_IT : independent_Tarski_neutral_dimensionless PredGIT.
+Global Instance GI_to_IT : independent_Tarski_neutral PredGIT.
 Proof.
 split; simpl.
 - exact cong_pseudo_reflexivityG.
@@ -24,15 +24,16 @@ split; simpl.
   exists E; auto.
 - exact five_segmentG.
 - intros A B C P Q HAPC HBQC HAP HPC HBQ HQC H.
-  assert (HNC : ~ Col A B C) by (unfold Col, independence.Col in *; tauto).
+  assert (HNC : ~ collinear A B C)
+    by (unfold collinear, independence.collinear in *; tauto).
   clear H.
   assert (HAC : A <> C) by (intro; treat_equalities; Col).
   assert (HBC : B <> C) by (intro; treat_equalities; Col).
   assert (HPQ : P <> Q).
     {
     intro; subst Q; apply HNC.
-    assert (Col A P C) by (apply bet_col; auto).
-    assert (Col B P C) by (apply bet_col; auto).
+    assert (collinear A P C) by (apply bet_col; auto).
+    assert (collinear B P C) by (apply bet_col; auto).
     apply col_permutation_3, col_transitivity_1 with P; Col.
     }
   destruct (inner_paschG A B C P Q) as [X []]; auto; exists X; split; auto.
@@ -40,17 +41,19 @@ split; simpl.
 - exact bet_inner_transitivityG.
 Defined.
 
-End Gupta_inspired_variant_of_Tarski_neutral_dimensionless_to_independent_Tarski_neutral_dimensionless.
+End Gupta_neutral_to_independent_Tarski_neutral.
 
-Section Gupta_inspired_variant_of_Tarski_euclidean_to_Tarski_euclidean.
+Section Gupta_euclidean_to_Tarski_euclidean.
 
-Context `{GTE : Gupta_inspired_variant_of_Tarski_euclidean}.
+Context {GTnEQD : Gupta_neutral_dec}
+        {GTE    : Gupta_euclidean GTnEQD}.
 
 Global Instance GI_euclidean_to_IT_euclidean :
   independent_Tarski_euclidean PredGIT GI_to_IT.
 Proof.
 assert (HC : forall A B C,
-           independence.Col Tpoint Bet A B C <-> @Col GI_to_T A B C).
+           independence.collinear Tpoint betweenNonStrict A B C <->
+             @collinear GI_to_T A B C).
   {
   intros A B C; split; [|intros [HF|[HF|HF]]; intros [HB1 [HB2 HB3]]; tauto].
   intros HC; elim (col_dec A B C); [auto|intro HF; exfalso].
@@ -70,51 +73,56 @@ clear HNC; destruct HCop as [E [F [G HCop]]]; exists E, F, G.
 destruct HCop as [HNC [HCopA [HCopB [HCopC HCopD]]]].
 split; [intro HF; apply HNC, HC; auto|].
 cut (forall P X Y Z,
-        InPlane P X Y Z -> independence.InP TpointG Bet P X Y Z);
+        InPlane P X Y Z -> independence.InP TpointG betweenNonStrict P X Y Z);
 [intro H; repeat split; apply H; auto|clear - GTE HC; intros P X Y Z].
 intros [Q []]; exists Q; split; apply HC; auto.
 Defined.
 
-End Gupta_inspired_variant_of_Tarski_euclidean_to_Tarski_euclidean.
+End Gupta_euclidean_to_Tarski_euclidean.
 
-Require Import Description.
+From Stdlib Require Import Description.
 
-Section Gupta_inspired_variant_of_Tarski_2D_to_independent_Tarski_2D.
+Section Gupta_2D_to_independent_Tarski_2D.
 
-Context `{GT2D : Gupta_inspired_variant_of_Tarski_2D}.
+Context {GTnEQD : Gupta_neutral_dec}
+        {GT2D   : Gupta_2D GTnEQD}.
 
 Lemma segment_constructionG_f : forall A B C D,
   A <> B -> {X | BetG A B X /\ CongG B X C D}.
 Proof.
-intros; apply constructive_definite_description; rewrite <- unique_existence.
+intros A B C D H; apply constructive_definite_description;
+rewrite <- unique_existence.
 split; [apply segment_constructionG; auto|].
 intros X Y [HBX HCX] [HBY HCY]; apply between_cong_3 with A B; auto.
 apply cong_inner_transitivityG with C D; auto.
 Qed.
 
 Lemma exists_cong_per_f : forall (A B C D E : TpointG),
-  A <> B -> C <> D -> ~ Col A B E ->
-  {X : TpointG | Per A B X /\ CongG B X C D /\ OS A B E X}.
+  A <> B -> C <> D -> ~ collinear A B E ->
+  {X : TpointG | rightAngle A B X /\ CongG B X C D /\ sameSide A B E X}.
 Proof.
-intros; apply constructive_definite_description; rewrite <- unique_existence;
-split; [destruct (@ex_per_cong GI_to_T GI_to_T_PED A B B E C D) as [X [HP []]];
+intros A B C D E H H0 H1; apply constructive_definite_description;
+rewrite <- unique_existence;
+split; [destruct (@ex_per_cong GI_to_T GI_to_T_PED GI_to_T_L2D
+                                     A B B E C D) as [X [HP []]];
         Col; exists X; split; [apply l8_2; auto|split; [apply g2_3|]; Side]|].
 intros X Y [HPX [HCX HOX]] [HPY [HCY HOY]].
-elim (@cong_cop_per2_1  GI_to_T GI_to_T_PED A B X Y);
+elim (@cong_cop_per2_1 GI_to_T GI_to_T_PED GI_to_T_L2D A B X Y);
 auto; [|apply cong_inner_transitivityG with C D; auto|
        apply coplanar_trans_1 with E; Col; Cop].
 intros [HF _]; exfalso; apply l9_9 with A B X Y;
 [apply invert_two_sides, bet__ts|apply one_side_transitivity with E; Side];
 [intro; treat_equalities; apply g2_5 in HCY; tauto| |auto].
 apply not_col_permutation_4, per_not_col; auto.
-intro; treat_equalities; apply g2_5 in HCX; tauto.
+intro H2; treat_equalities; apply g2_5 in HCX; tauto.
 Qed.
 
 Lemma basisG :
   {b : 2.-tuple TpointG |
-   Bet GPB GPA (tnth b (inord 0)) /\ Cong GPA (tnth b (inord 0)) GPA GPB /\
-   Cong GPA (tnth b (inord 1)) GPA GPB /\
-   Cong (tnth b (inord 0)) (tnth b (inord 1)) GPB (tnth b (inord 1))}.
+   betweenNonStrict GPB GPA (tnth b (inord 0)) /\
+   congruent GPA (tnth b (inord 0)) GPA GPB /\
+   congruent GPA (tnth b (inord 1)) GPA GPB /\
+   congruent (tnth b (inord 0)) (tnth b (inord 1)) GPB (tnth b (inord 1))}.
 Proof.
 assert (HNC := lower_dimG).
 assert (HAB : GPA <> GPB)
@@ -122,13 +130,11 @@ assert (HAB : GPA <> GPB)
 destruct (segment_constructionG_f GPB GPA GPA GPB) as [U1 [HB HC1]]; [auto|].
 destruct (exists_cong_per_f U1 GPA GPA GPB GPC) as [U2 [HP [HC2 _]]]; auto;
 [intro H; rewrite H in HC1; apply g2_5 in HC1; tauto| |].
-
   {
-  intro HF; apply HNC; cut (Col GPA GPB GPC); auto.
+  intro HF; apply HNC; cut (collinear GPA GPB GPC); auto.
   assert (GPA <> U1) by (intro; treat_equalities; apply g2_5 in HC1; tauto).
   apply col_transitivity_1 with U1; Col.
   }
-
   {
   exists (cons_tuple U1 (cons_tuple U2 (nil_tuple TpointG))).
   unfold tnth; rewrite 2?inordK //=.
@@ -145,10 +151,8 @@ Global Instance GI2D_to_T2D :
 Proof.
 destruct basisG as [b Hb].
 apply (Build_independent_Tarski_nD PredGIT GI_to_IT {| n := 2 |} GPA GPB b).
-
   {
   assert (HNC := lower_dimG); split.
-
     {
     intro HR1; assert (HR2 : GPB = GPA).
       {
@@ -156,7 +160,6 @@ apply (Build_independent_Tarski_nD PredGIT GI_to_IT {| n := 2 |} GPA GPB b).
       }
     apply HNC; rewrite HR2; right; right; apply between_trivialT.
     }
-
     {
     move: Hb; case/tupleP: b => U1 b; case/tupleP: b => U2 b.
     have: (b = nil_tuple TpointG)=> [|-> /=]; first by rewrite tuple0 //.
@@ -165,7 +168,6 @@ apply (Build_independent_Tarski_nD PredGIT GI_to_IT {| n := 2 |} GPA GPB b).
     move=> [HB [HC1 [HC2 HC3]]]; apply g2_2 in HC1; apply g2_2 in HC2; tauto.
     }
   }
-
   {
   move => P; rewrite /= 2?big_ltn // big_geq // 2?big_ltn // big_geq // => _.
   rewrite 2?big_ltn // big_geq // 2?big_ltn // big_geq //.
@@ -174,17 +176,20 @@ apply (Build_independent_Tarski_nD PredGIT GI_to_IT {| n := 2 |} GPA GPB b).
   case b => //= bP Hb; rewrite /belast_tuple /rot_tuple /tnth /seq.nth /seq.rot.
   rewrite !inordK //= => [[HNE1 [HBet1 [[_ [HC4 _]] [[HC5 _] _]]]] HNE2].
   move: Hb; rewrite /tnth !inordK //=; move => [_ [HC1 [HC2 HC3]]].
-  have HP1 : @Per GI_to_T U2 GPA U1 by exists GPB; split; [split|]; finish.
-  have HP2 : @Per GI_to_T P  GPA U1 by exists GPB; split; [split|]; finish.
-  have {bP} HCol : @Col GI_to_T P U2 GPA.
-  - apply (@per2__col GI_to_T GI_to_T_PED GI2D_to_T2D _ _ U1); finish.
+  have HP1 : @rightAngle GI_to_T U2 GPA U1 by exists GPB; split;
+  [split|]; finish.
+  have HP2 : @rightAngle GI_to_T P  GPA U1 by exists GPB; split;
+  [split|]; finish.
+  have {bP} HCol : @collinear GI_to_T P U2 GPA.
+  - apply (@per2__col GI_to_T GI_to_T_PED GI_to_T_L2D GI2D_to_T2D
+                      _ _ U1); finish.
     intro; apply HNE1; treat_equalities.
     apply (@cong_reverse_identity GI_to_T GPA); Cong.
-  have HC6 : (@Cong GI_to_T GPA P GPA U2) by eCong.
-  elim (@l7_20 GI_to_T GI_to_T_PED GPA P U2); finish.
+  have HC6 : (@congruent GI_to_T GPA P GPA U2) by eCong.
+  elim (@l7_20 GI_to_T GI_to_T_PED GI_to_T_L2D GPA P U2); finish.
   - by intro; treat_equalities; tauto.
   - by move => [HBet2 _]; apply (@between_symmetry GI_to_T); auto.
   }
 Defined.
 
-End Gupta_inspired_variant_of_Tarski_2D_to_independent_Tarski_2D.
+End Gupta_2D_to_independent_Tarski_2D.

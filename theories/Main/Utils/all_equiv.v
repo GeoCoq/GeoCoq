@@ -1,5 +1,5 @@
-Require Export List.
-Require Import Arith.
+From Stdlib Require Export List.
+From Stdlib Require Import Arith.
 
 Definition all_equiv (l: list Prop) :=
   forall x y, In x l -> In y l -> (x <-> y).
@@ -7,11 +7,8 @@ Definition all_equiv (l: list Prop) :=
 Lemma all_equiv_chara : forall l,
   all_equiv l <-> forall x y, In x l -> In y l -> x -> y.
 Proof.
-  unfold all_equiv.
-  intro l; split.
-    intros He x y Hx Hy; rewrite (He x y); auto.
-  intros Himp x y Hxl Hyl.
-  split; apply Himp; assumption.
+intro l; split; [intros He x y Hx Hy; rewrite (He x y); auto|].
+intros Himp x y Hxl Hyl; split; apply Himp; assumption.
 Qed.
 
 Definition all_equiv'_aux (l: list Prop) : Prop.
@@ -21,44 +18,48 @@ induction l; [exact True|].
 exact ((a -> a0) /\ IHl).
 Defined.
 
-Lemma all_equiv'_auxP : forall l n1 n2 d1 d2,
-  l <> nil -> all_equiv'_aux l ->
-  n1 < length l -> n2 < length l -> n1 <= n2 ->
-  nth n1 l d1 -> nth n2 l d2.
+Lemma last_cons_default : forall (l : list Prop) a b,
+  last (b :: l) a = last l b.
 Proof.
-intro l; elim l; [intros ? ? ? ? H; exfalso; apply H; auto|
-                  clear l; intros a l _; revert a].
-elim l; [intro a|clear l; intros b l IHl a]; intros n1 n2 d1 d2 _ H Hn1 Hn2 Hn.
+intro l; induction l as [|c l IHl]; intros a b; [reflexivity|].
+change (last (c :: l) a = last (c :: l) b); rewrite !IHl; reflexivity.
+Qed.
 
-  {
-  simpl in Hn1, Hn2.
-  apply PeanoNat.Nat.lt_1_r in Hn1; rewrite Hn1.
-  apply PeanoNat.Nat.lt_1_r in Hn2; rewrite Hn2; simpl; auto.
-  }
+Lemma in_last : forall (l : list Prop) a, In (last l a) (a :: l).
+Proof.
+intro l; induction l as [|b l IHl]; intro a; [left; reflexivity|].
+rewrite last_cons_default; right; apply IHl.
+Qed.
 
-  {
-  destruct H as [HI H]. generalize dependent n2. generalize dependent n1; intro n1.
-  elim n1; [|clear n1; intros n1 IHn1]; intro Hn1.
+(** Along the chain a -> b -> ... -> last, the head implies every element and
+    every element implies the last one. *)
 
-    {
-    intro n2; elim n2; [simpl; auto|clear n2; intros n2 IHn2 Hn2 _ Ha].
-    simpl in Ha; apply HI in Ha; apply IHl with 0 d1; auto; simpl in *;
-    [discriminate|apply PeanoNat.Nat.lt_0_succ| |apply Nat.le_0_l].
-    apply Nat.succ_lt_mono; auto.
-    }
+Lemma all_equiv'_aux__head : forall l a y,
+  all_equiv'_aux (a :: l) -> In y (a :: l) -> a -> y.
+Proof.
+intro l; induction l as [|b l IHl]; intros a y Haux [HE|Hy] Ha;
+[subst; assumption|destruct Hy|subst; assumption|].
+destruct Haux as [Hab Haux]; apply (IHl b); [assumption..|apply Hab, Ha].
+Qed.
 
-    {
-    intro n2; elim n2;
-    [intros _ HF; apply PeanoNat.Nat.nle_succ_0 in HF; intuition|
-     clear n2; intros n2 IHn2 Hn2 HLe H'].
-    assert (Hnth : forall n (l : list Prop) a d,
-                     nth (S n) (a :: l) d = nth n l d)
-      by (intro n; induction n; simpl; auto).
-    rewrite Hnth; rewrite Hnth in H'; clear Hnth; apply IHl with n1 d1; auto;
-    [discriminate|simpl in Hn1|simpl in Hn2|apply le_S_n]; auto; simpl;
-    apply Nat.succ_lt_mono; auto.
-    }
-  }
+Lemma all_equiv'_aux__last : forall l a x,
+  all_equiv'_aux (a :: l) -> In x (a :: l) -> x -> last l a.
+Proof.
+intro l; induction l as [|b l IHl]; intros a x Haux Hx HX.
+- destruct Hx as [HE|[]]; subst; assumption.
+- rewrite last_cons_default.
+  destruct Haux as [Hab Haux]; destruct Hx as [HE|Hx].
+  + subst x; apply (IHl b b); [assumption|left; reflexivity|apply Hab, HX].
+  + apply (IHl b x); assumption.
+Qed.
+
+Lemma all_equiv_impl__all_equiv'_aux : forall l,
+  (forall x y, In x l -> In y l -> x -> y) -> all_equiv'_aux l.
+Proof.
+intro l; induction l as [|a l IHl]; intro Himp; [exact I|].
+destruct l as [|b l]; [exact I|].
+split; [apply Himp; [left|right; left]; reflexivity|].
+apply IHl; intros x y Hx Hy; apply Himp; right; assumption.
 Qed.
 
 Definition all_equiv' (l: list Prop) : Prop.
@@ -70,54 +71,18 @@ Defined.
 Lemma all_equiv__equiv : forall l, all_equiv l <-> all_equiv' l.
 Proof.
 intro l; split.
-
-  {
-  elim l; [simpl; auto|clear l; intros a l _; revert a].
-  elim l; [simpl; intros; split; auto|clear l; intros b l _ a H; split].
-
-    {
-    apply H; [apply in_eq|clear H; apply in_cons; revert b; revert a].
-    elim l; [simpl; auto|clear l; intros b l IHl d a].
-    assert (H : last (a :: b :: l) = last (b :: l))
-      by (induction l; simpl; auto); rewrite H; apply in_cons; auto.
-    }
-
-    {
-    revert H; revert b; revert a; elim l; [|clear l; intros c l IHl a b H];
-    [simpl; intros a b H; split; auto; apply H; [apply in_cons|]; apply in_eq|].
-    split; [apply H; [apply in_cons|]; apply in_eq|].
-    apply IHl; intros x y Hx Hy; apply H; apply in_cons; auto.
-    }
-  }
-
-  {
-  elim l; [unfold all_equiv; simpl; tauto|clear l; intros a l _; revert a].
-  elim l;[ unfold all_equiv; simpl; intros a _ x y Hx Hy;
-           elim Hx; [clear Hx; intro Hx|tauto];
-           elim Hy; [clear Hy; intro Hy|tauto];
-           rewrite <- Hx; rewrite Hy; tauto|clear l; intros b l _ a H].
-  intros x y Hx Hy; destruct H as [Hend Hbeg].
-  destruct (In_nth _ _ a Hx) as [n1 Hn1]; clear Hx; destruct Hn1 as [Hn1 Hx].
-  destruct (In_nth _ _ a Hy) as [n2 Hn2]; clear Hy; destruct Hn2 as [Hn2 Hy].
-  assert (Hlast : nth (S (length l)) (a :: b :: l) a = last (b :: l) a).
-    {
-    transitivity (nth (length l) (b :: l) a); [simpl; auto|].
-    generalize dependent b. intros b _ _ _ _ _ _; clear n1 n2 x y.
-    revert b; revert a; elim l; [simpl; auto|clear l; intros b l IHl d a].
-    transitivity (nth (S (length l)) (a :: b :: l) d); [simpl; auto|].
-    transitivity (nth (length l) (b :: l) d); [simpl; auto|].
-    rewrite IHl; simpl; auto.
-    }
-  assert (HaE : a = nth 0 (a :: b :: l) a) by (simpl; auto).
-  rewrite <- Hlast in Hend; clear Hlast; rewrite <- Hx; rewrite <- Hy.
-  elim (PeanoNat.Nat.lt_ge_cases n1 n2); intro HLe; split;
-  try solve[apply all_equiv'_auxP; auto;
-            try apply PeanoNat.Nat.lt_le_incl; auto; discriminate];
-  intro H; cut a; try (intro Ha; rewrite HaE in Ha; revert Ha);
-  try(apply Hend; revert H); apply all_equiv'_auxP; auto; try discriminate;
-  try apply PeanoNat.Nat.le_0_l; simpl in *; try apply PeanoNat.Nat.lt_0_succ;
-  apply PeanoNat.Nat.lt_succ_r; auto.
-  }
+- intro He; destruct l as [|a l]; [exact I|split].
+  + destruct (He (last l a) a) as [HImp _];
+    [apply in_last|left; reflexivity|].
+    exact HImp.
+  + apply all_equiv_impl__all_equiv'_aux.
+    intros x y Hx Hy; apply He; assumption.
+- destruct l as [|a l]; [intros _ x y []|].
+  intros [Hend Haux] x y Hx Hy; split; intro H.
+  + apply (all_equiv'_aux__head l a); [assumption..|].
+    apply Hend, (all_equiv'_aux__last l a x); assumption.
+  + apply (all_equiv'_aux__head l a); [assumption..|].
+    apply Hend, (all_equiv'_aux__last l a y); assumption.
 Qed.
 
 Definition stronger (l1 l2 : list Prop) :=
@@ -129,48 +94,41 @@ Definition all_equiv_under (l1 l2 : list Prop) :=
 Lemma all_equiv_under_chara : forall l1 l2,
   all_equiv_under l1 l2 <-> forall x, In x l1 -> x -> all_equiv l2.
 Proof.
-  unfold all_equiv_under, all_equiv.
-  intros; split; intros; eauto.
+unfold all_equiv_under, all_equiv.
+intros l1 l2; split; intros; eauto.
 Qed.
 
 Lemma all_equiv2_impl__stronger : forall l1 l2 x y,
-  all_equiv l1 -> all_equiv l2 -> In x l1 -> In y l2 -> (x -> y) -> stronger l1 l2.
+  all_equiv l1 -> all_equiv l2 -> In x l1 -> In y l2 -> (x -> y) ->
+  stronger l1 l2.
 Proof.
-  intros l1 l2 x y Heq1 Heq2 HxIn HyIn Hxy x1 y1 Hx1In Hy1In.
-  rewrite (Heq1 x1 x); [rewrite (Heq2 y1 y)|..]; assumption.
+intros l1 l2 x y Heq1 Heq2 HxIn HyIn Hxy x1 y1 Hx1In Hy1In.
+rewrite (Heq1 x1 x); [rewrite (Heq2 y1 y)|..]; assumption.
 Qed.
 
 Lemma stronger2__stronger_right : forall l1 l2 l2',
   stronger l1 l2 -> stronger l1 l2' -> stronger l1 (l2++l2').
 Proof.
-  intros l1 l2 l2' Hs Hs' x y Hx Hy.
-  apply in_app_or in Hy.
-  destruct Hy.
-    apply Hs; assumption.
-    apply Hs'; assumption.
+intros l1 l2 l2' Hs Hs' x y Hx Hy.
+apply in_app_or in Hy; [destruct Hy as [Hy|Hy]|..];
+[apply Hs|apply Hs']; assumption.
 Qed.
 
 Lemma stronger2__stronger_left : forall l1 l1' l2,
   stronger l1 l2 -> stronger l1' l2 -> stronger (l1++l1') l2.
 Proof.
-  intros l1 l1' l2 Hs Hs' x y Hx Hy.
-  apply in_app_or in Hx.
-  destruct Hx.
-    apply Hs; assumption.
-    apply Hs'; assumption.
+intros l1 l1' l2 Hs Hs' x y Hx Hy.
+apply in_app_or in Hx; [destruct Hx as [Hx|Hx]|..];
+[apply Hs|apply Hs']; assumption.
 Qed.
 
 Lemma stronger_transitivity : forall l1 l2 l3,
   stronger l1 l2 -> stronger l2 l3 -> l2 <> nil -> stronger l1 l3.
 Proof.
-  intros l1 l2 l3 Hs1 Hs2 Hl2 x z Hx Hz.
-  destruct l2.
-    intuition.
-  unfold stronger in *.
-  specialize Hs1 with x P.
-  specialize Hs2 with P z.
-  simpl in *.
-  auto.
+intros l1 l2 l3 Hs1 Hs2 Hl2 x z Hx Hz HX.
+destruct l2 as [|P l2]; [exfalso; apply Hl2; reflexivity|].
+apply (Hs2 P); [left; reflexivity|assumption|].
+apply (Hs1 x); [assumption|left; reflexivity|assumption].
 Qed.
 
 Lemma all_equiv2_stronger2__all_equiv : forall l1 l2,
@@ -178,28 +136,27 @@ Lemma all_equiv2_stronger2__all_equiv : forall l1 l2,
   stronger l1 l2 -> stronger l2 l1 ->
   all_equiv (l1++l2).
 Proof.
-  intros l1 l2 He1 He2 Hs1 Hs2 x y Hx Hy.
-  apply in_app_or in Hx.
-  apply in_app_or in Hy.
-  destruct Hx; destruct Hy; auto; split.
-    apply Hs1; assumption.
-    apply Hs2; assumption.
-    apply Hs2; assumption.
-    apply Hs1; assumption.
+intros l1 l2 He1 He2 Hs1 Hs2 x y Hx Hy.
+apply in_app_or in Hx; [destruct Hx as [Hx|Hx]|..]; apply in_app_or in Hy;
+destruct Hy as [Hy|Hy];
+[apply He1|split; [apply Hs1|apply Hs2]|split; [apply Hs2|apply Hs1]
+|apply He2]; assumption.
 Qed.
 
 Lemma all_equiv3_stronger3__all_equiv : forall l1 l2 l3,
   l1 <> nil -> l2 <> nil -> l3 <> nil ->
   all_equiv l1 -> all_equiv l2 -> all_equiv l3 ->
-  stronger l1 l2 -> stronger l2 l3 ->  stronger l3 l1 ->
+  stronger l1 l2 -> stronger l2 l3 -> stronger l3 l1 ->
   all_equiv (l1++l2++l3).
 Proof.
-  intros l1 l2 l3 H1 H2 H3 He1 He2 He3 Hs1 Hs2 Hs3.
-  apply all_equiv2_stronger2__all_equiv.
-    assumption.
-    apply all_equiv2_stronger2__all_equiv; [..|apply stronger_transitivity with l1]; assumption.
-    apply stronger2__stronger_right; [|apply stronger_transitivity with l2]; assumption.
-    apply stronger2__stronger_left; [apply stronger_transitivity with l3|]; assumption.
+intros l1 l2 l3 H1 H2 H3 He1 He2 He3 Hs1 Hs2 Hs3.
+apply all_equiv2_stronger2__all_equiv; [assumption| | |].
+- apply all_equiv2_stronger2__all_equiv;
+  [..|apply stronger_transitivity with l1]; assumption.
+- apply stronger2__stronger_right;
+  [|apply stronger_transitivity with l2]; assumption.
+- apply stronger2__stronger_left;
+  [apply stronger_transitivity with l3|]; assumption.
 Qed.
 
 Lemma all_equiv2_impl2__all_equiv : forall l1 l2 x y x' y',
@@ -208,10 +165,10 @@ Lemma all_equiv2_impl2__all_equiv : forall l1 l2 x y x' y',
   In x' l2 -> In y' l1 -> (x' -> y') ->
   all_equiv (l1++l2).
 Proof.
-  intros l1 l2 x y x' y'; intros.
-  apply all_equiv2_stronger2__all_equiv; trivial.
-    apply all_equiv2_impl__stronger with x y; assumption.
-    apply all_equiv2_impl__stronger with x' y'; assumption.
+intros l1 l2 x y x' y' He1 He2 Hx Hy Hxy Hx' Hy' Hxy'.
+apply all_equiv2_stronger2__all_equiv; [assumption|assumption| |].
+- apply all_equiv2_impl__stronger with x y; assumption.
+- apply all_equiv2_impl__stronger with x' y'; assumption.
 Qed.
 
 Lemma all_equiv3_impl3__all_equiv : forall l1 l2 l3 x y x' y' x'' y'',
@@ -221,33 +178,40 @@ Lemma all_equiv3_impl3__all_equiv : forall l1 l2 l3 x y x' y' x'' y'',
   In x'' l3 -> In y'' l1 -> (x'' -> y'') ->
   all_equiv (l1++l2++l3).
 Proof.
-  intros l1 l2 l3 x y x' y' x'' y''; intros.
-  apply all_equiv3_stronger3__all_equiv; trivial; try (intro He; rewrite He in *; auto).
-    apply all_equiv2_impl__stronger with x y; assumption.
-    apply all_equiv2_impl__stronger with x' y'; assumption.
-    apply all_equiv2_impl__stronger with x'' y''; assumption.
+intros l1 l2 l3 x y x' y' x'' y'' He1 He2 He3 Hx Hy Hxy Hx' Hy' Hxy'
+       Hx'' Hy'' Hxy''.
+apply all_equiv3_stronger3__all_equiv;
+[intro; subst; destruct Hx|intro; subst; destruct Hx'
+|intro; subst; destruct Hx''|assumption..| | |].
+- apply all_equiv2_impl__stronger with x y; assumption.
+- apply all_equiv2_impl__stronger with x' y'; assumption.
+- apply all_equiv2_impl__stronger with x'' y''; assumption.
+Qed.
+
+Lemma all_equiv_hub : forall (l : list Prop) (h : Prop),
+  (forall x, In x l -> x -> h) -> (h -> forall y, In y l -> y) ->
+  all_equiv l.
+Proof.
+intros l h Hto Hfrom; apply all_equiv_chara; intros x y Hx Hy HX.
+apply Hfrom; [apply (Hto x)|]; assumption.
 Qed.
 
 Lemma all_equiv_trivial : forall x, all_equiv (x::nil).
 Proof.
-  unfold all_equiv; simpl.
-  induction 1;[|contradiction].
-  induction 1;[|contradiction].
-  subst; reflexivity.
+intros x y z [Hy|[]] [Hz|[]]; subst; reflexivity.
 Qed.
 
 Lemma incl_preserves_all_equiv : forall l1 l2,
   incl l1 l2 -> all_equiv l2 -> all_equiv l1.
 Proof.
-  unfold all_equiv.
-  intros; eauto.
+intros l1 l2 Hincl He x y Hx Hy; apply He; apply Hincl; assumption.
 Qed.
 
 Lemma incl_preserves_stronger : forall l1 l2 l1' l2',
   incl l1 l1' -> incl l2 l2' -> stronger l1' l2' -> stronger l1 l2.
 Proof.
-  intros l1 l2 l1' l2' Hi1 Hi2 Hs x y Hxl1 Hyl2.
-  apply Hs; auto.
+intros l1 l2 l1' l2' Hi1 Hi2 Hs x y Hxl1 Hyl2.
+apply Hs; auto.
 Qed.
 
 Ltac inlist := simpl; repeat (try (left; reflexivity); right).

@@ -1,10 +1,13 @@
 Require Export GeoCoq.Axioms.euclidean_area_axioms.
 Require Export GeoCoq.Elements.euclid_to_area.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_squarerectangle.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax:euclidean_euclidean}.
+Context {EN  : euclidean_neutral}
+        {ERC : euclidean_neutral_ruler_compass EN}
+        {Ax  : euclidean_euclidean ERC}.
 
 Existing Instance area_follows_Euclid.
 
@@ -13,19 +16,17 @@ Lemma proposition_48A :
    SQ A B C D -> SQ a b c d -> EF A B C D a b c d ->
    Cong A B a b.
 Proof.
-intros.
+intros A B C D a b c d H H0 H1.
 assert (PG A B C D) by (conclude lemma_squareparallelogram).
 assert (PG a b c d) by (conclude lemma_squareparallelogram).
 assert (Cong_3 B A D D C B) by (conclude proposition_34).
 assert (Cong_3 b a d d c b) by (conclude proposition_34).
-assert ((Par A B C D /\ Par A D B C)) by (conclude_def PG ).
-assert (nCol A B D) by (forward_using lemma_parallelNC).
-assert (nCol B A D) by (forward_using lemma_NCorder).
+assert ((Par A B C D /\ Par A D B C)) by (conclude_def PG );split_hyps.
+assert (nCol B A D) by (forward_using lemma_parallelNC).
 assert (Triangle B A D) by (conclude_def Triangle ).
 assert (ET B A D D C B) by (conclude axiom_congruentequal).
-assert ((Par a b c d /\ Par a d b c)) by (conclude_def PG ).
-assert (nCol a b d) by (forward_using lemma_parallelNC).
-assert (nCol b a d) by (forward_using lemma_NCorder).
+assert ((Par a b c d /\ Par a d b c)) by (conclude_def PG );split_hyps.
+assert (nCol b a d) by (forward_using lemma_parallelNC).
 assert (Triangle b a d) by (conclude_def Triangle ).
 assert (ET b a d d c b) by (conclude axiom_congruentequal).
 assert (ET B A D B D C) by (forward_using axiom_ETpermutation).
@@ -41,16 +42,12 @@ assert (RE a b c d) by (conclude lemma_squarerectangle).
 assert (CR A C B D) by (conclude_def RE ).
 assert (CR a c b d) by (conclude_def RE ).
 assert (Par A B C D) by (conclude_def PG ).
-assert (nCol A B D) by (forward_using lemma_parallelNC).
 assert (Par a b c d) by (conclude_def PG ).
-assert (nCol a b d) by (forward_using lemma_parallelNC).
 assert (TS A B D C) by (forward_using lemma_crossimpliesopposite).
 assert (TS a b d c) by (forward_using lemma_crossimpliesopposite).
 assert (ET A B D a b d) by (conclude axiom_halvesofequals).
 assert (Cong a b d a) by (conclude_def SQ ).
 assert (Cong A B D A) by (conclude_def SQ ).
-assert (Cong a b a d) by (forward_using lemma_congruenceflip).
-assert (Cong A B A D) by (forward_using lemma_congruenceflip).
 assert (~ Lt a b A B).
  {
  intro.
@@ -62,18 +59,15 @@ assert (~ Lt a b A B).
  assert (Tf:exists F, (BetS A F D /\ Cong A F a d)) by (conclude_def Lt );destruct Tf as [F];spliter.
  assert (Per D A B) by (conclude_def SQ ).
  assert (Per d a b) by (conclude_def SQ ).
- assert (neq A D) by (forward_using lemma_betweennotequal).
- assert (neq A B) by (forward_using lemma_betweennotequal).
+ assert_diffs.
  assert (Out A D F) by (conclude lemma_ray4).
  assert (Out A B E) by (conclude lemma_ray4).
- assert (nCol D A B) by (forward_using lemma_NCorder).
+ assert (nCol D A B) by (forward_using lemma_parallelNC).
  assert (CongA D A B D A B) by (conclude lemma_equalanglesreflexive).
- assert (CongA D A B F A E) by (conclude lemma_equalangleshelper).
- assert (CongA F A E D A B) by (conclude lemma_equalanglessymmetric).
+ assert (CongA F A E D A B) by (perm_apply lemma_equalangleshelper).
  assert (Per F A E) by (conclude lemma_equaltorightisright).
  assert (CongA F A E d a b) by (conclude lemma_Euclid4).
  assert (Cong F E d b) by (conclude proposition_04).
- assert (Cong F A d a) by (forward_using lemma_congruenceflip).
  assert (Cong_3 F A E d a b) by (conclude_def Cong_3 ).
  assert (nCol F A E) by (conclude lemma_rightangleNC).
  assert (Triangle F A E) by (conclude_def Triangle ).
@@ -98,18 +92,15 @@ assert (~ Lt A B a b).
  assert (Tf:exists f, (BetS a f d /\ Cong a f A D)) by (conclude_def Lt );destruct Tf as [f];spliter.
  assert (Per d a b) by (conclude_def SQ ).
  assert (Per D A B) by (conclude_def SQ ).
- assert (neq a d) by (forward_using lemma_betweennotequal).
- assert (neq a b) by (forward_using lemma_betweennotequal).
+ assert_diffs.
  assert (Out a d f) by (conclude lemma_ray4).
  assert (Out a b e) by (conclude lemma_ray4).
- assert (nCol d a b) by (forward_using lemma_NCorder).
+ assert (nCol d a b) by (forward_using lemma_parallelNC).
  assert (CongA d a b d a b) by (conclude lemma_equalanglesreflexive).
- assert (CongA d a b f a e) by (conclude lemma_equalangleshelper).
- assert (CongA f a e d a b) by (conclude lemma_equalanglessymmetric).
+ assert (CongA f a e d a b) by (perm_apply lemma_equalangleshelper).
  assert (Per f a e) by (conclude lemma_equaltorightisright).
  assert (CongA f a e D A B) by (conclude lemma_Euclid4).
  assert (Cong f e D B) by (conclude proposition_04).
- assert (Cong f a D A) by (forward_using lemma_congruenceflip).
  assert (Cong_3 f a e D A B) by (conclude_def Cong_3 ).
  assert (nCol f a e) by (conclude lemma_rightangleNC).
  assert (Triangle f a e) by (conclude_def Triangle ).
@@ -123,8 +114,7 @@ assert (~ Lt A B a b).
  assert (~ ET d a b f a e) by (conclude axiom_deZolt2).
  contradict.
  }
-assert (neq A B) by (forward_using lemma_NCdistinct).
-assert (neq a b) by (forward_using lemma_NCdistinct).
+assert_diffs.
 assert (Cong A B a b) by (conclude lemma_trichotomy1).
 close.
 Qed.

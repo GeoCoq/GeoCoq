@@ -1,239 +1,60 @@
 Require Export GeoCoq.Main.Highschool.circumcenter.
+Require Import GeoCoq.Main.Annexes.circles.
 
-Section Concyclic.
+Section concyclic.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Definition Concyclic A B C D := Coplanar A B C D /\ exists O, Cong O A O B /\ Cong O A O C /\ Cong O A O D.
+(** The circumcenter of a triangle is the center of its circumscribed circle. *)
 
-Lemma concyclic_aux : forall A B C D, Concyclic A B C D ->
-  exists O, Cong O A O B /\ Cong O A O C /\ Cong O A O D /\ Coplanar A B C O.
+Lemma circumcenter__inscribedTriangle : forall G A B C,
+  circumcenter G A B C -> inscribedTriangle A B C G A.
 Proof.
-  intros A B C D [HCop [O1]]; spliter.
-  destruct (col_dec A B C).
-    exists O1; repeat split; Cop.
-  destruct (l11_62_existence A B C O1) as [O []].
-  exists O.
-  repeat split; try apply cong2_per2__cong with O1 O1; finish.
+intros G A B C HG.
+destruct (circumcenter_cong G A B C HG) as [HCong1 [HCong2 HCong3]].
+destruct HG as [_ [_ HCop]].
+unfold inscribedTriangle, onCircle; repeat split; [Cong|CongR|CongR|Cop].
 Qed.
 
+(* Unused in GeoCoq. *)
+Lemma inscribedTriangle__circumcenter : forall A B C O P,
+  inscribedTriangle A B C O P -> circumcenter O A B C.
+Proof.
+intros A B C O P [HA [HB [HC HCop]]].
+unfold onCircle in *; repeat split; [CongR|CongR|Cop].
+Qed.
+
+(* Unused in GeoCoq. *)
 Lemma concyclic_trans : forall A B C D E,
- ~ Col A B C ->
- Concyclic A B C D  -> Concyclic A B C E -> Concyclic A B D E.
+  ~ collinear A B C -> concyclic A B C D -> concyclic A B C E ->
+  concyclic A B D E.
 Proof.
-intros.
-split.
-unfold Concyclic in *; spliter; CopR.
-apply concyclic_aux in H0.
-apply concyclic_aux in H1.
-decompose [ex and] H0;clear H0.
-decompose [ex and] H1;clear H1.
-exists x.
-repeat split;Cong.
-assert (x=x0).
-assert_diffs.
-apply is_circumcenter_uniqueness with A B C;try assumption.
-repeat split; [CongR..|Cop].
-repeat split; [CongR..|Cop].
-subst.
-Cong.
+intros A B C D E HNCol HD HE.
+destruct (concyclic_aux A B C D HD) as [O [P [HIns HD']]].
+destruct (concyclic_aux A B C E HE) as [O' [P' [HIns' HE']]].
+assert (HAB : A <> B) by (intro; subst; Col).
+assert (HAC : A <> C) by (intro; subst; Col).
+assert (HBC : B <> C) by (intro; subst; Col).
+assert (HEqC : EqC O' P' O P) by (apply (cop2_onc6__eqc A B C); assumption).
+destruct HD as [HCop1 _]; destruct HE as [HCop2 _].
+split; [CopR|].
+destruct HIns as [HA [HB _]].
+exists O, P; repeat split; [assumption|assumption|assumption|].
+apply HEqC; assumption.
 Qed.
 
-Lemma concyclic_perm_1: forall A B C D,
-  Concyclic A B C D -> Concyclic A B D C.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_2 : forall A B C D,
-  Concyclic A B C D -> Concyclic A C B D.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_3 : forall A B C D,
-  Concyclic A B C D -> Concyclic A C D B.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_4 : forall A B C D,
-  Concyclic A B C D -> Concyclic A D B C.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_5 : forall A B C D,
-  Concyclic A B C D -> Concyclic A D C B.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_6 : forall A B C D,
-  Concyclic A B C D -> Concyclic B A C D.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_7 : forall A B C D,
-  Concyclic A B C D -> Concyclic B A D C.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_8 : forall A B C D,
-  Concyclic A B C D -> Concyclic B C A D.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_9 : forall A B C D,
-  Concyclic A B C D -> Concyclic B C D A.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_10 : forall A B C D,
-  Concyclic A B C D -> Concyclic B D A C.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_11 : forall A B C D,
-  Concyclic A B C D -> Concyclic B D C A.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_12 : forall A B C D,
-  Concyclic A B C D -> Concyclic C A B D.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_13 : forall A B C D,
-  Concyclic A B C D -> Concyclic C A D B.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_14 : forall A B C D,
-  Concyclic A B C D -> Concyclic C B A D.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_15 : forall A B C D,
-  Concyclic A B C D -> Concyclic C B D A.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_16 : forall A B C D,
-  Concyclic A B C D -> Concyclic C D A B.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_17 : forall A B C D,
-  Concyclic A B C D -> Concyclic C D B A.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_18 : forall A B C D,
-  Concyclic A B C D -> Concyclic D A B C.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_19 : forall A B C D,
-  Concyclic A B C D -> Concyclic D A C B.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_20 : forall A B C D,
-  Concyclic A B C D -> Concyclic D B A C.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_21 : forall A B C D,
-  Concyclic A B C D -> Concyclic D B C A.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_22 : forall A B C D,
-  Concyclic A B C D -> Concyclic D C A B.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
-Lemma concyclic_perm_23 : forall A B C D,
-  Concyclic A B C D -> Concyclic D C B A.
-Proof.
-intros A B C D H.
-destruct H as [H1 [X H2]].
-split; [Cop|spliter; exists X; repeat split; CongR..].
-Qed.
-
+(* Unused in GeoCoq. *)
 Lemma concyclic_1123 : forall A B C,
- ~ Col A B C ->
- Concyclic A A B C.
+  ~ collinear A B C -> concyclic A A B C.
 Proof.
-intros A B C HABC.
-unfold Concyclic.
-split.
-apply coplanar_trivial.
-destruct (exists_circumcenter A B C HABC) as [G HG].
-exists G.
-apply circumcenter_cong in HG;spliter;repeat split;Cong.
+intros A B C HNCol.
+split; [apply coplanar_trivial|].
+destruct (exists_circumcenter A B C HNCol) as [G HG].
+apply circumcenter__inscribedTriangle in HG; destruct HG as [HA [HB [HC _]]].
+exists G, A; repeat split; assumption.
 Qed.
 
-End Concyclic.
+End concyclic.

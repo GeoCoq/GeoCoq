@@ -1,0 +1,35 @@
+# Check that the whole development compiles.
+#
+# The image is maintained by the MathComp team on top of the official
+# rocq/rocq-prover images: it already contains Rocq 9.0, Stdlib 9.0,
+# MathComp 2.4.0, Hierarchy Builder and Elpi, so nothing heavy is rebuilt.
+# Only mathcomp-algebra-tactics (needed by theories/Algebraic) is installed,
+# and a recent dune is bootstrapped from source since the image ships
+# dune 3.17 while dune-project requires dune >= 3.21.  The prebuilt
+# binaries of ocaml-dune/dune-bin stop at 3.21.0, which queries
+# `rocq --config`: Rocq 9.0 lacks it, so the stdlib is not found.
+# dune 3.23 queries `coqc --config` instead, which works with Rocq 9.0.
+
+
+variables:
+  DUNE_VERSION: "3.23.1"
+
+build:
+  image: mathcomp/mathcomp:2.4.0-rocq-prover-9.0
+  timeout: 2h
+  before_script:
+    - eval $(opam env)
+    # The checkout belongs to root, the image runs as the user rocq.
+    - sudo chown -R "$(id -u):$(id -g)" . || true
+    - opam install -y coq-mathcomp-algebra-tactics
+    - curl -sSL "https://github.com/ocaml/dune/releases/download/${DUNE_VERSION}/dune-${DUNE_VERSION}.tbz"
+      | tar -xj -C /tmp
+    - (cd "/tmp/dune-${DUNE_VERSION}" && ocaml boot/bootstrap.ml > /dev/null)
+    - mkdir -p "$HOME/dune-bin"
+    - cp "/tmp/dune-${DUNE_VERSION}/_boot/dune.exe" "$HOME/dune-bin/dune"
+    - export PATH="$HOME/dune-bin:$PATH"
+    - rocq --version
+    - dune --version
+    - opam list --installed | grep -E "rocq-core|rocq-stdlib|mathcomp"
+  script:
+    - dune build -j "${NJOBS:-2}"

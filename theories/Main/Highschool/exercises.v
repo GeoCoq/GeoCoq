@@ -3,64 +3,33 @@ Require Export GeoCoq.Main.Highschool.varignon.
 
 Section Exercises.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
+(* Unused in GeoCoq. *)
 Lemma Per_mid_rectangle : forall A B C I J K,
-  A <> B ->
-  B <> C ->
-  Per B A C ->
-  Midpoint I B C ->
-  Midpoint J A C ->
-  Midpoint K A B ->
-  Rectangle A J I K.
+  A <> B -> A <> C -> rightAngle B A C ->
+  midpoint I B C -> midpoint J A C -> midpoint K A B ->
+  rectangle A J I K.
 Proof.
-intros.
-assert_diffs.
-assert_cols.
-elim (eq_dec_points A C); intro; apply plg_per_rect.
-
-  treat_equalities.
-  assert (HM : exists M : Tpoint, Midpoint M J I) by (apply midpoint_existence); decompose [ex] HM; repeat split; intuition; exists x; intuition.
-
-  treat_equalities; intuition auto with perp.
-
-  assert( Par A B J I /\ Par A C I K /\ Par B C J K /\
-    Cong A K I J /\ Cong B K I J /\ Cong A J I K /\ Cong C J I K /\ Cong B I J K /\ Cong C I J K)
-  by (apply triangle_mid_par_cong; intuition).
-  spliter.
-
-  elim (col_dec A B C); intro; assert_diffs.
-
-    apply parallelogram_to_plg; unfold Parallelogram; right; unfold Parallelogram_flat; repeat split.
+intros A B C I J K HAB HAC HPer HI HJ HK.
+assert (HNCol : ~ collinear B A C) by (apply per_not_col; auto).
+assert (HAJ : A <> J) by (intro; treat_equalities; auto).
+assert (HAK : A <> K) by (intro; treat_equalities; auto).
+assert (HCol1 := midpoint_col A J C HJ).
+assert (HCol2 := midpoint_col A K B HK).
+assert (HCol3 := midpoint_col B I C HI).
+apply plg_per_rect.
+- apply ncol123_plg__plgs.
+  + intro; apply HNCol.
+    assert (HIC : I <> C) by (intro; treat_equalities; Col).
     ColR.
-    ColR.
-    assumption.
-
-    assumption.
-
-    right; intro; subst; assert (B = C) by (apply symmetric_point_uniqueness with A K; assumption); contradiction.
-
-    apply pars_par_plg.
-
-      assert (Par_strict A B J I /\ Par_strict A C I K /\ Par_strict B C J K /\
-        Cong A K I J /\ Cong B K I J /\ Cong A J I K /\ Cong C J I K /\ Cong B I J K /\ Cong C I J K)
-      by (apply triangle_mid_par_strict_cong; intuition).
-      spliter.
-      apply par_strict_symmetry; apply par_strict_col_par_strict with C;
-      intuition auto with col par;
-      apply par_strict_symmetry; apply par_strict_right_comm; assumption; Col.
-
-      assert (Par_strict A B J I /\ Par_strict A C I K /\ Par_strict B C J K /\
-        Cong A K I J /\ Cong B K I J /\ Cong A J I K /\ Cong C J I K /\ Cong B I J K /\ Cong C I J K)
-      by (apply triangle_mid_par_strict_cong; intuition).
-      spliter.
-      apply par_symmetry; apply par_col_par with B;
-      intuition auto with col par;
-      apply par_symmetry; apply par_strict_par; assumption.
-
-  left; apply l8_3 with B; try apply l8_2; try apply l8_3 with C; try apply l8_2;
-  try assumption; intuition auto with col.
-
+  + apply (varignon' A A C B);
+    [left; assumption|apply l7_3_2|assumption|Midpoint|assumption].
+- left; apply per_col with C; [auto| |Col].
+  apply l8_2, per_col with B; [auto|Perp|Col].
 Qed.
 
 (**
@@ -89,32 +58,16 @@ C'est une appliquette Java créée avec GeoGebra ( www.geogebra.org) - Il semble
 </applet>
 *)
 
-Ltac assert_diffs_by_cases :=
- repeat match goal with
- | A: Tpoint, B: Tpoint |- _ => not_exist_hyp_comm A B;induction (eq_dec_points A B);[treat_equalities;solve [finish|trivial] |idtac]
-end.
-
-Lemma quadrileral_midpoints:
- forall A B C D I J K L X Y,
-  ~ Col I J K ->
-  Midpoint I A B ->
-  Midpoint J B C ->
-  Midpoint K C D ->
-  Midpoint L A D ->
-  Midpoint X I K ->
-  Midpoint Y J L ->
+(* Unused in GeoCoq. *)
+Lemma quadrileral_midpoints : forall A B C D I J K L X Y,
+  ~ collinear I J K ->
+  midpoint I A B -> midpoint J B C -> midpoint K C D -> midpoint L A D ->
+  midpoint X I K -> midpoint Y J L ->
   X = Y.
 Proof.
-intros.
-assert_diffs_by_cases.
-assert (Parallelogram I J K L)
-  by (apply (varignon A B C D I J K L);finish).
-assert (Midpoint X J L).
-  {
-  cut (Midpoint X J L); [Midpoint|].
-  apply (plg_mid_2 I J K L X); finish.
-  }
-treat_equalities;trivial.
+intros A B C D I J K L X Y _ HI HJ HK HL HX HY.
+destruct (varignon_mid A B C D I J K L HI HJ HK HL) as [N [HN1 HN2]].
+apply eq_trans with N; [apply (l7_17 I K)|apply (l7_17 J L)]; assumption.
 Qed.
 
 End Exercises.

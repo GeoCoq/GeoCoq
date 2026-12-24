@@ -4,15 +4,15 @@ Require Export GeoCoq.Elements.OriginalProofs.euclidean_tactics.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_localextension : 
    forall A B Q, 
    neq A B -> neq B Q ->
    exists X, BetS A B X /\ Cong B X B Q.
 Proof.
-intros.
-assert (eq B B) by (conclude cn_equalityreflexive).
+intros A B Q H H0.
 let Tf:=fresh in
 assert (Tf:exists J, CI J B B Q) by (conclude postulate_Euclid3);destruct Tf as [J];spliter.
 assert (InCirc B J) by (conclude_def InCirc ).

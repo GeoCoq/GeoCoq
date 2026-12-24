@@ -3,44 +3,48 @@ From mathcomp Require Import tuple fintype bigop.
 
 Require Import GeoCoq.Algebraic.Counter_models.Planar.independence.
 
-Class independent_Tarski_neutral_dimensionless (Tpoint : Type) :=
+Class independent_Tarski_neutral (Tpoint : Type) :=
 {
-  Bet :
+  betweenNonStrict :
     Tpoint -> Tpoint -> Tpoint -> Prop;
-  Cong :
+  congruent :
     Tpoint -> Tpoint -> Tpoint -> Tpoint -> Prop;
-  cong_pseudo_reflexivity : cong_pseudo_reflexivityP Tpoint Cong;
-  cong_inner_transitivity : cong_inner_transitivityP Tpoint Cong;
-  cong_identity           : cong_identityP Tpoint Cong;
-  segment_construction    : segment_constructionP Tpoint Bet Cong;
-  five_segment            : five_segmentP Tpoint Bet Cong;
-  inner_pasch             : inner_paschP Tpoint Bet;
-  bet_symmetry            : bet_symmetryP Tpoint Bet;
-  bet_inner_transitivity  : bet_inner_transitivityP Tpoint Bet
+  cong_pseudo_reflexivity : cong_pseudo_reflexivityP Tpoint congruent;
+  cong_inner_transitivity : cong_inner_transitivityP Tpoint congruent;
+  cong_identity           : cong_identityP Tpoint congruent;
+  segment_construction    :
+    segment_constructionP Tpoint betweenNonStrict congruent;
+  five_segment            : five_segmentP Tpoint betweenNonStrict congruent;
+  inner_pasch             : inner_paschP Tpoint betweenNonStrict;
+  bet_symmetry            : bet_symmetryP Tpoint betweenNonStrict;
+  bet_inner_transitivity  : bet_inner_transitivityP Tpoint betweenNonStrict
 }.
 
-Class independent_Tarski_2D `(independent_Tarski_neutral_dimensionless) :=
+Class independent_Tarski_2D {Tpoint : Type}
+  (IT : independent_Tarski_neutral Tpoint) :=
 {
   PA : Tpoint;
   PB : Tpoint;
   PC : Tpoint;
-  lower_dim : lower_dimP Tpoint Bet PA PB PC;
-  upper_dim : upper_dimP Tpoint Bet Cong
+  lower_dim : lower_dimP Tpoint betweenNonStrict PA PB PC;
+  upper_dim : upper_dimP Tpoint betweenNonStrict congruent
 }.
 
-Class independent_Tarski_euclidean
-      `(independent_Tarski_neutral_dimensionless) :=
+Class independent_Tarski_euclidean {Tpoint : Type}
+  (IT : independent_Tarski_neutral Tpoint) :=
 {
-  euclid : euclidP Tpoint Bet
+  euclid : euclidP Tpoint betweenNonStrict
 }.
 
-Class Eq_stability `(independent_Tarski_neutral_dimensionless) :=
+Class Eq_stability {Tpoint : Type}
+  (IT : independent_Tarski_neutral Tpoint) :=
 {
   point_equality_stability : (* Model given by Beeson *)
     forall (A B : Tpoint), ~ ~ A = B -> A = B
 }.
 
-Class Eq_decidability `(independent_Tarski_neutral_dimensionless) :=
+Class Eq_decidability {Tpoint : Type}
+  (IT : independent_Tarski_neutral Tpoint) :=
 {
   point_equality_decidability : (* Model given by Beeson *)
     forall (A B : Tpoint), A = B \/ A <> B

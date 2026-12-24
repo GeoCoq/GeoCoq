@@ -1,689 +1,297 @@
 Require Export GeoCoq.Main.Meta_theory.Parallel_postulates.parallel_postulates.
 Require Export GeoCoq.Main.Meta_theory.Parallel_postulates.par_trans_NID.
 
-Section T13.
+Section T12.
 
-Context `{TE:Tarski_euclidean}.
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}
+        {TE   : Tarski_euclidean TnEQD TL2D}.
 
-Lemma cop_npars__inter_exists :
- forall A1 B1 A2 B2,
-  Coplanar A1 B1 A2 B2 -> ~ Par_strict A1 B1 A2 B2 ->
-  exists X, Col X A1 B1 /\ Col X A2 B2.
+Lemma cop_npars__inter_exists : forall A1 B1 A2 B2,
+  Coplanar A1 B1 A2 B2 -> ~ parallelNonReflexive A1 B1 A2 B2 ->
+  exists X, collinear X A1 B1 /\ collinear X A2 B2.
 Proof.
-intros.
-induction (eq_dec_points A1 B1).
-  subst.
-  exists A2.
-  Col.
-induction (eq_dec_points A2 B2).
-  subst.
-  exists A1.
-  Col.
-induction (inter_dec A1 B1 A2 B2).
-  assumption.
-exfalso.
-apply H0.
-split; assumption.
+intros A1 B1 A2 B2 HCop HNP.
+destruct (eq_dec_points A1 B1) as [|HAB1]; [subst B1; exists A2; split; Col|].
+destruct (eq_dec_points A2 B2) as [|HAB2]; [subst B2; exists A1; split; Col|].
+destruct (inter_dec A1 B1 A2 B2) as [HI|HNI]; [exact HI|].
+exfalso; apply HNP; split; assumption.
 Qed.
 
 Lemma cop_npar__inter_exists : forall A1 B1 A2 B2,
-  Coplanar A1 B1 A2 B2 -> ~ Par A1 B1 A2 B2 -> exists X, Col X A1 B1 /\ Col X A2 B2.
+  Coplanar A1 B1 A2 B2 -> ~ parallel A1 B1 A2 B2 ->
+  exists X, collinear X A1 B1 /\ collinear X A2 B2.
 Proof.
-intros.
-apply cop_npars__inter_exists.
-  assumption.
-intro.
-apply H0.
-left.
-assumption.
+intros A1 B1 A2 B2 HCop HNP; apply (cop_npars__inter_exists _ _ _ _ HCop).
+intro HP; apply HNP; left; exact HP.
 Qed.
 
-Lemma cop_npar__inter : forall A1 B1 A2 B2, A1 <> B1 -> A2 <> B2 ->
-  Coplanar A1 B1 A2 B2 -> ~ Par A1 B1 A2 B2 -> exists X, Inter A1 B1 A2 B2 X.
+Lemma cop_npar__inter : forall A1 B1 A2 B2,
+  A1 <> B1 -> A2 <> B2 ->
+  Coplanar A1 B1 A2 B2 -> ~ parallel A1 B1 A2 B2 ->
+  exists X, Inter A1 B1 A2 B2 X.
 Proof.
-intros.
-destruct (cop_npar__inter_exists A1 B1 A2 B2) as [X []].
-  assumption.
-  assumption.
-exists X.
-split.
-  assumption.
-split.
-  induction (col_dec A2 A1 B1).
-    exists B2.
-    split.
-      Col.
-    intro.
-    apply H2.
-    right.
-    repeat split; ColR.
-  exists A2.
-  split; Col.
-split; Col.
+intros A1 B1 A2 B2 HAB1 HAB2 HCop HNP.
+destruct (cop_npar__inter_exists A1 B1 A2 B2 HCop HNP) as [X [HX1 HX2]].
+exists X; split; [exact HAB2|split; [|split; Col]].
+destruct (col_dec A2 A1 B1) as [HC|HNC].
+- exists B2; split; [Col|].
+  intro HC'; apply HNP; right; repeat split; [assumption|assumption|ColR|ColR].
+- exists A2; split; Col.
 Qed.
+
+(** Uniqueness of the parallel through a point. 12.11 *)
 
 Lemma parallel_uniqueness : forall A1 A2 B1 B2 C1 C2 P,
-  Par A1 A2 B1 B2 -> Col P B1 B2 ->
-  Par A1 A2 C1 C2 -> Col P C1 C2 ->
-  Col C1 B1 B2 /\ Col C2 B1 B2.
+  parallel A1 A2 B1 B2 -> collinear P B1 B2 ->
+  parallel A1 A2 C1 C2 -> collinear P C1 C2 ->
+  collinear C1 B1 B2 /\ collinear C2 B1 B2.
 Proof.
-apply tarski_s_euclid_implies_playfair.
-unfold tarski_s_parallel_postulate; apply euclid.
+apply tarski_s_euclid_implies_playfair; unfold tarski_s_parallel_postulate.
+apply euclid.
 Qed.
 
+(** Transitivity. 12.15 *)
+
 Lemma par_trans : forall A1 A2 B1 B2 C1 C2,
-  Par A1 A2 B1 B2 -> Par B1 B2 C1 C2 -> Par A1 A2 C1 C2.
+  parallel A1 A2 B1 B2 -> parallel B1 B2 C1 C2 -> parallel A1 A2 C1 C2.
+Proof. exact (playfair_implies_par_trans parallel_uniqueness). Qed.
+
+(** Playfair's postulate: two lines through A parallel to the same line
+    coincide. *)
+
+Lemma par2__col : forall A B C P Q,
+  parallel A B P Q -> parallel A C P Q -> collinear A B C.
 Proof.
-    intros.
-    apply playfair_implies_par_trans with B1 B2; [|assumption..].
-    unfold playfair_s_postulate.
-    apply parallel_uniqueness.
+intros A B C P Q HP1 HP2.
+apply par_id, (par_trans A B P Q A C); [exact HP1|apply par_symmetry, HP2].
 Qed.
 
 Lemma inter__npar : forall A1 A2 B1 B2 X,
-  Inter A1 A2 B1 B2 X -> ~ Par A1 A2 B1 B2.
+  Inter A1 A2 B1 B2 X -> ~ parallel A1 A2 B1 B2.
 Proof.
-intros A1 A2 B1 B2 X H.
-destruct H as [HA [[P [HC1 HNC]] [HC2 HC3]]].
-intro HP; destruct HP as [HParS|[HNE1 [HNE2 [HC4 HC5]]]].
+intros A1 A2 B1 B2 X [HB1B2 [[P [HC1 HNC]] [HC2 HC3]]].
+intros [HP|[HA1A2 [_ [HC4 HC5]]]].
 - apply (par_not_col A1 A2 B1 B2 X); Col.
 - apply HNC, (col3 B1 B2); Col.
 Qed.
 
+(** A line which intersects a line intersects every coplanar parallel to
+    it. 12.16 *)
+
 Lemma l12_16 : forall A1 A2 B1 B2 C1 C2 X,
-  Par A1 A2 B1 B2 -> Coplanar B1 B2 C1 C2 -> Inter A1 A2 C1 C2 X -> exists Y, Inter B1 B2 C1 C2 Y.
+  parallel A1 A2 B1 B2 -> Coplanar B1 B2 C1 C2 -> Inter A1 A2 C1 C2 X ->
+  exists Y, Inter B1 B2 C1 C2 Y.
 Proof.
-    intros.
-    assert_diffs.
-    apply cop_npar__inter; auto.
-      destruct H1.
-      auto.
-    intro.
-    apply inter__npar in H1.
-    apply H1.
-    apply par_trans with B1 B2; assumption.
+intros A1 A2 B1 B2 C1 C2 X HP HCop HI.
+destruct (par_distinct A1 A2 B1 B2 HP) as [_ HB1B2].
+apply cop_npar__inter; [|destruct HI as [HC1C2 _]|..]; [easy..|].
+intro HP'; apply (inter__npar A1 A2 C1 C2 X HI), (par_trans A1 A2 B1 B2); easy.
 Qed.
 
-Lemma par_dec : forall A B C D, Par A B C D \/ ~ Par A B C D.
-Proof. exact (par_trans__par_dec par_trans). Qed.
+(** Every parallelogram is centrally symmetric. 12.19 *)
 
-Lemma par_not_par : forall A B C D P Q, Par A B C D -> ~Par A B P Q -> ~Par C D P Q.
+Lemma l12_19 : forall A B C D,
+  ~ collinear A B C -> parallel A B C D -> parallel B C D A ->
+  congruent A B C D /\ congruent B C D A /\
+  oppositeSides B D A C /\ oppositeSides A C B D.
 Proof.
-intros A B C D P Q HPar HNPar.
-intro HNPar'.
-apply HNPar.
-apply par_trans with C D; Par.
+intros A B C D HNC HP1 HP2.
+assert (HAB : A <> B) by (intro; subst B; apply HNC; Col).
+assert (HBC : B <> C) by (intro; subst C; apply HNC; Col).
+destruct (par_distinct A B C D HP1) as [_ HCD].
+destruct (midpoint_existence A C) as [P HM1].
+destruct (symmetric_point_construction B P) as [D' HM2].
+assert (HBP : B <> P) by (intro; subst P; apply HNC; Col).
+assert (HPD' : P <> D') by (intro; treat_equalities; auto).
+assert (HC1 : congruent C D' A B) by (apply (l7_13 P); assumption).
+assert (HC2 : congruent B C D' A) by (apply (l7_13 P); Midpoint).
+assert (HP3 : parallel A B C D')
+  by (apply (l12_17 A B C D' P); assumption).
+assert (HP4 : parallel B C D' A)
+  by (apply (l12_17 B C D' A P); [exact HBC|Midpoint|Midpoint]).
+assert (HC3 : collinear C D D')
+  by (apply (par2__col C D D' A B); [apply par_symmetry, HP1
+                                     |apply par_symmetry, HP3]).
+assert (HC4 : collinear A D D').
+  {
+  apply (par2__col A D D' B C); [apply par_left_comm, par_symmetry, HP2|].
+  apply par_left_comm, par_symmetry, HP4.
+  }
+assert (HDD' : D = D')
+  by (apply (l6_21 A D C D); [intro HC; apply HNC; ColR|Col..]).
+subst D'.
+assert (HBD : B <> D) by (intro; treat_equalities; auto).
+split; [Cong|split; [Cong|split]].
+- apply (l12_18_c A B C D P); [Cong|Cong|exact HNC|exact HBD|Col|Col].
+- apply (l12_18_d A B C D P); [Cong|Cong|exact HNC|exact HBD|Col|Col].
 Qed.
 
-Lemma cop_par__inter : forall A B C D P Q,
-  Par A B C D -> ~Par A B P Q -> Coplanar C D P Q ->
-  exists Y, Col P Q Y /\ Col C D Y.
-Proof.
-    intros A B C D P Q HPar HNPar HCop.
-    destruct (cop_npar__inter_exists C D P Q) as [Y []].
-      assumption.
-      intro.
-      apply HNPar, par_trans with C D; assumption.
-    exists Y; split; Col.
-Qed.
+(** Every non-degenerate quadrilateral with a pair of congruent and parallel
+    opposite sides is a parallelogram. 12.20 *)
 
-Lemma l12_19 :
-  forall A B C D ,
-   ~Col A B C -> Par A B C D -> Par B C D A ->
-   Cong A B C D /\ Cong B C D A /\ TS B D A C /\ TS A C B D.
+Lemma l12_20_bis : forall A B C D,
+  parallel A B C D -> congruent A B C D -> oppositeSides B D A C ->
+  parallel B C D A /\ congruent B C D A /\ oppositeSides A C B D.
 Proof.
-    intros.
-    assert(exists P, Midpoint P A C) by (eapply midpoint_existence).
-    ex_and H2 P.
-    double B P D'.
-    assert(Cong C D' A B).
-      apply (l7_13 P); assumption.
-    assert(Cong B C D' A).
-      apply (l7_13 P); Midpoint.
-    assert(Par A B C D').
-      assert_diffs; apply l12_17 with P; auto.
-    assert(Par C D C D').
-      eapply par_trans.
-        apply par_symmetry.
-        apply H0.
-      apply H6.
-    assert(Col C D D').
-      apply par_id.
-      assumption.
-    assert(Par B C D' A).
-      assert_diffs; apply l12_17 with P; Midpoint.
-    assert(Par D A D' A).
-      eapply par_trans.
-        apply par_symmetry.
-        apply H1.
-      assumption.
-    assert(Col A D D').
-      apply par_id.
-      Par.
-    assert(D = D').
-      assert_diffs; apply (l6_21 A D C D); Col.
-        intro.
-        apply H.
-        assert(Col P C D).
-          apply col_permutation_2.
-          apply (col_transitivity_1 _ A); Col.
-        assert(Col P C D').
-          apply col_permutation_2.
-          apply (col_transitivity_1 _ D); Col.
-        assert(Col P A D').
-          apply (col_transitivity_1 _ C); Col.
-        apply (col3 P D'); Col.
-        intro; treat_equalities; Col5.
-    subst D'.
-    split.
-      Cong.
-    split.
-      Cong.
-    assert(B <> D).
-      intro; treat_equalities; Col5.
-    split.
-      apply l12_18_c with P; Cong; Col.
-    apply l12_18_d with P; Cong; Col.
-Qed.
-
-Lemma l12_20_bis :
-  forall A B C D,
-   Par A B C D -> Cong A B C D -> TS B D A C ->
-   Par B C D A /\ Cong B C D A /\ TS A C B D.
-Proof.
-    intros.
-    assert(B <> C) by (assert_diffs; auto).
-    assert(A <> D) by (assert_diffs; auto).
-    assert(~ Col A B C).
-      intro.
-      assert(Col A B D).
-        apply not_strict_par1 with C C; Col; Par.
-      unfold TS in H1.
-      spliter.
-      contradiction.
-    assert(exists P, Midpoint P A C) by (apply midpoint_existence).
-    ex_and H5 P.
-    double B P D'.
-    assert(Par B C D' A).
-      eapply l12_17.
-        assumption.
-        apply H5.
-      apply l7_2.
-      assumption.
-    assert(Par A B C D').
-      assert_diffs; apply l12_17 with P; auto.
-    assert(Cong C D' A B).
-      apply (l7_13 P); assumption.
-    assert(Cong B C D' A).
-      apply (l7_13 P); Midpoint.
-    assert(Par C D C D').
-      eapply par_trans.
-        apply par_symmetry.
-        apply H.
-      assumption.
-    assert(Col C D D').
-      apply par_id; assumption.
-    assert(Cong C D C D').
-      apply (cong_transitivity _ _ A B); Cong.
-    assert(D = D' \/ Midpoint C D D').
-      apply l7_20; Col.
-    induction H14.
-    { subst D'.
-      assert(Par B C D A) by Par.
-      split.
-        assumption.
-      assert(HH:=l12_19 A B C D H4 H H14).
-      spliter.
-      split; assumption.
+intros A B C D HP HC HTS.
+assert (HNC1 : ~ collinear B D A) by (apply (two_sides_not_col B D A C HTS)).
+assert (HNC : ~ collinear A B C).
+  {
+  intro HC'; apply HNC1; cut (collinear A B D); [Col|].
+  apply (not_strict_par1 A B D C C); [Par|Col|Col].
+  }
+assert (HBC : B <> C) by (intro; subst C; apply HNC; Col).
+destruct (par_distinct A B C D HP) as [HAB HCD].
+destruct (midpoint_existence A C) as [P HM1].
+destruct (symmetric_point_construction B P) as [D' HM2].
+assert (HP1 : parallel B C D' A)
+  by (apply (l12_17 B C D' A P); [exact HBC|exact HM2|Midpoint]).
+assert (HP2 : parallel A B C D')
+  by (apply (l12_17 A B C D' P); [exact HAB|exact HM1|exact HM2]).
+assert (HC1 : congruent C D' A B) by (apply (l7_13 P); assumption).
+assert (HC2 : congruent B C D' A) by (apply (l7_13 P); Midpoint).
+assert (HC3 : collinear C D D')
+  by (apply (par2__col C D D' A B); [apply par_symmetry, HP
+                                     |apply par_symmetry, HP2]).
+assert (HC4 : congruent C D C D') by (apply (cong_transitivity _ _ A B); Cong).
+destruct (l7_20 C D D') as [|HM3]; [Col|exact HC4| |].
+- subst D'; assert (HP' : parallel B C D A) by Par.
+  destruct (l12_19 A B C D HNC HP HP') as [_ [HC5 [_ HTS']]].
+  split; [exact HP'|split; assumption].
+- exfalso.
+  assert (HTS1 : oppositeSides A C B D)
+    by (apply par_two_sides_two_sides; assumption).
+  assert (HNC2 : ~ collinear A C D).
+    {
+    apply (par_not_col A B C D A); [|Col].
+    apply (par_not_col_strict _ _ _ _ C); Col.
     }
-    (************)
-    exfalso.
-    assert(TS A C B D).
-      apply par_two_sides_two_sides; assumption.
-    assert(~ Col A C D).
-      apply (par_not_col A B C D A); Col.
-      apply par_not_col_strict with C; Col.
-    assert(~ Col D' A C).
-      intro.
-      apply H16.
-      ColR.
-    assert(TS A C B D').
-      repeat split; Col.
-      exists P.
-      split.
-        Col.
-      Between.
-    assert (TS A C D D').
-      repeat split; Col.
-      exists C.
-      split.
-        Col.
-      Between.
-    apply (l9_9 A C B D).
-      assumption.
-    apply l9_8_1 with D'; assumption.
+  assert (HNC3 : ~ collinear D' A C) by (intro; apply HNC2; ColR).
+  assert (HTS2 : oppositeSides A C B D')
+    by (repeat split; Col; exists P; split; [Col|destruct HM2; easy]).
+  assert (HTS3 : oppositeSides A C D D')
+    by (repeat split; Col; exists C; split; [Col|destruct HM3; easy]).
+  apply (l9_9 A C B D HTS1), (l9_8_1 A C B D D'); assumption.
 Qed.
 
-Lemma l12_20 :
- forall A B C D,
-  Par A B C D -> Cong A B C D -> TS A C B D ->
-  Par B C D A /\ Cong B C D A /\ TS A C B D.
+Lemma l12_20 : forall A B C D,
+  parallel A B C D -> congruent A B C D -> oppositeSides A C B D ->
+  parallel B C D A /\ congruent B C D A /\ oppositeSides A C B D.
 Proof.
-    intros.
-    assert(TS B D A C).
-      apply par_two_sides_two_sides.
-        apply par_comm.
-        assumption.
-      assumption.
-    assert(HH:=l12_20_bis A B C D H H0 H2).
-    spliter.
-    split.
-      assumption.
-    split.
-      assumption.
-    assumption.
+intros A B C D HP HC HTS; apply (l12_20_bis A B C D HP HC).
+apply par_two_sides_two_sides; [apply par_comm, HP|exact HTS].
 Qed.
 
-Lemma l12_21_a :
- forall A B C D,
-  TS A C B D ->
-  (Par A B C D -> CongA B A C D C A).
-Proof.
-cut alternate_interior_angles_postulate;
-[unfold alternate_interior_angles_postulate; tauto|].
-apply playfair__alternate_interior.
-exact parallel_uniqueness.
-Qed.
+(** Parallel lines make congruent alternate angles. 12.21 *)
+
+Lemma l12_21_a : forall A B C D,
+  oppositeSides A C B D -> parallel A B C D -> congruentAngles B A C D C A.
+Proof. exact (playfair__alternate_interior parallel_uniqueness). Qed.
 
 Lemma l12_21 : forall A B C D,
- TS A C B D ->
- (CongA B A C D C A <-> Par A B C D).
+  oppositeSides A C B D ->
+  (congruentAngles B A C D C A <-> parallel A B C D).
 Proof.
-    intros.
-    split.
-      intro.
-      apply l12_21_b ; assumption.
-    intro.
-    apply l12_21_a; assumption.
+intros A B C D HTS; split;
+[apply (l12_21_b A B C D HTS)|apply (l12_21_a A B C D HTS)].
 Qed.
+
+(** Parallel lines make congruent corresponding angles. 12.22 *)
 
 Lemma l12_22_a : forall A B C D P,
- Out P A C -> OS P A B D -> Par A B C D ->
- CongA B A P D C P.
+  onRay P A C -> sameSide P A B D -> parallel A B C D ->
+  congruentAngles B A P D C P.
 Proof.
-    cut (forall A B C D P,
-         A <> P -> Bet P A C -> OS P A B D -> Par A B C D ->
-         CongA B A P D C P).
-    { intros Haux A B C D P HOut HOS HPar.
-      destruct HOut as [HAP [HCP [|]]].
-        apply Haux; trivial.
-      apply conga_sym, Haux; Par.
-      apply col_one_side with A; Col; Side.
-    }
-    intros A B C D P HAP HBet HOS HPar.
-    destruct (eq_dec_points A C).
-    { subst C.
-      apply out2__conga; [|apply out_trivial; auto].
-      apply col_one_side_out with P; Side.
-      apply par_id; Par.
-    }
-    destruct (segment_construction B A B A) as [B' []].
-    assert_diffs.
-    apply conga_trans with B' A C.
-      apply l11_14; auto.
-    apply l11_10 with B' C D A; try (apply out_trivial); auto; [|apply l6_6, bet_out; Between].
-    apply l12_21_a; [|apply par_col_par_2 with B; Col].
-    apply l9_2, l9_8_2 with B; [|apply col_one_side with P; Side; Col].
-    assert (HNCol : ~ Col P A B) by (apply one_side_not_col123 with D, HOS).
-    assert (HNCol1 : ~ Col B A C) by (intro; apply HNCol; ColR).
-    repeat split; trivial.
-      intro; apply HNCol1; ColR.
-    exists A; Col.
-Qed.
-
-Lemma l12_22 :
-  forall A B C D P,
-  Out P A C -> OS P A B D ->
-  (CongA B A P D C P <-> Par A B C D).
-Proof.
-    intros.
-    split; intro.
-      apply (l12_22_b _ _ _ _ P); assumption.
-      apply l12_22_a; assumption.
-Qed.
-
-Lemma l12_23 :
- forall A B C,
-  ~Col A B C ->
-  exists B', exists C',
-  TS A C B B' /\ TS A B C C' /\
-      Bet B' A C' /\ CongA A B C B A C' /\ CongA A C B C A B'.
-Proof.
-    intros.
-    assert(exists B0, Midpoint B0 A B) by (apply midpoint_existence).
-    assert(exists C0, Midpoint C0 A C) by (apply midpoint_existence).
-    ex_and H0 B0.
-    ex_and H1 C0.
-    prolong B C0 B' B C0.
-    prolong C B0 C' C B0.
-    exists B'.
-    exists C'.
-    assert(TS A C B B').
-      apply mid_two_sides with C0; Col.
-      split.
-        assumption.
-      Cong.
-    assert(TS A B C C').
-      eapply mid_two_sides with B0; Col.
-      split.
-        assumption.
-      Cong.
-    split.
-      assumption.
-    split.
-      assumption.
-    assert(Par A B' C B).
-      eapply l12_17.
-        intro.
-        treat_equalities.
-        assert(C0 = B0).
-          apply (l7_17 A B).
-              split.
-              apply between_symmetry.
-              assumption.
-              Cong.
-          assumption.
-        treat_equalities.
-        Col.
-        apply H0.
-      split.
-        apply between_symmetry.
-        assumption.
-      Cong.
-    assert(Par A C' B C).
-      eapply l12_17.
-        intro.
-        treat_equalities.
-        assert(C0 = B0).
-          eapply l7_17.
-            apply H0.
-          split.
-            apply between_symmetry.
-            assumption.
-          Cong.
-        treat_equalities.
-        Col.
-        apply H2.
-      split.
-        apply between_symmetry.
-        assumption.
-      Cong.
-    assert(Par A B' A C').
-      eapply par_trans.
-        apply H8.
-      apply par_symmetry.
-      apply par_right_comm.
-      assumption.
-    apply par_id in H10.
-    assert(OS A C B0 C').
-      eapply out_one_side_1.
-        intro.
-        apply H.
-        assert_diffs.
-        eapply (col_transitivity_1 _ B0); Col.
-        apply col_trivial_2.
-      apply bet_out.
-        intro.
-        treat_equalities.
-        assert_diffs; auto.
-      assumption.
-    assert(OS A C B0 B).
-      eapply out_one_side_1.
-        intro.
-        apply H.
-        eapply (col_transitivity_1 _ B0); Col.
-          intro.
-          treat_equalities.
-          Col.
-        apply col_trivial_3.
-      assert_diffs; apply bet_out; Between.
-    assert(OS A C B C').
-      apply one_side_transitivity with B0.
-        apply one_side_symmetry.
-        assumption.
-      assumption.
-    assert(TS A C B' C').
-      apply l9_2.
-      eapply l9_8_2.
-        apply H6.
-      assumption.
-    split.
-      apply col_two_sides_bet with C; assumption.
-    split.
-      apply l9_2 in H7.
-      assert(HH:= l12_21_a A C' B C H7 H9); CongA.
-    apply par_symmetry in H8.
-    apply invert_two_sides in H6.
-    assert(HH:= l12_21_a C B A B' H6 H8); CongA.
-Qed.
-
-Lemma cop2_npar__inter : forall A B A' B' X Y,
-  Coplanar A B X Y -> Coplanar A' B' X Y -> ~ Par A B A' B' ->
-  (exists P, Col P X Y /\ (Col P A B \/ Col P A' B')).
-Proof.
-    intros.
-    induction(par_dec A B X Y).
-      assert(~ Par A' B' X Y).
-        intro.
-        apply H1.
-        apply(par_trans _ _ X Y); Par.
-      destruct(cop_npar__inter_exists A' B' X Y) as [P []].
-        assumption.
-        assumption.
-      exists P.
-      split.
-        Col.
-      right.
-      Col.
-    destruct(cop_npar__inter_exists A B X Y) as [P []].
-      assumption.
-      assumption.
-    exists P.
-    split.
-      Col.
-    left.
-    Col.
-Qed.
-
-Lemma not_par_one_not_par : forall A B A' B' X Y, ~Par A B A' B' -> ~Par A B X Y \/ ~Par A' B' X Y.
-Proof.
-    intros.
-    destruct (par_dec A B X Y).
-      right.
-      intro.
-      apply H.
-      apply par_trans with X Y; Par.
-    left.
-    assumption.
-Qed.
-
-Lemma col_par_par_col : forall A B C A' B' C', Col A B C -> Par A B A' B' -> Par B C B' C' -> Col A' B' C'.
-Proof.
-    intros.
-    apply par_distincts in H0.
-    apply par_distincts in H1.
-    spliter.
-    assert(Par A B B C).
-      right.
-      repeat split; Col.
-    assert(Par A' B' B' C').
-      apply (par_trans _ _ A' B').
-        Par.
-      apply (par_trans _ _ B C).
-        apply (par_trans _ _ A B); Par.
-      Par.
-    induction H7.
-      apply False_ind.
-      apply H7.
-      exists B'.
-      split; Col.
-    spliter.
-    Col.
-Qed.
-
-Lemma cop_par_perp__perp : forall A B C D P Q,
-  Par A B C D -> Perp A B P Q -> Coplanar C D P Q ->
-  Perp C D P Q.
-Proof.
-intros A B C D P Q HPar1 HPerp1 HCop1.
-destruct HPar1 as [HParS|[HAB [HCD [HC1 HC2]]]];
-[|apply (perp_col2 A B); ColR].
-assert (HPar1 : Par A B C D) by Par.
-assert (HX : exists X, Inter A B P Q X); [|destruct HX as [X HX]].
+cut (forall A B C D P,
+       A <> P -> betweenNonStrict P A C -> sameSide P A B D ->
+       parallel A B C D -> congruentAngles B A P D C P).
   {
-  assert (HNCD : ~ Col A B P \/ ~ Col A B Q)
-    by (exact (perp_not_col2 A B P Q HPerp1)).
-  destruct HNCD as [HNC|HNC];
-  destruct HPerp1 as [X [HAB [HPQ [HC1 [HC2 _]]]]]; exists X.
-  - split; [exact HPQ|split; [|split; Col]].
-    exists P; split; Col.
-  - split; [exact HPQ|split; [|split; Col]].
-    exists Q; split; Col.
+  intros Haux A B C D P [HAP [HCP [HB|HB]]] HOS HPar;
+  [apply Haux; assumption|].
+  apply conga_sym, Haux; [exact HCP|exact HB| |apply par_symmetry, HPar].
+  apply one_side_symmetry, (col_one_side P A C B D); [Col|auto|exact HOS].
   }
-assert (HY : exists Y, Inter C D P Q Y)
-  by (apply (l12_16 A B C D P Q X HPar1); [Cop|exact HX]).
-destruct HY as [Y HY].
-assert (HXY : X <> Y).
+intros A B C D P HAP HB HOS HPar.
+assert (HNC : ~ collinear P A B) by (apply (one_side_not_col123 P A B D HOS)).
+destruct (eq_dec_points A C) as [|HAC].
+- subst C; apply out2__conga; [|apply out_trivial; auto].
+  apply l6_6, (col_one_side_out A P B D); [|apply invert_one_side, HOS].
+  apply par_id, HPar.
+- destruct (segment_construction B A B A) as [B' [HB' HC']].
+  assert (HAB : A <> B) by (intro; subst B; apply HNC; Col).
+  assert (HAB' : A <> B') by (intro; treat_equalities; auto).
+  apply (conga_trans _ _ _ B' A C); [apply l11_14; auto|].
+  destruct (par_distinct A B C D HPar) as [_ HCD].
+  apply (l11_10 B' A C D C A); [|apply out_trivial; auto
+                                |apply out_trivial; auto
+                                |apply out_trivial; auto
+                                |apply l6_6, bet_out; [auto|Between]].
+  apply l12_21_a; [|apply (par_col_par_2 _ B); [auto|Col|exact HPar]].
+  apply l9_2, (l9_8_2 A C B D B').
+  + assert (HNC1 : ~ collinear B A C) by (intro; apply HNC; ColR).
+    split; [Col|split; [intro; apply HNC1; ColR|exists A; split; Col]].
+  + apply (col_one_side A P C B D); [Col|exact HAC|].
+    apply invert_one_side, HOS.
+Qed.
+
+Lemma l12_22 : forall A B C D P,
+  onRay P A C -> sameSide P A B D ->
+  (congruentAngles B A P D C P <-> parallel A B C D).
+Proof.
+intros A B C D P HO HOS; split;
+[apply (l12_22_b A B C D P HO HOS)|apply (l12_22_a A B C D P HO HOS)].
+Qed.
+
+(** The angles of a triangle make up a straight angle. 12.23 *)
+
+Lemma l12_23 : forall A B C,
+  ~ collinear A B C ->
+  exists B' C',
+    oppositeSides A C B B' /\ oppositeSides A B C C' /\
+    betweenNonStrict B' A C' /\
+    congruentAngles A B C B A C' /\ congruentAngles A C B C A B'.
+Proof.
+intros A B C HNC.
+destruct (midpoint_existence A B) as [B0 HM1].
+destruct (midpoint_existence A C) as [C0 HM2].
+destruct (segment_construction B C0 B C0) as [B' [HB1 HC1]].
+destruct (segment_construction C B0 C B0) as [C' [HB2 HC2]].
+exists B', C'.
+assert (HAB : A <> B) by (intro; subst B; apply HNC; Col).
+assert (HAC : A <> C) by (intro; subst C; apply HNC; Col).
+assert (HTS1 : oppositeSides A C B B')
+  by (apply (mid_two_sides A C C0 B B'); [exact HM2|Col|split; Cong]).
+assert (HTS2 : oppositeSides A B C C')
+  by (apply (mid_two_sides A B B0 C C'); [exact HM1|Col|split; Cong]).
+split; [exact HTS1|split; [exact HTS2|]].
+assert (HAB' : A <> B') by (intro; subst B'; apply HNC; ColR).
+assert (HAC' : A <> C') by (intro; subst C'; apply HNC; ColR).
+assert (HP1 : parallel A B' C B)
+  by (apply (l12_17 A B' C B C0); [..|split]; finish).
+assert (HP2 : parallel A C' B C)
+  by (apply (l12_17 A C' B C B0); [..|split]; finish).
+assert (HC : collinear A B' C')
+  by (apply (par2__col A B' C' C B); [exact HP1|apply par_right_comm, HP2]).
+assert (HOS1 : sameSide A C B0 C').
   {
-  intro; treat_equalities.
-  destruct HX as [_ [_ [HC1 _]]].
-  destruct HY as [_ [_ [HC2 _]]].
-  apply (par_not_col A B C D X HParS); Col.
+  apply (out_one_side_1 A C B0 C' C); [intro; apply HNC; ColR|Col|].
+  apply bet_out; [intro; subst B0; apply HNC; ColR|exact HB2].
   }
-assert (HE : exists E, E <> X /\ Col A B E).
+assert (HOS2 : sameSide A C B0 B).
   {
-  destruct (eq_dec_points A X) as [HAX|HAX]; [|exists A; Col].
-  destruct (eq_dec_points B X) as [HBX|HBX]; [|exists B; Col].
-  exfalso; treat_equalities; assert_diffs; auto.
+  apply (out_one_side_1 A C B0 B A); [intro; apply HNC; ColR|Col|].
+  apply bet_out; [intro; treat_equalities; auto|destruct HM1; assumption].
   }
-destruct HE as [E [HEX HABE]].
-destruct (ex_perp_cop X Y C E HXY) as [F [HPerp2 HCop2]].
-assert (HPar2 : Par A B C F).
-  {
-  assert (HCop3: Coplanar A B C X)
-    by (destruct HX as [_ [_ [HC _]]]; Cop).
-  assert (HCop4: Coplanar A B C Y).
-    {
-    destruct HY as [_ [_ [HC _]]].
-    apply (col_cop__cop A B C D); Cop.
-    assert_diffs; auto.
-    }
-  destruct (par_strict_not_cols A B C D HParS) as [HNC1 [HNC2 [HNC3 HNC4]]].
-  assert (HCop5 : Coplanar X Y A C)
-    by (apply (coplanar_pseudo_trans X Y A C A B C); Col; Cop).
-  assert (HCop6 : Coplanar X Y B C)
-    by (apply (coplanar_pseudo_trans X Y B C A B C); Col; Cop).
-  assert (HCop7 : Coplanar X Y A F).
-    {
-    cut (Coplanar F Y X A); [Cop|].
-    apply (col_cop__cop F Y X E A); [Cop|auto|].
-    destruct HX as [_ [_ [HC _]]]; ColR.
-    }
-  assert (HCop8 : Coplanar X Y B F).
-    {
-    cut (Coplanar F Y X B); [Cop|].
-    apply (col_cop__cop F Y X E B); [Cop|auto|].
-    destruct HX as [_ [_ [HC _]]]; ColR.
-    }
-  apply (l12_9 A B C F X Y); Perp; Cop.
-  destruct HX as [_ [_ [_ HC1]]].
-  destruct HY as [_ [_ [_ HC2]]].
-  apply (perp_col4 A B P Q);
-  [assert_diffs; auto|assert_diffs; auto|Col..|Perp].
-  }
-assert (HC : Col C C D /\ Col F C D)
-  by (apply (parallel_uniqueness A B C D C F C); Col).
-destruct HX as [_ [_ [HC1 HC2]]].
-destruct HY as [_ [_ [HC3 HC4]]].
-destruct HC as [_ HC5].
-apply (perp_col4 C F X Y);
-[assert_diffs; auto|assert_diffs; auto|Col|Col|ColR|ColR|Perp].
+assert (HOS3 : sameSide A C B C')
+  by (apply (one_side_transitivity A C B B0 C'); [Side|exact HOS1]).
+assert (HTS3 : oppositeSides A C B' C')
+  by (apply l9_2, (l9_8_2 A C B C' B'); assumption).
+split; [apply (col_two_sides_bet A C); assumption|split].
+- assert (HCA := l12_21_a A C' B C (l9_2 _ _ _ _ HTS2) HP2); CongA.
+- assert (HCA := l12_21_a C B A B' (invert_two_sides _ _ _ _ HTS1)
+                           (par_symmetry _ _ _ _ HP1)); CongA.
 Qed.
 
-Lemma cop4_par_perp2__par : forall A B C D E F G H,
-  Par A B C D -> Perp A B E F -> Perp C D G H ->
-  Coplanar A B E G -> Coplanar A B E H ->
-  Coplanar A B F G -> Coplanar A B F H ->
-  Par E F G H.
-Proof.
-    apply par_perp_perp_implies_par_perp_2_par.
-    intros A B; intros.
-    apply (cop_par_perp__perp A B); assumption.
-Qed.
-
-End T13.
-
-Section T13_2D.
-
-Context `{T2D:Tarski_2D}.
-Context `{TE:@Tarski_euclidean Tn TnEQD}.
-
-Lemma not_par_strict_inter_exists :
- forall A1 B1 A2 B2,
-  ~Par_strict A1 B1 A2 B2 ->
-  exists X, Col X A1 B1 /\ Col X A2 B2.
-Proof.
-    intros A1 B1 A2 B2.
-    apply (cop_npars__inter_exists).
-    apply all_coplanar.
-Qed.
-
-Lemma not_par_inter_exists : forall A1 B1 A2 B2,
-  ~ Par A1 B1 A2 B2 -> exists X, Col X A1 B1 /\ Col X A2 B2.
-Proof.
-    intros A1 B1 A2 B2.
-    apply cop_npar__inter_exists.
-    apply all_coplanar.
-Qed.
-
-Lemma l12_16_2D : forall A1 A2 B1 B2 C1 C2 X,
-  Par A1 A2 B1 B2 -> Inter A1 A2 C1 C2 X -> exists Y, Inter B1 B2 C1 C2 Y.
-Proof.
-    intros.
-    assert (HC := all_coplanar B1 B2 C1 C2).
-    apply l12_16 with A1 A2 X; assumption.
-Qed.
-
-Lemma par_inter : forall A B C D P Q,
-  Par A B C D -> ~Par A B P Q ->
-  exists Y, Col P Q Y /\ Col C D Y.
-Proof.
-    intros.
-    assert (HC := all_coplanar C D P Q).
-    apply (cop_par__inter A B); assumption.
-Qed.
-
-Lemma not_par_inter : forall A B A' B' X Y, ~Par A B A' B' -> (exists P, Col P X Y /\ (Col P A B \/ Col P A' B')).
-Proof.
-    intros.
-    assert (HC := all_coplanar).
-    apply (cop2_npar__inter); auto.
-Qed.
-
-Lemma par_perp__perp : forall A B C D P Q, Par A B C D -> Perp A B P Q ->
-  Perp C D P Q.
-Proof.
-    intros A B C D P Q HPar HPer.
-    assert (HCop := all_coplanar C D P Q).
-    apply (cop_par_perp__perp A B); assumption.
-Qed.
-
-Lemma par_perp2__par : forall A B C D E F G H,
-  Par A B C D -> Perp A B E F -> Perp C D G H ->
-  Par E F G H.
-Proof.
-    intros A B C D; intros.
-    apply (cop4_par_perp2__par A B C D); try (apply all_coplanar); assumption.
-Qed.
-
-End T13_2D.
+End T12.

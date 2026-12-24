@@ -1,29 +1,28 @@
 Require Export GeoCoq.Elements.OriginalProofs.proposition_06a.
 Require Export GeoCoq.Elements.OriginalProofs.lemma_trichotomy1.
+Require Import GeoCoq.Elements.OriginalProofs.euclidean_diffs.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma proposition_06 : 
    forall A B C, 
    Triangle A B C -> CongA A B C A C B ->
    Cong A B A C.
 Proof.
-intros.
+intros A B C H H0.
 assert (~ Lt A C A B) by (conclude proposition_06a).
 assert (nCol A B C) by (conclude_def Triangle ).
 assert (~ Col A C B).
  {
  intro.
- assert (Col A B C) by (forward_using lemma_collinearorder).
  contradict.
  }
 assert (Triangle A C B) by (conclude_def Triangle ).
-assert (CongA A C B A B C) by (conclude lemma_equalanglessymmetric).
 assert (~ Lt A B A C) by (conclude proposition_06a).
-assert (neq A B) by (forward_using lemma_angledistinct).
-assert (neq A C) by (forward_using lemma_angledistinct).
+assert_diffs.
 assert (Cong A B A C) by (conclude lemma_trichotomy1).
 close.
 Qed.

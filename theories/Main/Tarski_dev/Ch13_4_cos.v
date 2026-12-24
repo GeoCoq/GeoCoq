@@ -1,1994 +1,799 @@
 (* Gabriel Braun April 2013 *)
 
 Require Export GeoCoq.Main.Tarski_dev.Ch13_3_angles.
-
-Ltac anga_instance_o a A B P C :=
-        assert(tempo_anga:= anga_const_o a A B P);
-        match goal with
-           |H: Q_CongA_Acute a |-  _ => assert(tempo_H:= H); apply tempo_anga in tempo_H; ex_elim tempo_H C
-        end;
-        clear tempo_anga.
+From Stdlib Require Import Morphisms.
 
 Section Cosinus.
 
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
-
-(************************************* cos *****************************)
+Context {Tn   : Tarski_neutral}
+        {TnEQD: Tarski_neutral_dec Tn}
+        {TL2D : Tarski_lower_2D Tn}.
 
 Lemma l13_6 : forall a lc ld l, Lcos lc l a -> Lcos ld l a -> EqL lc ld.
 Proof.
-    intros.
-    unfold Lcos in *.
-    spliter.
-    ex_and H6 X1.
-    ex_and H7 Y1.
-    ex_and H6 Z1.
-    ex_and H3 X2.
-    ex_and H10 Y2.
-    ex_and H3 Z2.
-    clean_duplicated_hyps.
-    assert(Len X1 Z1 l).
-      split; auto.
-    assert(Len X2 Z2 l).
-      split; auto.
-    assert(Cong X1 Z1 X2 Z2).
-      eapply (is_len_cong _ _ _ _ l); auto.
-    assert(Ang_Acute Y1 X1 Z1 a).
-      split; auto.
-    assert(Ang_Acute Y2 X2 Z2 a).
-      split; auto.
-    assert(CongA Y1 X1 Z1 Y2 X2 Z2).
-      apply (is_anga_conga _ _ _ _ _ _ a); split; auto.
-    assert(Len X1 Y1 lc).
-      split; auto.
-    assert(Len X2 Y2 ld).
-      split; auto.
-    induction(eq_dec_points Z1 Y1).
-      subst Z1.
-      assert(Out X2 Y2 Z2).
-        apply (eq_conga_out Y1 X1); auto.
-      assert(Y2 = Z2).
-        assert(Z2 = Y2 \/ X2 = Y2).
-          apply l8_9.
-            auto.
-          apply out_col in H19.
-          Col.
-        induction H20.
-          auto.
-        unfold Out in H19.
-        spliter.
-        subst Y2.
-        tauto.
-      subst Z2.
-      assert(EqL l lc).
-        apply ex_eql.
-        exists X1.
-        exists Y1.
-        split; auto.
-      assert(EqL l ld).
-        apply ex_eql.
-        exists X2.
-        exists Y2.
-        split; auto.
-     transitivity l;auto.
-     symmetry; auto.
-    assert(Z2 <> Y2).
-      intro.
-      subst Z2.
-      assert(Out X1 Y1 Z1).
-        apply (eq_conga_out Y2 X2).
-        apply conga_sym.
-        auto.
-      assert(Y1 = Z1).
-        assert(Z1 = Y1 \/ X1 = Y1).
-          apply l8_9.
-            auto.
-          apply out_col in H20.
-          Col.
-        induction H21.
-          auto.
-        subst Y1.
-        unfold Out in H20.
-        spliter.
-        tauto.
-      subst Z1.
-      tauto.
-    apply conga_distinct in H16.
-    spliter.
-    assert(CongA X1 Y1 Z1 X2 Y2 Z2).
-      apply l11_16; Perp; auto.
-    assert(~Col Z1 X1 Y1).
-      intro.
-      assert(X1 = Y1 \/ Z1 = Y1).
-        apply l8_9.
-          Perp.
-        Col.
-      induction H27.
-        subst Y1.
-        tauto.
-      contradiction.
-    apply conga_comm in H16.
-    apply cong_commutativity in H13.
-    assert(HH:=l11_50_2 Z1 X1 Y1 Z2 X2 Y2 H26 H25 H16 H13).
-    spliter.
-    apply ex_eql.
-    exists X1.
-    exists Y1.
-    split.
-      auto.
-    eapply is_len_cong_is_len.
-      apply H18.
-    Cong.
+intros a lc ld l [HQc [HQ [HA [X1 [Y1 [Z1 [HP1 [Hc [Hl1 Ha1]]]]]]]]]
+       [HQd [_ [_ [X2 [Y2 [Z2 [HP2 [Hd [Hl2 Ha2]]]]]]]]].
+assert (HC : congruent X1 Z1 X2 Z2) by (apply (lg_cong l); assumption).
+assert (HCA : congruentAngles Y1 X1 Z1 Y2 X2 Z2)
+  by (apply (anga_conga a); assumption).
+destruct (conga_distinct _ _ _ _ _ _ HCA) as [_ [HY1 [HZ1 [HY2 HZ2]]]].
+apply ex_eql; exists X1, Y1; split; [split; assumption|].
+apply (is_len_cong_is_len X2 Y2); [split; assumption|].
+destruct (eq_dec_points Z1 Y1) as [|HZY1].
+- subst Z1.
+  assert (HO : onRay X2 Y2 Z2) by (apply (eq_conga_out Y1 X1), HCA).
+  destruct (l8_9 Z2 Y2 X2 HP2) as [|HE]; [apply out_col in HO; Col| |].
+  + subst Z2; Cong.
+  + exfalso; apply HY2; symmetry; exact HE.
+- assert (HZY2 : Z2 <> Y2).
+    {
+    intro; subst Z2.
+    assert (HO : onRay X1 Y1 Z1)
+      by (apply (eq_conga_out Y2 X2), conga_sym, HCA).
+    destruct (l8_9 Z1 Y1 X1 HP1) as [|HE]; [apply out_col in HO; Col| |].
+    - contradiction.
+    - apply HY1; symmetry; exact HE.
+    }
+  assert (HCA2 : congruentAngles X1 Y1 Z1 X2 Y2 Z2)
+    by (apply l11_16; [apply l8_2, HP1|auto|exact HZY1
+                      |apply l8_2, HP2|auto|exact HZY2]).
+  assert (HNC : ~ collinear Z1 X1 Y1).
+    {
+    intro HCol; destruct (l8_9 Z1 Y1 X1 HP1) as [|HE]; [Col|contradiction|].
+    apply HY1; symmetry; exact HE.
+    }
+  destruct (l11_50_2 Z1 X1 Y1 Z2 X2 Y2) as [_ [HC2 _]];
+  [exact HNC|exact HCA2|apply conga_comm, HCA|apply cong_commutativity, HC|].
+  Cong.
 Qed.
 
-Lemma null_lcos_eql : forall lp l a, Lcos lp l a -> Q_CongA_Null_Acute a -> EqL l lp.
+Lemma null_lcos_eql : forall lp l a,
+  Lcos lp l a -> Q_CongA_Null_Acute a -> EqL l lp.
 Proof.
-    intros.
-    unfold Lcos in H.
-    spliter.
-    ex_and H3 A.
-    ex_and H4 B.
-    ex_and H3 C.
-    unfold Q_CongA_Null_Acute in H0.
-    spliter.
-    assert(HH:= H7 B A C H6).
-    assert(Col A B C) by (apply out_col;auto).
-    assert(Col C B A) by Col.
-    assert(HQ:= l8_9 C B A H3 H9).
-    induction HQ.
-      subst C.
-      apply (all_eql A B).
-        split; auto.
-      split; auto.
-    subst B.
-    exfalso.
-    unfold Out in HH.
-    tauto.
+intros lp l a [HQp [HQ [_ [A [B [C [HP [Hp [Hl Ha]]]]]]]]] [_ HN].
+assert (HO : onRay A B C) by (apply HN, Ha).
+destruct (l8_9 C B A HP) as [|HE]; [apply out_col in HO; Col| |].
+- subst C; apply (all_eql A B); split; assumption.
+- subst B; exfalso; destruct HO as [HAA _]; apply HAA; reflexivity.
 Qed.
 
-Lemma eql_lcos_null : forall l lp a, Lcos l lp a -> EqL l lp -> Q_CongA_Null_Acute a.
+(* Unused in GeoCoq. *)
+Lemma eql_lcos_null : forall l lp a,
+  Lcos l lp a -> EqL l lp -> Q_CongA_Null_Acute a.
 Proof.
-    intros.
-    unfold Lcos in H.
-    spliter.
-    ex_and H3 B.
-    ex_and H4 A.
-    ex_and H3 C.
-    assert(forall A0 B0 : Tpoint, l A0 B0 <-> lp A0 B0).
-      apply H0; auto.
-    assert(HP:= (H7 B A)).
-    assert(HQ:= (H7 B C)).
-    destruct HP.
-    destruct HQ.
-    assert(l B C).
-      apply H11.
-      auto.
-    assert(lp B A).
-      apply H8.
-      auto.
-    clear H7 H8 H9 H10 H11.
-    assert(Cong B A B C).
-      apply (lg_cong l); auto.
-    unfold Per in H3.
-    ex_and H3 B'.
-    assert(HH:= anga_distinct a A B C H2 H6).
-    spliter.
-    assert(A = C).
-      eapply (l4_18 B B').
-        intro.
-        subst B'.
-        apply l7_3 in H3.
-        contradiction.
-        unfold Midpoint in H3; assert(HH:= midpoint_col).
-        spliter.
-        apply bet_col in H3.
-        Col.
-        auto.
-      unfold Midpoint in H3.
-      spliter.
-      eapply cong_transitivity.
-        apply cong_symmetry.
-        apply cong_commutativity.
-        apply H11.
-      eapply cong_transitivity.
-        apply cong_commutativity.
-        apply H7.
-      Cong.
-    subst C.
-    unfold Q_CongA_Null_Acute.
-    split.
-      auto.
-    intros A0 B0 C0 HP.
-    apply (eq_conga_out A B).
-    apply (anga_conga a); auto.
+intros l lp a [HQ [HQp [HA [B [A [C [HP [Hl [Hp Ha]]]]]]]]] HE.
+assert (Hl' : l B C) by (apply HE, Hp).
+assert (HC : congruent B A B C) by (apply (lg_cong l); assumption).
+destruct (anga_distinct a A B C HA Ha) as [HAB HCB].
+destruct (eq_dec_points A C) as [|HAC].
+- subst C; split; [exact HA|].
+  intros A0 B0 C0 H0; apply (eq_conga_out A B), (anga_conga a); assumption.
+- exfalso; destruct (per_lt C A B) as [_ [_ HNC]]; [auto|auto|exact HP|].
+  apply HNC; Cong.
 Qed.
 
-Lemma lcos_lg_not_null: forall l lp a, Lcos l lp a -> ~ Q_Cong_Null l /\ ~ Q_Cong_Null lp.
+Lemma lcos_lg_not_null : forall l lp a,
+  Lcos l lp a -> ~ Q_Cong_Null l /\ ~ Q_Cong_Null lp.
 Proof.
-    intros.
-    unfold Lcos in H.
-    spliter.
-    ex_and H2 A.
-    ex_and H3 B.
-    ex_and H2 C.
-    assert(HH:= anga_distinct a B A C H1 H5).
-    spliter.
-    unfold Q_Cong_Null.
-    split; intro; spliter; ex_and H9 X.
-      assert (Cong A B X X) by (apply (lg_cong l); auto).
-      treat_equalities;intuition.
-    assert(Cong A C X X) by (apply (lg_cong lp); auto).
-    treat_equalities;intuition.
+intros l lp a [HQ [HQp [HA [A [B [C [HP [Hl [Hp Ha]]]]]]]]].
+destruct (anga_distinct a B A C HA Ha) as [HBA HCA].
+split; intros [_ [X HX]].
+- apply HBA, eq_sym, (cong_identity _ _ X), (lg_cong l); assumption.
+- apply HCA, eq_sym, (cong_identity _ _ X), (lg_cong lp); assumption.
 Qed.
 
-Lemma perp_acute_out : forall A B C C', Acute A B C -> Perp A B C C' -> Col A B C' -> Out B A C'.
+Lemma perp_acute_out : forall A B C C',
+  acute A B C -> perpendicular A B C C' -> collinear A B C' -> onRay B A C'.
 Proof.
-    intros.
-    apply l6_6.
-    apply acute_col_perp__out with C.
-      apply acute_sym.
-      assumption.
-      Col.
-      Perp.
+intros A B C C' HAc HP HC.
+apply l6_6, (acute_col_perp__out C); [apply acute_sym, HAc|Col|Perp].
 Qed.
 
-End Cosinus.
-
-Require Import Morphisms.
-
-Section Cosinus2.
-
-Context `{TnEQD:Tarski_neutral_dimensionless_with_decidable_point_equality}.
-
-Lemma perp_out__acute : forall A B C C', Perp A B C C' -> Col A B C' -> (Acute A B C <-> Out B A C').
+(* Unused in GeoCoq. *)
+Lemma perp_out__acute : forall A B C C',
+  perpendicular A B C C' -> collinear A B C' -> (acute A B C <-> onRay B A C').
 Proof.
-    intros.
-    split.
-      intro.
-      apply (perp_acute_out _ _ C); auto.
-    intro.
-    apply (perp_out_acute _ _ C C'); auto.
+intros A B C C' HP HC; split; intro H.
+- apply (perp_acute_out _ _ C); assumption.
+- apply (perp_out_acute _ _ C C'); assumption.
 Qed.
 
-Lemma obtuse_not_acute : forall A B C, Obtuse A B C -> ~ Acute A B C.
+Lemma obtuse_not_acute : forall A B C, obtuse A B C -> ~ acute A B C.
 Proof.
-    intros.
-    intro.
-    unfold Obtuse in H.
-    unfold Acute in H0.
-    ex_and H A0.
-    ex_and H1 B0.
-    ex_and H C0.
-    ex_and H0 A1.
-    ex_and H2 B1.
-    ex_and H0 C1.
-    assert(A0 <> B0 /\ C0 <> B0 /\ A1 <> B1 /\ C1 <> B1 /\ A <> B /\ C <> B).
-      unfold LtA in *.
-      unfold LeA in *.
-      spliter.
-      ex_and H1 P0.
-      ex_and H2 P.
-      unfold InAngle in H2.
-      unfold CongA in H5 .
-      unfold CongA in H6 .
-      spliter.
-      repeat split; auto.
-    spliter.
-    assert(CongA A0 B0 C0 A1 B1 C1).
-      apply l11_16; auto.
-    assert(LtA A1 B1 C1 A B C).
-      apply (conga_preserves_lta A0 B0 C0 A B C).
-        auto.
-        apply conga_refl; auto.
-      assumption.
-    assert(HH:=not_and_lta A B C A1 B1 C1).
-    apply HH.
-    split; auto.
+intros A B C HOb HAc.
+apply (acute__not_obtuse A B C HAc HOb).
 Qed.
 
-Lemma acute_not_obtuse : forall A B C, Acute A B C -> ~ Obtuse A B C.
+Lemma perp_obtuse_bet : forall A B C C',
+  perpendicular A B C C' -> collinear A B C' -> obtuse A B C ->
+  betweenNonStrict A B C'.
 Proof.
-    intros.
-    intro.
-    apply obtuse_not_acute in H0.
-    contradiction.
+intros A B C C' HP HC HOb.
+destruct (or_bet_out A B C') as [HB|[HO|HNC]]; [exact HB| |].
+- exfalso; apply (obtuse_not_acute A B C HOb), (perp_out_acute _ _ C C');
+  assumption.
+- exfalso; apply HNC; Col.
 Qed.
 
-Lemma perp_obtuse_bet : forall A B C C', Perp A B C C' -> Col A B C' -> Obtuse A B C -> Bet A B C'.
+(* Unused in GeoCoq. *)
+Lemma lcos_const0 : forall l lp a,
+  Lcos lp l a -> Q_CongA_Null_Acute a ->
+  exists A B C, l A B /\ lp B C /\ a A B C.
 Proof.
-    intros.
-    assert(HH:= H1).
-    unfold Obtuse in HH.
-    ex_and HH A0.
-    ex_and H2 B0.
-    ex_and H3 C0.
-    assert(A0 <> B0 /\ C0 <> B0 /\ A <> B /\ C <> B).
-      unfold LtA in H3.
-      spliter.
-      unfold LeA in H3.
-      ex_and H3 P.
-      unfold CongA in H5.
-      spliter.
-      repeat split; auto.
-      intro.
-      subst C.
-      apply perp_comm in H.
-      apply perp_not_col in H.
-      apply H.
-      Col.
-    spliter.
-    assert(B <> C').
-      intro.
-      subst C'.
-      assert(Per A B C).
-        apply perp_in_per.
-        apply perp_in_comm.
-        apply perp_perp_in.
-        Perp.
-      assert(CongA A0 B0 C0 A B C).
-        apply l11_16; auto.
-      unfold LtA in H3.
-      spliter.
-      unfold LeA in H3.
-      contradiction.
-    induction H0.
-      auto.
-    assert(Out B A C').
-      unfold Out.
-      repeat split; auto.
-      induction H0.
-        right.
-        auto.
-      left.
-      Between.
-    eapply (perp_out_acute _ _ C) in H9.
-      apply obtuse_not_acute in H1.
-      contradiction.
-      auto.
+intros l lp a [HQp [HQ [HA [A [B [C [HP [Hp [Hl Ha]]]]]]]]] _.
+exists C, A, B; split; [apply lg_sym; assumption|].
+split; [exact Hp|apply anga_sym; assumption].
 Qed.
 
-Lemma lcos_const0 : forall l lp a, Lcos lp l a -> Q_CongA_Null_Acute a ->
- exists A, exists B, exists C, l A B /\ lp B C /\ a A B C.
+Lemma lcos_lg_anga : forall l lp a,
+  Lcos lp l a -> Lcos lp l a /\ Q_Cong l /\ Q_Cong lp /\ Q_CongA_Acute a.
 Proof.
-    intros.
-    assert(HH:=H).
-    unfold Lcos in HH.
-    spliter.
-    ex_and H4 A.
-    ex_and H5 B.
-    ex_and H4 C.
-    exists C.
-    exists A.
-    exists B.
-    repeat split.
-      apply lg_sym; auto.
-      auto.
-    apply anga_sym; auto.
+intros l lp a HL.
+split; [exact HL|]; destruct HL as [HQp [HQ [HA _]]].
+split; [exact HQ|split; assumption].
 Qed.
 
-Lemma lcos_const1 : forall l lp a P, Lcos lp l a -> ~ Q_CongA_Null_Acute a ->
- exists A, exists B, exists C, ~Col A B P /\ OS A B C P /\ l A B /\ lp B C /\ a A B C.
+Lemma lcos_eql_lcos : forall lp1 l1 lp2 l2 a,
+  EqL lp1 lp2 -> EqL l1 l2 -> Lcos lp1 l1 a -> Lcos lp2 l2 a.
 Proof.
-    intros.
-    assert(HH:=H).
-    unfold Lcos in HH.
-    spliter.
-    assert(HH:= (lcos_lg_not_null lp l a H)).
-    spliter.
-    lg_instance_not_col l P A B.
-    exists A.
-    exists B.
-    assert(HH:=anga_const_o a A B P H8 H0 H3).
-    ex_and HH C'.
-    assert(A <> B /\ B <> C').
-      assert(HP:= anga_distinct a A B C' H3 H9).
-      spliter.
-      auto.
-    spliter.
-    assert(HH:=ex_point_lg_out lp B C' H12 H1 H5).
-    ex_and HH C.
-    exists C.
-    repeat split; auto.
-      assert(~ Col A B C').
-        unfold OS in H10.
-        ex_and H10 D.
-        unfold TS in H10.
-        spliter.
-        intro.
-        apply H10.
-        Col.
-      assert(HP:=out_one_side_1 A B C' C B H15).
-      eapply (one_side_transitivity _ _ _ C').
-        apply one_side_symmetry.
-        apply HP.
-          Col.
-        apply l6_6.
-        auto.
-      auto.
-    apply (anga_out_anga a A B C'); auto.
-      apply out_trivial.
-      auto.
-    apply l6_6.
-    auto.
-Qed.
-
-Lemma lcos_const : forall lp l a, Lcos lp l a ->
- exists A, exists B, exists C, lp A B /\ l B C /\ a A B C.
-Proof.
-    intros.
-    unfold Lcos in H.
-    spliter.
-    ex_and H2 A.
-    ex_and H3 B.
-    ex_and H2 C.
-    exists B.
-    exists A.
-    exists C.
-    repeat split; auto.
-    apply lg_sym; auto.
-Qed.
-
-Lemma lcos_lg_distincts : forall lp l a A B C, Lcos lp l a -> l A B -> lp B C -> a A B C -> A <> B /\ C <> B.
-Proof.
-    intros.
-    assert(HH:= lcos_lg_not_null lp l a H).
-    spliter.
-    unfold Q_Cong_Null in *.
-    split.
-      intro.
-      subst B.
-      apply H4.
-      unfold Lcos in H.
-      split.
-        tauto.
-      exists A.
-      auto.
-    intro.
-    subst C.
-    apply H3.
-    unfold Lcos in H.
-    split.
-      tauto.
-    exists B.
-    auto.
-Qed.
-
-
-Lemma lcos_const_a : forall lp l a B, Lcos lp l a -> exists A, exists C, l A B /\ lp B C /\ a A B C.
-Proof.
-    intros.
-    assert(HH:=H).
-    unfold Lcos in HH.
-    spliter.
-    clear H3.
-    assert(HH:= ex_point_lg l B H1).
-    ex_and HH A.
-    assert(l A B).
-      apply lg_sym; auto.
-    exists A.
-    assert(HH:= lcos_lg_not_null lp l a H).
-    spliter.
-    assert(A <> B).
-      intro.
-      subst A.
-      apply H6.
-      unfold Q_Cong_Null.
-      split.
-        auto.
-      exists B.
-      auto.
-    assert(HH:= anga_const a A B H2 H7).
-    ex_and HH C'.
-    assert(HH:= anga_distincts a A B C' H2 H8).
-    spliter.
-    assert(B <> C'); auto.
-    assert(HH:= ex_point_lg_out lp B C' H11 H0 H5).
-    ex_and HH C.
-    exists C.
-    repeat split; auto.
-    apply (anga_out_anga a A B C' A C); auto.
-      apply out_trivial.
-      auto.
-    apply l6_6.
-    auto.
-Qed.
-
-
-Lemma lcos_const_ab : forall lp l a B A, Lcos lp l a -> l A B -> exists C, lp B C /\ a A B C.
-Proof.
-    intros.
-    assert(HH:=H).
-    unfold Lcos in HH.
-    spliter.
-    clear H4.
-    assert(HH:= lcos_lg_not_null lp l a H).
-    spliter.
-    assert(A <> B).
-      intro.
-      subst A.
-      apply H5.
-      unfold Q_Cong_Null.
-      split.
-        auto.
-      exists B.
-      auto.
-    assert(HH:= anga_const a A B H3 H6).
-    ex_and HH C'.
-    assert(HH:= anga_distincts a A B C' H3 H7).
-    spliter.
-    assert(B <> C'); auto.
-    assert(HH:= ex_point_lg_out lp B C' H10 H1 H4).
-    ex_and HH C.
-    exists C.
-    repeat split; auto.
-    apply (anga_out_anga a A B C' A C); auto.
-      apply out_trivial.
-      auto.
-    apply l6_6.
-    auto.
-Qed.
-
-Lemma lcos_const_cb : forall lp l a B C, Lcos lp l a -> lp B C -> exists A, l A B /\ a A B C.
-Proof.
-    intros.
-    assert(HH:=H).
-    unfold Lcos in HH.
-    spliter.
-    clear H4.
-    assert(HH:= lcos_lg_not_null lp l a H).
-    spliter.
-    assert(C <> B).
-      intro.
-      subst C.
-      apply H4.
-      unfold Q_Cong_Null.
-      split.
-        auto.
-      exists B.
-      auto.
-    assert(HH:= anga_const a C B H3 H6).
-    ex_and HH A'.
-    assert(HH:= anga_distincts a C B A' H3 H7).
-    spliter.
-    assert(B <> A'); auto.
-    assert(HH:= ex_point_lg_out l B A' H10 H2 H5).
-    ex_and HH A.
-    exists A.
-    split.
-      apply lg_sym; auto.
-    apply(anga_out_anga a A' B C); auto.
-      apply anga_sym; auto.
-      apply l6_6.
-      auto.
-    apply out_trivial.
-    auto.
-Qed.
-
-Lemma lcos_lg_anga : forall l lp a, Lcos lp l a -> Lcos lp l a /\ Q_Cong l /\ Q_Cong lp /\ Q_CongA_Acute a.
-Proof.
-    intros.
-    split.
-      auto.
-    unfold Lcos in H.
-    tauto.
-Qed.
-
-Lemma lcos_eql_lcos : forall lp1 l1 lp2 l2 a, EqL lp1 lp2 -> EqL l1 l2 -> Lcos lp1 l1 a -> Lcos lp2 l2 a.
-Proof.
-    intros.
-    unfold Lcos in *.
-    spliter.
-    ex_and H4 A.
-    ex_and H5 B.
-    ex_and H4 C.
-
-    assert(HH:=lg_eql_lg l1 l2 H2 H0).
-    assert(HP:=lg_eql_lg lp1 lp2 H1 H).
-    repeat split; auto.
-    exists A.
-    exists B.
-    exists C.
-    unfold EqL in *.
-    spliter.
-    repeat split; auto.
-      apply H.
-      auto.
-    apply H0; auto.
+intros lp1 l1 lp2 l2 a HE1 HE2 [HQp [HQ [HA [A [B [C [HP [Hp [Hl Ha]]]]]]]]].
+split; [apply (lg_eql_lg lp1); assumption|].
+split; [apply (lg_eql_lg l1); assumption|split; [exact HA|]].
+exists A, B, C; split; [exact HP|split; [apply HE1, Hp|split; [|exact Ha]]].
+apply HE2, Hl.
 Qed.
 
 Global Instance lcos_morphism :
- Proper (EqL ==> EqL ==> eq ==> iff) Lcos.
+  Proper (EqL ==> EqL ==> eq ==> iff) Lcos.
 Proof.
-unfold Proper.
-split.
- - rewrite H1.
-   intro.
-   eauto using lcos_eql_lcos.
- - intro.
-   rewrite H1.
-   eapply lcos_eql_lcos with y y0;
-   try symmetry;assumption.
+intros lp1 lp2 HE1 l1 l2 HE2 a b Hab; subst b; split; intro HL.
+- apply (lcos_eql_lcos lp1 l1); assumption.
+- apply (lcos_eql_lcos lp2 l2); [symmetry..|]; assumption.
 Qed.
-
 
 Lemma lcos_not_lg_null : forall lp l a, Lcos lp l a -> ~ Q_Cong_Null lp.
 Proof.
-    intros.
-    intro.
-    unfold Q_Cong_Null in H0.
-    spliter.
-    unfold Lcos in H.
-    spliter.
-    ex_and H4 B.
-    ex_and H5 A.
-    ex_and H4 C.
-    ex_and H1 P.
-    unfold Q_Cong in H0.
-    ex_and H0 X.
-    ex_and H1 Y.
-    assert(HH:= (H0 B A)).
-    destruct HH.
-    assert(HH:= (H0 P P)).
-    destruct HH.
-    apply H11 in H8.
-    apply H9 in H5.
-    assert(Cong B A P P).
-      apply (cong_transitivity _ _ X Y); Cong.
-    assert(A = B).
-      eapply (cong_identity _ _ P).
-      Cong.
-    assert(HH:=anga_distincts a A B C H3 H7).
-    spliter.
-    contradiction.
+intros lp l a HL.
+destruct (lcos_lg_not_null lp l a HL) as [HNp _]; exact HNp.
 Qed.
 
-Lemma lcos_const_o : forall lp l a A B P, ~ Col A B P -> ~ Q_CongA_Null_Acute a -> Q_Cong l -> Q_Cong lp ->
+Lemma lcos_const_o : forall lp l a A B P,
+  ~ collinear A B P -> ~ Q_CongA_Null_Acute a -> Q_Cong l -> Q_Cong lp ->
   Q_CongA_Acute a -> l A B -> Lcos lp l a ->
-  exists C, OS A B C P /\ a A B C /\ lp B C.
+  exists C, sameSide A B C P /\ a A B C /\ lp B C.
 Proof.
-    intros.
-    assert(HH:= anga_const_o a A B P H H0 H3).
-    ex_and HH C'.
-    assert(A <> B /\ C' <> B).
-      apply (anga_distincts a); auto.
-    spliter.
-    assert(HH:= lcos_not_lg_null lp l a H5).
-    assert (B <> C').
-      intro.
-      apply H9.
-      auto.
-    assert(HP:=lg_exists C' B).
-    ex_and HP lc'.
-    assert(HQ:=anga_not_lg_null a l lc' A B C' H1 H11 H3 H4 H12 H6).
-    spliter.
-    assert(HR:= ex_point_lg_out lp B C' H10 H2 HH).
-    ex_and HR C.
-    exists C.
-    split.
-      apply invert_one_side.
-      apply one_side_symmetry.
-      apply (out_out_one_side _ _ _ C').
-        apply invert_one_side.
-        apply one_side_symmetry.
-        auto.
-      apply l6_6.
-      auto.
-    split.
-      eapply (anga_out_anga a A B C'); auto.
-        apply out_trivial.
-        auto.
-      apply l6_6.
-      auto.
-    auto.
+intros lp l a A B P HNC HN HQ HQp HA Hl HL.
+destruct (anga_const_o a A B P HNC HN HA) as [C' [HC' HOS]].
+assert (HNC' : ~ collinear A B C')
+  by (destruct HOS as [D [[HNC1 _] _]]; Col).
+assert (HBC' : B <> C') by (intro; subst; apply HNC'; Col).
+destruct (ex_point_lg_out lp B C' HBC' HQp (lcos_not_lg_null lp l a HL))
+  as [C [HC HO]].
+exists C; split; [|split; [|exact HC]].
+- apply (one_side_transitivity _ _ _ C'); [|exact HOS].
+  apply one_side_symmetry, (out_one_side_1 _ _ _ _ B); [exact HNC'|Col|].
+  apply l6_6, HO.
+- apply (anga_out_anga a A B C'); [exact HA|exact HC'| |apply l6_6, HO].
+  apply out_trivial; intro; subst; apply HNC; Col.
 Qed.
 
-Lemma flat_not_acute : forall A B C, Bet A B C -> ~ Acute A B C.
+(* Unused in GeoCoq. *)
+Lemma lcos_const1 : forall l lp a P,
+  Lcos lp l a -> ~ Q_CongA_Null_Acute a ->
+  exists A B C,
+    ~ collinear A B P /\ sameSide A B C P /\ l A B /\ lp B C /\ a A B C.
 Proof.
-    intros.
-    intro.
-    unfold Acute in H0.
-    ex_and H0 A'.
-    ex_and H1 B'.
-    ex_and H0 C'.
-    unfold LtA in H1.
-    spliter.
-    unfold LeA in H1.
-    ex_and H1 P'.
-    unfold InAngle in H1.
-    spliter.
-    ex_and H6 X.
-    apply conga_distinct in H3.
-    spliter.
-    assert(A <> C).
-      intro.
-      subst C.
-      apply between_identity in H.
-      contradiction.
-    induction H7.
-      subst X.
-      apply H2.
-      apply conga_line; auto.
-    assert(CongA A B C A' B' X).
-      apply (l11_10 A B C A' B' P'); auto; apply out_trivial; auto.
-    apply H2.
-    assert(Bet A' B' X).
-      apply (bet_conga__bet A B C); auto.
-    apply conga_line; auto.
-    apply (between_exchange4 _ _ X); auto.
+intros l lp a P HL HN.
+assert (HL' := HL); destruct HL' as [HQp [HQ [HA _]]].
+destruct (lcos_lg_not_null lp l a HL) as [HNp HNl].
+lg_instance_not_col l P A B HAB HNC.
+destruct (lcos_const_o lp l a A B P HNC HN HQ HQp HA HAB HL)
+  as [C [HOS [Ha Hp]]].
+exists A, B, C; split; [exact HNC|split; [exact HOS|split; [exact HAB|]]].
+split; assumption.
 Qed.
 
-Lemma acute_comp_not_acute : forall A B C D, Bet A B C -> Acute A B D -> ~ Acute C B D.
+Lemma lcos_const : forall lp l a,
+  Lcos lp l a -> exists A B C, lp A B /\ l B C /\ a A B C.
 Proof.
-    intros.
-    intro.
-    induction(col_dec A C D).
-      induction H2.
-        assert(Bet A B D).
-          eBetween.
-        assert(HH:= flat_not_acute A B D H3).
-        contradiction.
-      induction H2.
-        assert(Bet A B D \/ Bet A D B).
-          apply (l5_3 A B D C).
-            auto.
-          Between.
-        induction H3.
-          assert(HH:= flat_not_acute A B D H3).
-          contradiction.
-        assert(Bet C B D).
-          eBetween.
-        assert(HH:= flat_not_acute C B D H4).
-        contradiction.
-      assert(Bet C B D).
-        eBetween.
-      assert(HH:= flat_not_acute C B D H3).
-      contradiction.
-    unfold Acute in *.
-    ex_and H0 A0.
-    ex_and H3 B0.
-    ex_and H0 C0.
-    ex_and H1 A1.
-    ex_and H4 B1.
-    ex_and H1 C1.
-    assert (Hd := H3).
-    assert (Hd' := H4).
-    apply lta_distincts in Hd.
-    apply lta_distincts in Hd'.
-    spliter.
-    assert(HH:=l11_16 A0 B0 C0 A1 B1 C1 H0 H12 H13 H1 H7 H8).
-    assert(LtA C B D A0 B0 C0).
-      eapply(conga_preserves_lta C B D A1 B1 C1).
-        apply conga_refl; auto.
-        apply conga_sym.
-        auto.
-      auto.
-    clear H4.
-    assert(A <> C).
-      intro.
-      subst C.
-      apply between_identity in H.
-      contradiction.
-    assert(Col A C B).
-      apply bet_col in H.
-      Col.
-    assert(HP:= l10_15 A C B D H16 H2).
-    ex_and HP P.
-    assert(HP:= perp_col A C P B B H10 H17 H16).
-    apply perp_left_comm in HP.
-    apply perp_perp_in in HP.
-    assert(Per A B P).
-      apply perp_in_per.
-      apply perp_in_comm.
-      auto.
-    assert(HR:= perp_not_eq_2 A C P B H17).
-    assert(HQ:=l11_16 A B P A0 B0 C0 H19 H10 HR H0 H12 H13).
-    assert(LtA A B D A B P).
-      apply (conga_preserves_lta A B D A0 B0 C0); auto.
-        apply conga_refl; auto.
-      apply conga_sym.
-      auto.
-    assert(LtA C B D A B P).
-      apply (conga_preserves_lta C B D A0 B0 C0); auto.
-        apply conga_refl; auto.
-      apply conga_sym.
-      auto.
-    clear HQ H15 HH H3 H0 H1.
-    unfold LtA in *.
-    spliter.
-    assert((LeA A B D A B P <-> LeA C B P C B D)).
-      apply (l11_36 A B D A B P C C); auto.
-    destruct H20.
-    assert(LeA C B P C B D).
-      apply H20.
-      auto.
-    assert(CongA A B P C B P).
-      apply l11_16; auto.
-      apply perp_in_per.
-      assert(Perp C B P B).
-        apply(perp_col _ A).
-          auto.
-          apply perp_left_comm.
-          auto.
-        apply bet_col in H.
-        Col.
-      apply perp_in_comm.
-      apply perp_perp_in.
-      apply perp_left_comm.
-      auto.
-    assert(LeA A B P C B D).
-      apply (l11_30 C B P C B D); auto.
-        apply conga_sym.
-        auto.
-      apply conga_refl; auto.
-    assert(HH:=lea_asym C B D A B P H0 H24).
-    contradiction.
+intros lp l a [HQp [HQ [HA [A [B [C [HP [Hp [Hl Ha]]]]]]]]].
+exists B, A, C; split; [apply lg_sym; assumption|split; assumption].
 Qed.
 
-Lemma lcos_per : forall A B C lp l a, Q_CongA_Acute a -> Q_Cong l -> Q_Cong lp ->
-  Lcos lp l a -> l A C -> lp A B -> a B A C -> Per A B C.
+(* Unused in GeoCoq. *)
+Lemma lcos_lg_distincts : forall lp l a A B C,
+  Lcos lp l a -> l A B -> lp B C -> a A B C -> A <> B /\ C <> B.
 Proof.
-    intros.
-    induction(eq_dec_points B C).
-      subst C.
-      apply l8_5.
-    unfold Lcos in H2.
-    spliter.
-    ex_and H9 A0.
-    ex_and H10 B0.
-    ex_and H9 C0.
-    assert(CongA B0 A0 C0 B A C).
-      apply (anga_conga a); auto.
-    assert(Cong A0 C0 A C).
-      apply (lg_cong l); auto.
-    assert(Cong A0 B0 A B).
-      apply (lg_cong lp); auto.
-    assert(HH:=l11_49 B0 A0 C0 B A C H13 H15 H14).
-    spliter.
-    assert(B0 <> C0).
-      intro.
-      subst C0.
-      apply H6.
-      apply (cong_identity _ _ B0).
-      Cong.
-    apply H17 in H18.
-    spliter.
-    eapply (l11_17 A0 B0 C0).
-      apply l8_2.
-      auto.
-    auto.
+intros lp l a A B C HL Hl Hp Ha.
+destruct (lcos_lg_not_null lp l a HL) as [HNp HNl].
+destruct HL as [HQp [HQ _]].
+split; intro; subst.
+- apply HNl; split; [exact HQ|eexists; eassumption].
+- apply HNp; split; [exact HQp|eexists; eassumption].
 Qed.
 
-Lemma is_null_anga_dec : forall a, Q_CongA_Acute a -> Q_CongA_Null_Acute a \/ ~ Q_CongA_Null_Acute a.
+(* Unused in GeoCoq. *)
+Lemma lcos_const_ab : forall lp l a B A,
+  Lcos lp l a -> l A B -> exists C, lp B C /\ a A B C.
 Proof.
-    intros a H.
-    assert (H' := H).
-    unfold Q_CongA_Acute in H.
-    destruct H as [A [B [C [Hacute HConga]]]].
-    elim (out_dec B A C); intro Hout.
-      left.
-      unfold Q_CongA_Null_Acute.
-      split; auto.
-      intros.
-      apply (l11_21_a A B C); auto.
-      apply HConga.
-      assumption.
-    right.
-    unfold Q_CongA_Null_Acute.
-    intro H.
-    destruct H as [Hclear H]; clear Hclear.
-    apply Hout.
-    apply H.
-    apply HConga.
-    apply acute_distincts in Hacute.
-    spliter.
-    apply conga_refl; auto.
+intros lp l a B A HL Hl.
+destruct (lcos_lg_not_null lp l a HL) as [HNp HNl].
+destruct HL as [HQp [HQ [HA _]]].
+assert (HAB : A <> B)
+  by (intro; subst; apply HNl; split; [exact HQ|eexists; eassumption]).
+destruct (anga_const a A B HA HAB) as [C' HC'].
+destruct (anga_distinct a A B C' HA HC') as [_ HC'B].
+destruct (ex_point_lg_out lp B C') as [C [HC HO]]; [auto|exact HQp|exact HNp|].
+exists C; split; [exact HC|].
+apply (anga_out_anga a A B C'); [exact HA|exact HC'|apply out_trivial; auto|].
+apply l6_6, HO.
 Qed.
 
-Lemma lcos_lg : forall a lp l A B C, Lcos lp l a -> Perp A B B C -> a B A C -> l A C -> lp A B.
+(* Unused in GeoCoq. *)
+Lemma lcos_const_a : forall lp l a B,
+  Lcos lp l a -> exists A C, l A B /\ lp B C /\ a A B C.
 Proof.
-    intros.
-    assert(HH:=H).
-    unfold Lcos in HH.
-    spliter.
-    ex_and H6 A'.
-    ex_and H7 B'.
-    ex_and H6 C'.
-    assert(Cong A C A' C').
-      apply (lg_cong l); auto.
-    assert(CongA B A C B' A' C').
-      apply (anga_conga a); auto.
-    destruct (is_null_anga_dec a); [assumption|..].
-      assert(HP := null_lcos_eql lp l a H H12).
-      unfold Q_CongA_Null_Acute in H12.
-      spliter.
-      assert(HH:= (H13 B A C H1)).
-      apply perp_comm in H0.
-      apply perp_not_col in H0.
-      apply False_ind.
-      apply H0.
-      apply out_col in HH.
-      Col.
-      apply conga_distinct in H11.
-      spliter.
-      assert(CongA A B C A' B' C').
-        apply l11_16; auto.
-          apply perp_in_per.
-          apply perp_in_comm.
-          apply perp_perp_in.
-          apply perp_comm.
-          auto.
-          apply perp_not_eq_2 in H0.
-          auto.
-          apply l8_2.
-          auto.
-        intro.
-        subst C'.
-        apply H12.
-        unfold Q_CongA_Null_Acute.
-        split; auto.
-        intros.
-        assert(CongA A0 B0 C0 B' A' B').
-          apply (anga_conga a); auto.
-        apply (l11_21_a B' A' B') .
-          apply out_trivial; auto.
-        apply conga_sym.
-        auto.
-      assert(Cong C B C' B' /\ Cong A B A' B' /\ CongA B C A B' C' A').
-        apply(l11_50_2 C A B C' A' B').
-          apply perp_comm in H0.
-          apply perp_not_col in H0.
-          intro.
-          apply H0.
-          Col.
-          auto.
-          apply conga_comm.
-          auto.
-        Cong.
-      spliter.
-      apply (lg_cong_lg lp A' B');auto.
-      Cong.
+intros lp l a B HL.
+assert (HQ : Q_Cong l) by (destruct HL as [_ [HQ _]]; exact HQ).
+destruct (ex_point_lg l B HQ) as [A HA].
+assert (Hl : l A B) by (apply lg_sym; assumption).
+destruct (lcos_const_ab lp l a B A HL Hl) as [C [HC Ha]].
+exists A, C; split; [exact Hl|split; assumption].
 Qed.
 
-Lemma l13_7 : forall a b l la lb lab lba, Lcos la l a -> Lcos lb l b ->
-  Lcos lab la b -> Lcos lba lb a -> EqL lab lba.
+(* Unused in GeoCoq. *)
+Lemma lcos_const_cb : forall lp l a B C,
+  Lcos lp l a -> lp B C -> exists A, l A B /\ a A B C.
 Proof.
-    intros.
-    apply lcos_lg_anga in H.
-    apply lcos_lg_anga in H0.
-    apply lcos_lg_anga in H1.
-    apply lcos_lg_anga in H2.
-    spliter.
-    clean_duplicated_hyps.
-    destruct (is_null_anga_dec a); [assumption|..].
-      assert(HH:=null_lcos_eql lba lb  a H2 H3).
-      assert(HP:=null_lcos_eql la l  a H H3).
-      assert(Lcos lab l b) by (rewrite HP;assumption).
-      assert(HQ:= l13_6 b lb lab l H0 H5).
-      rewrite <- HQ;assumption.
-      induction (is_null_anga_dec b).
-        assert(HH:=null_lcos_eql lab la  b H1 H5).
-        assert(HP:=null_lcos_eql lb l  b H0 H5).
-        assert(Lcos lba l a) by (rewrite HP;auto).
-        assert(HQ:= l13_6 a la lba l H H6).
-        rewrite HH in HQ;assumption.
-        assert(HH:=lcos_const la l a H).
-        ex_and HH C.
-        ex_and H6 A.
-        ex_and H8 B.
-        assert(HH:= anga_distincts a C A B H14 H9).
-        spliter.
-        assert(~Col A B C).
-          intro.
-          apply H3.
-          assert(Col C A B).
-            Col.
-          assert(HH:= anga_col_null a C A B H14 H9 H18).
-          spliter.
-          auto.
-        assert(HH:=l10_2_existence B A C).
-        ex_and HH P.
-        assert( ~ Col B A P).
-          eapply (osym_not_col _ _ C).
-            apply l10_4.
-            auto.
-          intro.
-          apply H17.
-          Col.
-        assert(l B A).
-          apply lg_sym; auto.
-        assert(HH:= lcos_const_o lb l b B A P H19 H5 H12 H10 H11 H20 H0).
-        ex_and HH D.
-        assert(TS B A P C).
-          apply l10_14.
-            intro.
-            subst P.
-            assert(Col C B A).
-              apply(l10_8 B A C); auto.
-            apply H19.
-            Col.
-            auto.
-          auto.
-        assert(TS B A D C).
-          eapply (l9_8_2 _ _ P).
-            auto.
-          apply one_side_symmetry.
-          auto.
-        assert(Per A C B).
-          apply (lcos_per _ _ _ la l a); auto.
-          apply lg_sym; auto.
-        assert(Per A D B).
-          apply (lcos_per _ _ _ lb l b); auto.
-          apply anga_sym; auto.
-        assert(~ Col C D A).
-          intro.
-          assert(Per B C D).
-            apply(per_col B C A D); auto.
-              apply l8_2.
-              auto.
-            Col.
-          assert(Per B D C).
-            apply(per_col B D A C); auto.
-              unfold OS in H21.
-              ex_and H21 T.
-              unfold TS in H21.
-              spliter.
-              intro.
-              subst D.
-              apply H21.
-              Col.
-              apply l8_2.
-              auto.
-            Col.
-          assert(C = D).
-            apply (l8_7 B); auto.
-          subst D.
-          unfold TS in H25.
-          spliter.
-          ex_and H32 T.
-          assert(C=T).
-            apply between_identity.
-            auto.
-          subst T.
-          contradiction.
-        assert(HH:= l8_18_existence C D A H28).
-        ex_and HH E.
-        assert(CongA B A C D A E /\ CongA B A D C A E /\ Bet C E D).
-          apply(l13_2 A B C D E).
-            apply invert_two_sides.
-            apply l9_2.
-            auto.
-            apply l8_2.
-            auto.
-            apply l8_2.
-            auto.
-            auto.
-          apply perp_sym.
-          auto.
-        spliter.
-        assert(a D A E).
-          eapply (anga_conga_anga a B A C); auto.
-          apply anga_sym; auto.
-        assert(b C A E).
-          eapply (anga_conga_anga b B A D); auto.
-        assert(Perp C E A E).
-          eapply (perp_col _ D) .
-            intro.
-            subst E.
-            apply H5.
-            unfold Q_CongA_Null_Acute.
-            split; auto.
-            intros.
-            assert(CongA A0 B0 C0 C A C).
-              apply (anga_conga b); auto.
-            apply (l11_21_a C A C A0 B0 C0 ).
-              apply out_trivial; auto.
-            apply conga_sym.
-            auto.
-            auto.
-          auto.
-        assert(lab A E).
-          apply (lcos_lg b lab la A E C H1).
-            apply perp_sym in H36.
-            apply perp_right_comm in H36.
-            auto.
-            apply anga_sym; auto.
-          apply lg_sym; auto.
-        assert(Perp D E A E).
-          eapply (perp_col _ C) .
-            intro.
-            subst E.
-            apply H3.
-            unfold Q_CongA_Null_Acute.
-            split; auto.
-            intros.
-            assert(CongA A0 B0 C0 D A D).
-              apply (anga_conga a); auto.
-            apply (l11_21_a D A D A0 B0 C0 ).
-              apply out_trivial; auto.
-              apply perp_not_eq_2 in H36.
-              auto.
-            apply conga_sym.
-            auto.
-            Perp.
-          Col.
-        assert(lba A E).
-          apply (lcos_lg a lba lb A E D).
-            auto.
-            Perp.
-            auto.
-            apply anga_sym; auto.
-          auto.
-        apply ex_eql.
-        exists A.
-        exists E.
-        split.
-          unfold Len.
-          split; auto.
-        unfold Len.
-        split; auto.
-      assumption.
+intros lp l a B C HL Hp.
+destruct (lcos_lg_not_null lp l a HL) as [HNp HNl].
+destruct HL as [HQp [HQ [HA _]]].
+assert (HCB : C <> B)
+  by (intro; subst; apply HNp; split; [exact HQp|eexists; eassumption]).
+destruct (anga_const a C B HA HCB) as [A' HA'].
+destruct (anga_distinct a C B A' HA HA') as [_ HA'B].
+destruct (ex_point_lg_out l B A') as [A [Hl HO]]; [auto|exact HQ|exact HNl|].
+exists A; split; [apply lg_sym; assumption|].
+apply (anga_out_anga a A' B C); [exact HA|apply anga_sym; assumption| |].
+- apply l6_6, HO.
+- apply out_trivial; exact HCB.
 Qed.
 
-Lemma out_acute : forall A B C, Out B A C -> Acute A B C.
+Lemma flat_not_acute : forall A B C,
+  betweenNonStrict A B C -> ~ acute A B C.
 Proof.
-    intros.
-    assert( A <> B /\ C <> B).
-      unfold Out in H.
-      tauto.
-    spliter.
-    assert(HH:= not_col_exists A B H0).
-    ex_and HH Q.
-    assert(exists P : Tpoint, Perp A B P B /\ OS A B Q P).
-      apply(l10_15 A B B Q).
-        Col.
-      auto.
-    ex_and H3 P.
-    assert(Per P B A).
-      apply perp_in_per.
-      apply perp_left_comm in H3.
-      apply perp_in_comm.
-      apply perp_perp_in.
-      Perp.
-    unfold Acute.
-    exists A.
-    exists B.
-    exists P.
-    split.
-      apply l8_2.
-      auto.
-    unfold LtA.
-    split.
-      unfold LeA.
-      exists C.
-      split.
-        apply col_in_angle; auto.
-        apply perp_not_eq_2 in H3.
-        auto.
-      apply conga_refl; auto.
-    intro.
-    apply l11_21_a in H6.
-      apply perp_left_comm in H3.
-      apply perp_not_col in H3.
-      apply out_col in H6.
-      contradiction.
-    assumption.
+intros A B C HB HAc.
+apply (acute_not_bet A B C HAc HB).
 Qed.
 
-
-
-Lemma perp_acute : forall A B C P,  Col A C P -> Perp_at P B P A C -> Acute A B P.
+Lemma acute_comp_not_acute : forall A B C D,
+  betweenNonStrict A B C -> acute A B D -> ~ acute C B D.
 Proof.
-    intros.
-    assert(HH0:=H0).
-    assert(HH:= l11_43 P A B).
-    induction(col_dec P A B).
-      assert(Perp B A A C).
-        eapply (perp_col _ P).
-          intro.
-          subst A.
-          assert(Perp_at B B P C B).
-            apply perp_perp_in.
-            apply perp_in_perp_bis in H0.
-            induction H0.
-              apply perp_not_eq_1 in H0.
-              tauto.
-            Perp.
-          assert(P=B).
-            eapply(l8_14_3 B P B C); Perp.
-          subst P.
-          apply perp_in_perp_bis in H0.
-          induction H0.
-            apply perp_not_eq_1 in H0.
-            tauto.
-          apply perp_not_eq_1 in H0.
-          tauto.
-          apply perp_in_perp_bis in H0.
-          induction H0.
-            apply perp_not_eq_1 in H0.
-            tauto.
-          auto.
-        Col.
-      apply perp_comm in H2.
-      apply perp_perp_in in H2.
-      apply perp_in_comm in H2.
-      apply perp_in_sym in H2.
-      eapply (perp_in_col_perp_in _ _ _ _ P) in H2.
-        assert( A = P).
-          eapply(l8_14_3 A C B P); Perp.
-        subst P.
-        apply out_acute.
-        apply perp_in_perp_bis in H2.
-        induction H2.
-          apply out_trivial.
-          apply perp_not_eq_2 in H2.
-          auto.
-        apply perp_not_eq_1 in H2.
-        tauto.
-        apply perp_in_perp_bis in H0.
-        induction H0; apply perp_not_eq_1 in H0; tauto.
-      Col.
-    apply acute_sym.
-    assert_diffs.
-    apply l11_43; auto.
-    left.
-    assert(A <> P).
-      intro.
-      subst P.
-      apply H1.
-      Col.
-    eapply (perp_in_col_perp_in _ _ _ _ P) in H0; auto.
-    apply perp_in_per.
-    Perp.
+intros A B C D HB HAc1 HAc2.
+destruct (acute_distincts C B D HAc2) as [HCB _].
+apply (acute__not_obtuse C B D HAc2), (acute_bet__obtuse A); assumption.
 Qed.
 
-Lemma null_lcos : forall l a,Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Null_Acute a -> Lcos l l a.
+Lemma lcos_per : forall A B C lp l a,
+  Q_CongA_Acute a -> Q_Cong l -> Q_Cong lp ->
+  Lcos lp l a -> l A C -> lp A B -> a B A C -> rightAngle A B C.
 Proof.
-    intros.
-    unfold Q_CongA_Null_Acute in H1.
-    spliter.
-    assert(HH:=ex_points_anga a H1).
-    ex_and HH A.
-    ex_and H3 B.
-    ex_and H4 C.
-    assert(HH:=H2 A B C H3).
-    unfold Lcos.
-    repeat split; auto.
-    assert(B <> A).
-      unfold Out in HH.
-      spliter.
-      auto.
-    lg_instance l A' B'.
-    assert(HP:=ex_point_lg_out l B A H4 H H0).
-    ex_and HP P.
-    exists B.
-    exists P.
-    exists P.
-    repeat split; auto.
-      apply l8_2.
-      apply l8_5.
-    apply (anga_out_anga _ A _ C); auto.
-      apply l6_6.
-      auto.
-    apply (l6_7 _ _ A); apply l6_6.
-      auto.
-    auto.
+intros A B C lp l a HA HQ HQp [_ [_ [_ [A0 [B0 [C0 [HP [Hp [Hl Ha]]]]]]]]]
+       Hl' Hp' Ha'.
+destruct (eq_dec_points B C) as [|HBC]; [subst; apply l8_5|].
+assert (HCA : congruentAngles B0 A0 C0 B A C)
+  by (apply (anga_conga a); assumption).
+assert (HC1 : congruent A0 C0 A C) by (apply (lg_cong l); assumption).
+assert (HC2 : congruent A0 B0 A B) by (apply (lg_cong lp); assumption).
+destruct (l11_49 B0 A0 C0 B A C HCA HC2 HC1) as [HC3 HCA'].
+assert (HB0C0 : B0 <> C0)
+  by (intro; subst; apply HBC; apply (cong_identity _ _ C0); Cong).
+destruct (HCA' HB0C0) as [HCA'' _].
+apply (l11_17 A0 B0 C0); [apply l8_2, HP|exact HCA''].
 Qed.
 
-Lemma lcos_exists : forall l a, Q_CongA_Acute a -> Q_Cong l -> ~ Q_Cong_Null l -> exists lp, Lcos lp l a.
+Lemma is_null_anga_dec : forall a,
+  Q_CongA_Acute a -> Q_CongA_Null_Acute a \/ ~ Q_CongA_Null_Acute a.
 Proof.
-    intros.
-    lg_instance l A B.
-    destruct (is_null_anga_dec a); [assumption|..].
-      exists l.
-      apply null_lcos; auto.
-      anga_instance1 a A B C.
-        assert(~ Col B C A).
-          intro.
-          assert(Out B A C /\ Q_CongA_Null_Acute a).
-            apply(anga_col_null a A B C H H4).
-            Col.
-          apply H3.
-          tauto.
-        assert(HH:= l8_18_existence B C A H5).
-        ex_and HH P.
-        assert(HH:=lg_exists B P).
-        ex_and HH lp.
-        exists lp.
-        assert(Acute A B C).
-          unfold Q_CongA_Acute in H.
-          ex_and H A'.
-          ex_and H10 B'.
-          ex_and H C'.
-          assert(HH:=H10 A B C).
-          destruct HH.
-          assert(HP:= H12 H4).
-          apply (acute_lea_acute _ _ _ A' B' C'); auto.
-          unfold LeA.
-          exists C'.
-          split.
-            apply conga_distinct in HP.
-            spliter.
-            apply inangle3123; auto.
-          apply conga_sym.
-          auto.
-        unfold Lcos.
-        repeat split; auto.
-        exists B.
-        exists P.
-        exists A.
-        repeat split; auto.
-          apply perp_in_per.
-          apply perp_in_comm.
-          apply perp_perp_in.
-          apply perp_sym.
-          apply (perp_col _ C).
-            intro.
-            subst P.
-            assert(Per A B C).
-              apply perp_in_per.
-              apply perp_in_comm.
-              apply perp_perp_in.
-              Perp.
-            apply acute_not_per in H10.
-            contradiction.
-            Perp.
-          Col.
-          apply (lg_sym l); auto.
-        assert(HH:=H10).
-        unfold Acute in HH.
-        apply(anga_sym a); auto.
-        apply(anga_out_anga a A B C A P); auto.
-          apply out_trivial.
-          intro.
-          subst B.
-          apply H5.
-          Col.
-        eapply (perp_acute_out _ _ A).
-          apply acute_sym.
-          auto.
-          Perp.
-        Col.
-      intro.
-      apply H1.
-      unfold Q_Cong_Null.
-      split; auto.
-      subst B.
-      exists A.
-      auto.
+intros a HA; assert (HA' := HA); destruct HA' as [A [B [C [HAc HE]]]].
+destruct (out_dec B A C) as [HO|HNO].
+- left; split; [exact HA|].
+  intros A0 B0 C0 H; apply (l11_21_a A B C); [exact HO|apply HE, H].
+- right; intros [_ HN]; apply HNO, HN, HE.
+  destruct (acute_distincts A B C HAc); apply conga_refl; auto.
 Qed.
 
-Lemma lcos_uniqueness : forall l a l1 l2, Lcos l1 l a-> Lcos l2 l a -> EqL l1 l2.
+(** 13.6 *)
+
+Lemma l13_6_bis : forall lp l1 l2 a, Lcos lp l1 a -> Lcos lp l2 a -> EqL l1 l2.
 Proof.
-intros.
-unfold Lcos in *.
-spliter.
-ex_and H6 A1.
-ex_and H7 B1.
-ex_and H6 C1.
-ex_and H3 A2.
-ex_and H10 B2.
-ex_and H3 C2.
-
-assert(Cong A1 C1 A2 C2).
-apply (lg_cong l); auto.
-
-assert(CongA B1 A1 C1 B2 A2 C2).
-apply (anga_conga a); auto.
-
-induction(eq_dec_points C1 B1).
-subst C1.
-
-assert(EqL l l1).
-apply ex_eqL; auto.
-exists A1.
-exists B1.
-split; auto.
-
-assert(Out A2 B2 C2).
-apply (l11_21_a B1 A1 B1).
-apply out_trivial.
-intro.
-subst B1.
-apply conga_distinct in H14.
-tauto.
-auto.
-
-assert(C2 = B2 \/ A2 = B2).
-apply(l8_9 C2 B2 A2).
-auto.
-apply out_col in H16.
-Col.
-induction H17.
-subst C2.
-
-assert(EqL l l2).
-apply ex_eqL; auto.
-exists A2.
-exists B2.
-split; auto.
-transitivity l; auto.
-symmetry; auto.
-
-subst B2.
-apply conga_distinct in H14.
-tauto.
-
-apply conga_distinct in H14.
-spliter.
-assert(CongA C1 B1 A1 C2 B2 A2).
-apply l11_16; auto.
-intro.
-subst C2.
-
-assert(Out A1 B1 C1).
-apply (l11_21_a B2 A2 B2).
-apply out_trivial; auto.
-apply conga_sym.
-auto.
-assert(C1 = B1 \/ A1 = B1).
-apply(l8_9 C1 B1 A1 ); auto.
-apply out_col in H20.
-Col.
-induction H21.
-subst C1.
-tauto.
-subst B1.
-tauto.
-
-assert( Cong C1 B1 C2 B2 /\ Cong A1 B1 A2 B2 /\ CongA B1 C1 A1 B2 C2 A2).
-apply(l11_50_2 C1 A1 B1 C2 A2 B2).
-intro.
-assert(C1 = B1 \/ A1 = B1).
-apply(l8_9 C1 B1 A1 ); auto.
-Col.
-induction H22.
-contradiction.
-subst B1.
-tauto.
-apply conga_comm.
-auto.
-apply conga_comm.
-auto.
-Cong.
-spliter.
-
-apply ex_eqL; auto.
-exists A1.
-exists B1.
-split; auto.
-apply (lg_cong_lg l2 A2 B2); auto.
-Cong.
+intros lp l1 l2 a HL1 HL2.
+assert (HL1' := HL1); destruct HL1' as [HQp [HQ1 [HA HL1']]].
+destruct HL1' as [A [B [C [HP [Hp [Hl Ha]]]]]].
+assert (HL2' := HL2); destruct HL2' as [_ [HQ2 [_ HL2']]].
+destruct HL2' as [A' [B' [C' [HP' [Hp' [Hl' Ha']]]]]].
+destruct (is_null_anga_dec a HA) as [HN|HN].
+- transitivity lp; [|symmetry]; apply (null_lcos_eql lp _ a); assumption.
+- assert (HNC : ~ collinear B A C) by (apply (not_null_not_col a); assumption).
+  destruct (anga_distinct a B A C HA Ha) as [HBA HCA].
+  destruct (anga_distinct a B' A' C' HA Ha') as [HB'A' HC'A'].
+  assert (HBC : B <> C) by (intro; subst; apply HNC; Col).
+  assert (HNC' : ~ collinear B' A' C')
+    by (apply (not_null_not_col a); assumption).
+  assert (HB'C' : B' <> C') by (intro; subst; apply HNC'; Col).
+  assert (HC1 : congruent A B A' B') by (apply (lg_cong lp); assumption).
+  assert (HCA1 : congruentAngles B A C B' A' C')
+    by (apply (anga_conga a); assumption).
+  assert (HCA2 : congruentAngles C B A C' B' A') by (apply l11_16; auto).
+  destruct (l11_50_1 A B C A' B' C') as [HC2 _];
+  [Col|exact HCA1|apply conga_comm, HCA2|exact HC1|].
+  apply (all_eql A' C'); [split; [exact HQ1|]|split; assumption].
+  apply (lg_cong_lg l1 A C); assumption.
 Qed.
 
+Lemma lcos_lg : forall a lp l A B C,
+  Lcos lp l a -> rightAngle A B C -> a B A C -> l A C -> lp A B.
+Proof.
+intros a lp l A B C HL HP Ha Hl.
+assert (HL' := HL); destruct HL' as [HQp [HQ [HA [A' [B' [C' HL']]]]]].
+destruct HL' as [HP' [Hp' [Hl' Ha']]].
+destruct (anga_distinct a B A C HA Ha) as [HBA HCA0].
+destruct (eq_dec_points B C) as [|HBC].
+  {
+  subst C; apply (null_lcos_eql lp l a HL); [|exact Hl].
+  apply (out_null_anga a B A B); [exact HA|exact Ha|apply out_trivial; auto].
+  }
+assert (HC : congruent A C A' C') by (apply (lg_cong l); assumption).
+assert (HCA : congruentAngles B A C B' A' C')
+  by (apply (anga_conga a); assumption).
+assert (HNC : ~ collinear A B C) by (apply per_not_col; auto).
+destruct (is_null_anga_dec a HA) as [[_ HN]|HN].
+- exfalso; apply HNC; assert (HO := HN B A C Ha); apply out_col in HO; Col.
+- destruct (conga_distinct _ _ _ _ _ _ HCA) as [_ [_ [_ [HB'A' HC'A']]]].
+  assert (HB'C' : B' <> C').
+    {
+    intro; subst C'; apply HN; split; [exact HA|].
+    intros A0 B0 C0 H0; apply (l11_21_a B' A' B'); [apply out_trivial; auto|].
+    apply (anga_conga a); assumption.
+    }
+  assert (HCA2 : congruentAngles A B C A' B' C')
+    by (apply l11_16; [Perp|auto|auto|Perp|auto|auto]).
+  destruct (l11_50_2 C A B C' A' B') as [_ [HC2 _]];
+  [Col|exact HCA2|apply conga_comm, HCA|Cong|].
+  apply (lg_cong_lg lp A' B'); [exact HQp|exact Hp'|Cong].
+Qed.
+
+(** 13.7 *)
+
+Lemma l13_7 : forall a b l la lb lab lba,
+  Lcos la l a -> Lcos lb l b -> Lcos lab la b -> Lcos lba lb a ->
+  EqL lab lba.
+Proof.
+intros a b l la lb lab lba HLa HLb HLab HLba.
+assert (HLa' := HLa); destruct HLa' as [HQa [HQ [HA _]]].
+assert (HLb' := HLb); destruct HLb' as [HQb [_ [HB _]]].
+destruct (is_null_anga_dec a HA) as [HNa|HNa].
+  {
+  assert (HE1 : EqL lb lba) by (apply (null_lcos_eql lba lb a); assumption).
+  assert (HE2 : EqL l la) by (apply (null_lcos_eql la l a); assumption).
+  assert (HL : Lcos lab l b) by (rewrite HE2; exact HLab).
+  rewrite <- (l13_6 b lb lab l HLb HL); exact HE1.
+  }
+destruct (is_null_anga_dec b HB) as [HNb|HNb].
+  {
+  assert (HE1 : EqL la lab) by (apply (null_lcos_eql lab la b); assumption).
+  assert (HE2 : EqL l lb) by (apply (null_lcos_eql lb l b); assumption).
+  assert (HL : Lcos lba l a) by (rewrite HE2; exact HLba).
+  rewrite <- HE1; apply (l13_6 a la lba l HLa HL).
+  }
+destruct (lcos_const la l a HLa) as [C [A [B [Hla [Hl Ha]]]]].
+destruct (anga_distinct a C A B HA Ha) as [HCA HBA].
+assert (HNC : ~ collinear A B C).
+  {
+  intro HCol; apply HNa.
+  destruct (anga_col_null a C A B HA Ha) as [_ HN]; [Col|exact HN].
+  }
+destruct (l10_2_existence B A C) as [P HP].
+assert (HNC' : ~ collinear B A P)
+  by (apply (osym_not_col _ _ C); [apply l10_4, HP|Col]).
+assert (HlBA : l B A) by (apply lg_sym; assumption).
+destruct (lcos_const_o lb l b B A P HNC' HNb HQ HQb HB HlBA HLb)
+  as [D [HOS [Hb Hlb]]].
+destruct (anga_distinct b B A D HB Hb) as [_ HDA].
+assert (HTS : oppositeSides B A P C).
+  {
+  apply l10_14; [|auto|exact HP].
+  intro; subst P; apply HNC; assert (HC := l10_8 B A C HP); Col.
+  }
+assert (HTS' : oppositeSides B A D C)
+  by (apply (l9_8_2 _ _ P); [exact HTS|apply one_side_symmetry, HOS]).
+assert (HP1 : rightAngle A C B)
+  by (apply (lcos_per A C B la l a); [assumption..|apply lg_sym|];
+      assumption).
+assert (HP2 : rightAngle A D B)
+  by (apply (lcos_per A D B lb l b);
+      [assumption..|apply anga_sym; assumption]).
+assert (HNC2 : ~ collinear C D A).
+  {
+  intro HCol.
+  assert (HP3 : rightAngle B C D)
+    by (apply (per_col B C A D); [auto|apply l8_2, HP1|Col]).
+  assert (HP4 : rightAngle B D C)
+    by (apply (per_col B D A C); [auto|apply l8_2, HP2|Col]).
+  assert (HCD : C = D) by (apply (l8_7 B); assumption).
+  subst D; destruct HTS' as [HNC3 [_ [T [HT HBT]]]].
+  apply between_identity in HBT; subst T; apply HNC3; Col.
+  }
+destruct (l8_18_existence C D A HNC2) as [E [HE1 HE2]].
+destruct (l13_2 A B C D E) as [HCong1 [HCong2 HBE]];
+[apply l9_2, invert_two_sides, HTS'|apply l8_2, HP1|apply l8_2, HP2
+|exact HE1|apply perp_sym, HE2|].
+assert (HaDAE : a D A E)
+  by (apply (anga_conga_anga a B A C);
+      [exact HA|apply anga_sym; assumption|exact HCong1]).
+assert (HbCAE : b C A E) by (apply (anga_conga_anga b B A D); assumption).
+assert (HPer : forall X, collinear C D X -> rightAngle A E X).
+  {
+  intros X HX; destruct (eq_dec_points X E) as [|HXE]; [subst; apply l8_5|].
+  apply l8_2, perp_per_1, (perp_col2 C D); Col.
+  }
+assert (Hlab : lab A E)
+  by (apply (lcos_lg b lab la A E C HLab);
+      [apply HPer; Col|apply anga_sym; assumption|apply lg_sym; assumption]).
+assert (Hlba : lba A E)
+  by (apply (lcos_lg a lba lb A E D HLba);
+      [apply HPer; Col|apply anga_sym; assumption|exact Hlb]).
+apply ex_eql; exists A, E; split; split;
+[destruct HLab as [HQab _]; exact HQab|exact Hlab
+|destruct HLba as [HQba _]; exact HQba|exact Hlba].
+Qed.
+
+Lemma perp_acute : forall A B C P,
+  collinear A C P -> perpendicularAt P B P A C -> acute A B P.
+Proof.
+intros A B C P HC HP.
+assert (HBP : B <> P) by (destruct HP as [HBP _]; exact HBP).
+destruct (eq_dec_points A P) as [|HAP];
+[subst; apply out__acute, out_trivial; auto|].
+destruct HP as [_ [_ [_ [_ HR]]]].
+destruct (l11_43 P A B) as [_ HAc]; [auto|auto|left; apply l8_2, HR; Col|].
+apply acute_sym, HAc.
+Qed.
+
+Lemma null_lcos : forall l a,
+  Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Null_Acute a -> Lcos l l a.
+Proof.
+intros l a HQ HN [HA HNull].
+destruct (ex_points_anga a HA) as [A [B [C HABC]]].
+assert (HO : onRay B A C) by (apply HNull, HABC).
+assert (HBA : B <> A) by (destruct HO as [HAB _]; auto).
+destruct (ex_point_lg_out l B A HBA HQ HN) as [P [HP HO']].
+split; [exact HQ|split; [exact HQ|split; [exact HA|]]].
+exists B, P, P; split; [Perp|split; [exact HP|split; [exact HP|]]].
+apply (anga_out_anga a A B C); [exact HA|exact HABC|apply l6_6, HO'|].
+apply (l6_7 _ _ A); [apply l6_6, HO|apply l6_6, HO'].
+Qed.
+
+Lemma lcos_exists : forall l a,
+  Q_CongA_Acute a -> Q_Cong l -> ~ Q_Cong_Null l -> exists lp, Lcos lp l a.
+Proof.
+intros l a HA HQ HN.
+lg_instance l A B HAB.
+destruct (is_null_anga_dec a HA) as [HNull|HNull];
+[exists l; apply null_lcos; assumption|].
+assert (HAB' : A <> B)
+  by (intro; subst B; apply HN; split; [exact HQ|exists A; exact HAB]).
+destruct (anga_const a A B HA HAB') as [C HC].
+assert (HNC : ~ collinear B C A).
+  {
+  intro HCol; destruct (anga_col_null a A B C HA HC) as [_ HNull'];
+  [Col|contradiction].
+  }
+destruct (l8_18_existence B C A HNC) as [P [HP1 HP2]].
+destruct (lg_exists B P) as [lp [HQp HBP]].
+assert (HAc : acute A B C).
+  {
+  destruct HA as [A' [B' [C' [HAc' HE]]]].
+  apply (acute_lea_acute _ _ _ A' B' C'); [exact HAc'|].
+  apply conga__lea, conga_sym, HE, HC.
+  }
+assert (HBP' : B <> P).
+  {
+  intro; subst P; apply (acute_not_per A B C HAc).
+  apply perp_in_per, perp_in_comm, perp_perp_in, perp_sym; Perp.
+  }
+exists lp; split; [exact HQp|split; [exact HQ|split; [exact HA|]]].
+exists B, P, A; split; [|split; [exact HBP|]].
+- apply perp_in_per, perp_in_comm, perp_perp_in, perp_sym, (perp_col _ C);
+  [auto|Perp|Col].
+- split; [apply (lg_sym l); assumption|].
+  apply (anga_sym a); [exact HA|].
+  apply (anga_out_anga a A B C); [exact HA|exact HC|apply out_trivial; auto|].
+  apply (perp_acute_out _ _ A); [apply acute_sym, HAc|Perp|Col].
+Qed.
+
+(* Unused in GeoCoq. *)
 Lemma lcos_eqa_lcos : forall lp l a b, Lcos lp l a -> EqA a b -> Lcos lp l b.
 Proof.
-    intros.
-    assert(HH:=lcos_lg_anga l lp a H).
-    spliter.
-    clear H1.
-    assert(HH:= H0).
-    unfold EqA in HH.
-    assert (Q_CongA a) by (apply anga_is_ang;auto).
-    assert (Q_CongA b) by (apply eqA_preserves_ang with a;auto).
-    assert (Q_CongA_Acute b).
-      apply (eqA_preserves_anga a b); auto.
-    unfold Lcos in *.
-    spliter.
-    repeat split; auto.
-    ex_and H9 A.
-    ex_and H10 B.
-    ex_and H9 C.
-    exists A.
-    exists B.
-    exists C.
-    repeat split; auto.
-    apply HH;auto.
+intros lp l a b [HQp [HQ [HA [A [B [C [HP [Hp [Hl Ha]]]]]]]]] HE.
+split; [exact HQp|split; [exact HQ|split]].
+- apply (eqA_preserves_anga a b); [exact HA| |exact HE].
+  apply (eqA_preserves_ang a); [apply anga_is_ang, HA|exact HE].
+- exists A, B, C; split; [exact HP|split; [exact Hp|split; [exact Hl|]]].
+  apply HE, Ha.
 Qed.
 
-Lemma lcos_eq_refl : forall la a, Q_Cong la -> ~ Q_Cong_Null la -> Q_CongA_Acute a -> Eq_Lcos la a la a.
+(* Unused in GeoCoq. *)
+Lemma lcos_eq_refl : forall la a,
+  Q_Cong la -> ~ Q_Cong_Null la -> Q_CongA_Acute a -> Eq_Lcos la a la a.
 Proof.
-    intros.
-    unfold Eq_Lcos.
-    assert(HH:=lcos_exists la a H1 H H0).
-    ex_and HH lp.
-    exists lp.
-    split; auto.
+intros la a HQ HN HA.
+destruct (lcos_exists la a HA HQ HN) as [lp HL].
+exists lp; split; assumption.
 Qed.
 
 Lemma lcos_eq_sym : forall la a lb b, Eq_Lcos la a lb b -> Eq_Lcos lb b la a.
 Proof.
-    intros.
-    unfold Eq_Lcos in *.
-    ex_and H lp.
-    exists lp.
-    split; auto.
+intros la a lb b [lp [H1 H2]].
+exists lp; split; assumption.
 Qed.
 
-Lemma lcos_eq_trans : forall la a lb b lc c, Eq_Lcos la a lb b -> Eq_Lcos lb b lc c -> Eq_Lcos la a lc c.
+(* Unused in GeoCoq. *)
+Lemma lcos_eq_trans : forall la a lb b lc c,
+  Eq_Lcos la a lb b -> Eq_Lcos lb b lc c -> Eq_Lcos la a lc c.
 Proof.
-    intros.
-    unfold Eq_Lcos in *.
-    ex_and H lab.
-    ex_and H0 lbc.
-    assert(HH:= l13_6 b lab lbc lb H1 H0).
-    assert(Lcos lbc la a).
-      rewrite <- HH.
-      apply lcos_lg_anga in H.
-      tauto.
-    exists lbc.
-    split; auto.
+intros la a lb b lc c [lab [H1 H2]] [lbc [H3 H4]].
+exists lbc; split; [|exact H4].
+rewrite <- (l13_6 b lab lbc lb H2 H3); exact H1.
 Qed.
 
 Lemma lcos2_comm : forall lp l a b, Lcos2 lp l a b -> Lcos2 lp l b a.
 Proof.
-    intros.
-    unfold Lcos2 in *.
-    ex_and H la.
-    apply lcos_lg_anga in H.
-    apply lcos_lg_anga in H0.
-    spliter.
-    assert(exists lb, Lcos lb l b).
-      apply(lcos_exists l b); auto.
-      assert(HH:= lcos_lg_not_null la l a H).
-      tauto.
-    ex_and H7 lb.
-    apply lcos_lg_anga in H8.
-    spliter.
-    exists lb.
-    split.
-      auto.
-    assert(exists lp', Lcos lp' lb a).
-      apply(lcos_exists lb a); auto.
-      assert(HH:= lcos_lg_not_null lb l b H7).
-      tauto.
-    ex_and H11 lp'.
-    assert(EqL lp lp').
-      apply(l13_7 a b l la lb lp lp'); auto.
-    apply lcos_lg_anga in H12.
-    rewrite H11. tauto.
+intros lp l a b [la [HLa HLab]].
+destruct (lcos_lg_not_null la l a HLa) as [_ HN].
+assert (HLa' := HLa); destruct HLa' as [_ [HQ [HA _]]].
+assert (HLab' := HLab); destruct HLab' as [_ [_ [HB _]]].
+destruct (lcos_exists l b HB HQ HN) as [lb HLb].
+assert (HLb' := HLb); destruct HLb' as [HQb _].
+destruct (lcos_exists lb a HA HQb (lcos_not_lg_null lb l b HLb)) as [lp' HLp'].
+exists lb; split; [exact HLb|].
+rewrite (l13_7 a b l la lb lp lp' HLa HLb HLab HLp'); exact HLp'.
 Qed.
 
-Lemma lcos2_exists : forall l a b, Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b -> 
- exists lp, Lcos2 lp l a b.
+Lemma lcos2_exists' : forall l a b,
+  Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b ->
+  exists la lab, Lcos la l a /\ Lcos lab la b.
 Proof.
-    intros.
-    assert(HH:= lcos_exists l a H1 H H0).
-    ex_and HH la.
-    apply lcos_lg_anga in H3.
-    spliter.
-    assert(~ Q_Cong_Null la /\ ~ Q_Cong_Null l).
-      apply (lcos_lg_not_null _ _ a).
-      auto.
-    spliter.
-    clear H8.
-    assert(HH:= lcos_exists la b H2 H5 H7).
-    ex_and HH lab.
-    exists lab.
-    unfold Lcos2.
-    exists la.
-    split; auto.
+intros l a b HQ HN HA HB.
+destruct (lcos_exists l a HA HQ HN) as [la HLa].
+assert (HQa : Q_Cong la) by (destruct HLa as [HQa _]; exact HQa).
+destruct (lcos_exists la b HB HQa (lcos_not_lg_null la l a HLa))
+  as [lab HLab].
+exists la, lab; split; assumption.
 Qed.
 
-Lemma lcos2_exists' : forall l a b, Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b ->
- exists la, exists lab, Lcos la l a /\ Lcos lab la b.
+Lemma lcos2_exists : forall l a b,
+  Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b ->
+  exists lp, Lcos2 lp l a b.
 Proof.
-    intros.
-    assert(HH:=lcos_exists l a H1 H H0).
-    ex_and HH la.
-    exists la.
-    apply lcos_lg_anga in H3.
-    spliter.
-    assert(HP:=lcos_not_lg_null la l a H3).
-    assert(HH:=lcos_exists la b H2 H5 HP).
-    ex_and HH lab.
-    exists lab.
-    split; auto.
+intros l a b HQ HN HA HB.
+destruct (lcos2_exists' l a b HQ HN HA HB) as [la [lab [H1 H2]]].
+exists lab, la; split; assumption.
 Qed.
 
-Lemma lcos2_eq_refl : forall l a b, Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b -> Eq_Lcos2 l a b l a b.
+(* Unused in GeoCoq. *)
+Lemma lcos2_eq_refl : forall l a b,
+  Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b ->
+  Eq_Lcos2 l a b l a b.
 Proof.
-    intros.
-    assert(HH:= lcos2_exists l a b H H0 H1 H2).
-    ex_and HH lab.
-    unfold Eq_Lcos2.
-    exists lab.
-    split; auto.
+intros l a b HQ HN HA HB.
+destruct (lcos2_exists l a b HQ HN HA HB) as [lab H].
+exists lab; split; assumption.
 Qed.
 
-Lemma lcos2_eq_sym : forall l1 a b l2 c d, Eq_Lcos2 l1 a b l2 c d -> Eq_Lcos2 l2 c d l1 a b.
+(* Unused in GeoCoq. *)
+Lemma lcos2_eq_sym : forall l1 a b l2 c d,
+  Eq_Lcos2 l1 a b l2 c d -> Eq_Lcos2 l2 c d l1 a b.
 Proof.
-    intros.
-    unfold Eq_Lcos2 in *.
-    ex_and H lp.
-    exists lp.
-    auto.
+intros l1 a b l2 c d [lp [H1 H2]].
+exists lp; split; assumption.
 Qed.
 
-Lemma lcos2_uniqueness: forall l l1 l2 a b, Lcos2 l1 l a b -> Lcos2 l2 l a b -> EqL l1 l2.
+Lemma lcos2_uniqueness : forall l l1 l2 a b,
+  Lcos2 l1 l a b -> Lcos2 l2 l a b -> EqL l1 l2.
 Proof.
-    intros.
-    unfold Lcos2 in *.
-    ex_and H la.
-    ex_and H0 lb.
-    assert(EqL la lb).
-      apply (l13_6 a _ _ l); auto.
-    apply lcos_lg_anga in H2.
-    apply lcos_lg_anga in H1.
-    spliter.
-    assert(Lcos l2 la b).
-      rewrite H3;auto.
-    apply (l13_6 b _ _ la); auto.
+intros l l1 l2 a b [la [H1 H2]] [lb [H3 H4]].
+assert (HE : EqL la lb) by (apply (l13_6 a _ _ l); assumption).
+rewrite <- HE in H4; apply (l13_6 b _ _ la); assumption.
 Qed.
 
-Lemma lcos2_eql_lcos2 : forall lla llb la lb a b, Lcos2 la lla a b -> EqL lla llb -> EqL la lb -> Lcos2 lb llb a b.
+Lemma lcos2_eql_lcos2 : forall lla llb la lb a b,
+  Lcos2 la lla a b -> EqL lla llb -> EqL la lb -> Lcos2 lb llb a b.
 Proof.
-    intros.
-    unfold Lcos2 in *.
-    ex_and H l.
-    exists l.
-    apply lcos_lg_anga in H.
-    apply lcos_lg_anga in H2.
-    spliter.
-    split.
-    rewrite <- H0;auto.
-    rewrite <- H1;auto.
+intros lla llb la lb a b [l [H1 H2]] HE1 HE2.
+exists l; split; [rewrite <- HE1; exact H1|rewrite <- HE2; exact H2].
 Qed.
 
-Lemma lcos2_lg_anga : forall lp l a b, Lcos2 lp l a b -> Lcos2 lp l a b /\ Q_Cong lp /\ Q_Cong l /\ Q_CongA_Acute a /\ Q_CongA_Acute b.
+Lemma lcos2_lg_anga : forall lp l a b,
+  Lcos2 lp l a b ->
+  Lcos2 lp l a b /\ Q_Cong lp /\ Q_Cong l /\
+  Q_CongA_Acute a /\ Q_CongA_Acute b.
 Proof.
-    intros.
-    split; auto.
-    unfold Lcos2 in H.
-    ex_and H ll.
-    apply lcos_lg_anga in H.
-    apply lcos_lg_anga in H0.
-    spliter.
-    split; auto.
+intros lp l a b HL.
+split; [exact HL|].
+destruct HL as [la [[_ [HQ [HA _]]] [HQp [_ [HB _]]]]].
+split; [exact HQp|split; [exact HQ|split; assumption]].
 Qed.
 
-Lemma lcos2_eq_trans : forall l1 a b l2 c d l3 e f, Eq_Lcos2 l1 a b l2 c d -> Eq_Lcos2 l2 c d l3 e f
-                                   -> Eq_Lcos2 l1 a b l3 e f.
+(* Unused in GeoCoq. *)
+Lemma lcos2_eq_trans : forall l1 a b l2 c d l3 e f,
+  Eq_Lcos2 l1 a b l2 c d -> Eq_Lcos2 l2 c d l3 e f -> Eq_Lcos2 l1 a b l3 e f.
 Proof.
-    intros.
-    unfold Eq_Lcos2 in *.
-    ex_and H lp.
-    ex_and H0 lq.
-    exists lp.
-    split; auto.
-    assert(EqL lp lq).
-      eapply (lcos2_uniqueness l2 _ _ c d); auto.
-    apply lcos2_lg_anga in H2.
-    apply lcos2_lg_anga in H1.
-    spliter.
-    eapply (lcos2_eql_lcos2 l3 _ lq); auto.
-      reflexivity.
-    symmetry; auto.
+intros l1 a b l2 c d l3 e f [lp [H1 H2]] [lq [H3 H4]].
+exists lp; split; [exact H1|].
+apply (lcos2_eql_lcos2 l3 l3 lq lp e f); [exact H4|reflexivity|].
+symmetry; apply (lcos2_uniqueness l2 _ _ c d); assumption.
 Qed.
 
-Lemma lcos_eq_lcos2_eq : forall la lb a b c, Q_CongA_Acute c -> Eq_Lcos la a lb b -> Eq_Lcos2 la a c lb b c.
+Lemma lcos_eq_lcos2_eq : forall la lb a b c,
+  Q_CongA_Acute c -> Eq_Lcos la a lb b -> Eq_Lcos2 la a c lb b c.
 Proof.
-    intros.
-    assert(HH0:=H0).
-    unfold Eq_Lcos in HH0.
-    ex_and HH0 lp.
-    apply lcos_lg_anga in H1.
-    apply lcos_lg_anga in H2.
-    spliter.
-    clear H7.
-    assert(~ Q_Cong_Null lp /\ ~ Q_Cong_Null la).
-      apply (lcos_lg_not_null _ _ a).
-      auto.
-    spliter.
-    unfold Eq_Lcos2.
-    assert(HH:= lcos_exists lp c H H4 H7).
-    ex_and HH lq.
-    exists lq.
-    split.
-      unfold Lcos2.
-      exists lp.
-      split; auto.
-    unfold Lcos2.
-    exists lp.
-    split; auto.
+intros la lb a b c HC [lp [H1 H2]].
+assert (HQp : Q_Cong lp) by (destruct H1 as [HQp _]; exact HQp).
+destruct (lcos_exists lp c HC HQp (lcos_not_lg_null lp la a H1)) as [lq HLq].
+exists lq; split; exists lp; split; assumption.
 Qed.
 
-Lemma lcos2_lg_not_null: forall lp l a b, Lcos2 lp l a b -> ~ Q_Cong_Null l /\ ~ Q_Cong_Null lp.
+Lemma lcos2_lg_not_null : forall lp l a b,
+  Lcos2 lp l a b -> ~ Q_Cong_Null l /\ ~ Q_Cong_Null lp.
 Proof.
-    intros.
-    unfold Lcos2 in H.
-    ex_and H la.
-    apply lcos_lg_not_null in H.
-    apply lcos_lg_not_null in H0.
-    spliter.
-    split; auto.
+intros lp l a b [la [H1 H2]].
+destruct (lcos_lg_not_null _ _ _ H1) as [_ HN].
+destruct (lcos_lg_not_null _ _ _ H2) as [HNp _].
+split; assumption.
 Qed.
 
-Lemma lcos3_lcos_1_2 : forall lp l a b c, Lcos3 lp l a b c <-> exists la, Lcos la l a /\ Lcos2 lp la b c.
+Lemma lcos3_lcos_1_2 : forall lp l a b c,
+  Lcos3 lp l a b c <-> exists la, Lcos la l a /\ Lcos2 lp la b c.
 Proof.
-    intros.
-    split.
-      intro.
-      unfold Lcos3 in H.
-      ex_and H la.
-      ex_and H0 lab.
-      exists la.
-      split; auto.
-      unfold Lcos2.
-      exists lab.
-      split; auto.
-    intro.
-    ex_and H la.
-    unfold Lcos2 in H0.
-    ex_and H0 lab.
-    unfold Lcos3.
-    exists la.
-    exists lab.
-    apply lcos_lg_anga in H0.
-    apply lcos_lg_anga in H1.
-    spliter.
-    split; auto.
+intros lp l a b c; split.
+- intros [la [lab [H1 [H2 H3]]]].
+  exists la; split; [exact H1|exists lab; split; assumption].
+- intros [la [H1 [lab [H2 H3]]]].
+  exists la, lab; split; [exact H1|split; assumption].
 Qed.
 
-Lemma lcos3_lcos_2_1 : forall lp l a b c, Lcos3 lp l a b c <-> exists lab, Lcos2 lab l a b /\ Lcos lp lab c.
+Lemma lcos3_lcos_2_1 : forall lp l a b c,
+  Lcos3 lp l a b c <-> exists lab, Lcos2 lab l a b /\ Lcos lp lab c.
 Proof.
-    intros.
-    split.
-      intro.
-      unfold Lcos3 in H.
-      ex_and H la.
-      ex_and H0 lab.
-      exists lab.
-      split.
-        unfold Lcos2.
-        exists la.
-        split; assumption.
-      assumption.
-    intro.
-    ex_and H lab.
-    unfold Lcos3.
-    unfold Lcos2 in H.
-    ex_and H la.
-    exists la.
-    exists lab.
-    split; auto.
+intros lp l a b c; split.
+- intros [la [lab [H1 [H2 H3]]]].
+  exists lab; split; [exists la; split; assumption|exact H3].
+- intros [lab [[la [H1 H2]] H3]].
+  exists la, lab; split; [exact H1|split; assumption].
 Qed.
-
 
 Lemma lcos3_permut3 : forall lp l a b c, Lcos3 lp l a b c -> Lcos3 lp l b a c.
 Proof.
-    intros.
-    assert(HH:= lcos3_lcos_2_1 lp l a b c).
-    destruct HH.
-    assert(exists lab : Tpoint -> Tpoint -> Prop, Lcos2 lab l a b /\ Lcos lp lab c).
-      apply lcos3_lcos_2_1; auto.
-    ex_and H2 lab.
-    apply lcos2_comm in H2.
-    apply lcos3_lcos_2_1.
-    exists lab.
-    split; auto.
+intros lp l a b c HL.
+apply lcos3_lcos_2_1 in HL; destruct HL as [lab [H1 H2]].
+apply lcos3_lcos_2_1; exists lab; split; [apply lcos2_comm, H1|exact H2].
 Qed.
-
 
 Lemma lcos3_permut1 : forall lp l a b c, Lcos3 lp l a b c -> Lcos3 lp l a c b.
 Proof.
-    intros.
-    assert(HH:= lcos3_lcos_1_2 lp l a b c).
-    destruct HH.
-    assert(exists la : Tpoint -> Tpoint -> Prop, Lcos la l a /\ Lcos2 lp la b c).
-      apply lcos3_lcos_1_2; auto.
-    ex_and H2 la.
-    apply lcos2_comm in H3.
-    apply lcos3_lcos_1_2.
-    exists la.
-    split; auto.
+intros lp l a b c HL.
+apply lcos3_lcos_1_2 in HL; destruct HL as [la [H1 H2]].
+apply lcos3_lcos_1_2; exists la; split; [exact H1|apply lcos2_comm, H2].
 Qed.
 
 Lemma lcos3_permut2 : forall lp l a b c, Lcos3 lp l a b c -> Lcos3 lp l c b a.
 Proof.
-    intros.
-    apply lcos3_permut3.
-    apply lcos3_permut1.
-    apply lcos3_permut3.
-    auto.
+intros lp l a b c HL.
+apply lcos3_permut3, lcos3_permut1, lcos3_permut3, HL.
 Qed.
 
-Lemma lcos3_exists : forall l a b c, Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b -> Q_CongA_Acute c ->
- exists lp, Lcos3 lp l a b c.
+Lemma lcos3_exists : forall l a b c,
+  Q_Cong l -> ~ Q_Cong_Null l ->
+  Q_CongA_Acute a -> Q_CongA_Acute b -> Q_CongA_Acute c ->
+  exists lp, Lcos3 lp l a b c.
 Proof.
-    intros.
-    assert(HH:= lcos_exists l a H1 H H0).
-    ex_and HH la.
-    apply lcos_lg_anga in H4.
-    spliter.
-    assert(~ Q_Cong_Null la /\ ~ Q_Cong_Null l).
-      apply (lcos_lg_not_null _ _ a).
-      auto.
-    spliter.
-    clear H9.
-    clear H7.
-    assert(HH:= lcos_exists la b H2 H6 H8).
-    ex_and HH lab.
-    apply lcos_lg_anga in H7.
-    spliter.
-    assert(~ Q_Cong_Null lab /\ ~ Q_Cong_Null la).
-      apply (lcos_lg_not_null _ _ b).
-      auto.
-    spliter.
-    assert(HH:= lcos_exists lab c H3 H10 H12).
-    ex_and HH lp.
-    exists lp.
-    unfold Lcos3.
-    exists la.
-    exists lab.
-    split;auto.
+intros l a b c HQ HN HA HB HC.
+destruct (lcos2_exists' l a b HQ HN HA HB) as [la [lab [H1 H2]]].
+assert (HQab : Q_Cong lab) by (destruct H2 as [HQab _]; exact HQab).
+destruct (lcos_exists lab c HC HQab (lcos_not_lg_null lab la b H2))
+  as [lp H3].
+exists lp, la, lab; split; [exact H1|split; assumption].
 Qed.
 
-(*----------------------------------------*)
-
-Lemma lcos3_eq_refl : forall l a b c, Q_Cong l -> ~ Q_Cong_Null l -> Q_CongA_Acute a -> Q_CongA_Acute b -> Q_CongA_Acute c -> Eq_Lcos3 l a b c l a b c.
+(* Unused in GeoCoq. *)
+Lemma lcos3_eq_refl : forall l a b c,
+  Q_Cong l -> ~ Q_Cong_Null l ->
+  Q_CongA_Acute a -> Q_CongA_Acute b -> Q_CongA_Acute c ->
+  Eq_Lcos3 l a b c l a b c.
 Proof.
-    intros.
-    assert(HH:= lcos3_exists l a b c H H0 H1 H2 H3).
-    ex_and HH lp.
-    unfold Eq_Lcos3.
-    exists lp.
-    split; auto.
+intros l a b c HQ HN HA HB HC.
+destruct (lcos3_exists l a b c HQ HN HA HB HC) as [lp H].
+exists lp; split; assumption.
 Qed.
 
-Lemma lcos3_eq_sym : forall l1 a b c l2 d e f, Eq_Lcos3 l1 a b c l2 d e f -> Eq_Lcos3 l2 d e f l1 a b c.
+Lemma lcos3_eq_sym : forall l1 a b c l2 d e f,
+  Eq_Lcos3 l1 a b c l2 d e f -> Eq_Lcos3 l2 d e f l1 a b c.
 Proof.
-    intros.
-    unfold Eq_Lcos3 in *.
-    ex_and H lp.
-    exists lp.
-    auto.
+intros l1 a b c l2 d e f [lp [H1 H2]].
+exists lp; split; assumption.
 Qed.
 
-Lemma lcos3_uniqueness: forall l l1 l2 a b c, Lcos3 l1 l a b c -> Lcos3 l2 l a b c -> EqL l1 l2.
+Lemma lcos3_uniqueness : forall l l1 l2 a b c,
+  Lcos3 l1 l a b c -> Lcos3 l2 l a b c -> EqL l1 l2.
 Proof.
-    intros.
-    unfold Lcos3 in *.
-    ex_and H la.
-    ex_and H1 lab.
-    ex_and H0 la'.
-    ex_and H3 lab'.
-    assert(EqL la la').
-      apply (l13_6 a _ _ l); auto.
-    apply lcos_lg_anga in H2.
-    apply lcos_lg_anga in H3.
-    apply lcos_lg_anga in H.
-    apply lcos_lg_anga in H4.
-    spliter.
-    assert(Lcos lab' la b).
-      rewrite H5;auto.
-    assert(EqL lab lab') by
-      (apply (l13_6 b _ _ la); auto).
-    assert(Lcos l2 lab c).
-      rewrite H19. auto.
-    apply (l13_6 c _ _ lab); auto.
+intros l l1 l2 a b c [la [lab [H1 [H2 H3]]]] [la' [lab' [H4 [H5 H6]]]].
+assert (HE1 : EqL la la') by (apply (l13_6 a _ _ l); assumption).
+rewrite <- HE1 in H5.
+assert (HE2 : EqL lab lab') by (apply (l13_6 b _ _ la); assumption).
+rewrite <- HE2 in H6.
+apply (l13_6 c _ _ lab); assumption.
 Qed.
 
-
-Lemma lcos3_eql_lcos3 : forall lla llb la lb a b c, Lcos3 la lla a b c -> EqL lla llb -> EqL la lb -> Lcos3 lb llb a b c.
+Lemma lcos3_eql_lcos3 : forall lla llb la lb a b c,
+  Lcos3 la lla a b c -> EqL lla llb -> EqL la lb -> Lcos3 lb llb a b c.
 Proof.
-    intros.
-    unfold Lcos3 in *.
-    ex_and H lpa.
-    exists lpa.
-    ex_and H2 lpab.
-    exists lpab.
-    apply lcos_lg_anga in H.
-    apply lcos_lg_anga in H2.
-    apply lcos_lg_anga in H3.
-    spliter.
-    split.
-    rewrite <- H0;auto.
-    split.
-      auto.
-    rewrite <- H1;auto.
+intros lla llb la lb a b c [lpa [lpab [H1 [H2 H3]]]] HE1 HE2.
+exists lpa, lpab; split; [rewrite <- HE1; exact H1|].
+split; [exact H2|rewrite <- HE2; exact H3].
 Qed.
 
-Lemma lcos3_lg_anga : forall lp l a b c, Lcos3 lp l a b c -> Lcos3 lp l a b c /\ Q_Cong lp /\ Q_Cong l /\ Q_CongA_Acute a /\ Q_CongA_Acute b /\ Q_CongA_Acute c.
+Lemma lcos3_lg_anga : forall lp l a b c,
+  Lcos3 lp l a b c ->
+  Lcos3 lp l a b c /\ Q_Cong lp /\ Q_Cong l /\
+  Q_CongA_Acute a /\ Q_CongA_Acute b /\ Q_CongA_Acute c.
 Proof.
-    intros.
-    split; auto.
-    unfold Lcos3 in H.
-    ex_and H la.
-    ex_and H0 lab.
-    apply lcos_lg_anga in H.
-    apply lcos_lg_anga in H0.
-    apply lcos_lg_anga in H1.
-    spliter.
-    split; auto.
+intros lp l a b c HL.
+split; [exact HL|].
+destruct HL as [la [lab [[_ [HQ [HA _]]] [[_ [_ [HB _]]] [HQp [_ [HC _]]]]]]].
+split; [exact HQp|split; [exact HQ|split; [exact HA|split; assumption]]].
 Qed.
 
-Lemma lcos3_lg_not_null: forall lp l a b c, Lcos3 lp l a b c -> ~ Q_Cong_Null l /\ ~ Q_Cong_Null lp.
+(* Unused in GeoCoq. *)
+Lemma lcos3_lg_not_null : forall lp l a b c,
+  Lcos3 lp l a b c -> ~ Q_Cong_Null l /\ ~ Q_Cong_Null lp.
 Proof.
-    intros.
-    unfold Lcos3 in H.
-    ex_and H la.
-    ex_and H0 lab.
-    apply lcos_lg_not_null in H.
-    apply lcos_lg_not_null in H1.
-    spliter.
-    split; auto.
+intros lp l a b c [la [lab [H1 [_ H3]]]].
+destruct (lcos_lg_not_null _ _ _ H1) as [_ HN].
+destruct (lcos_lg_not_null _ _ _ H3) as [HNp _].
+split; assumption.
 Qed.
 
 Lemma lcos3_eq_trans : forall l1 a b c l2 d e f l3 g h i,
- Eq_Lcos3 l1 a b c l2 d e f -> Eq_Lcos3 l2 d e f l3 g h i -> Eq_Lcos3 l1 a b c l3 g h i.
+  Eq_Lcos3 l1 a b c l2 d e f -> Eq_Lcos3 l2 d e f l3 g h i ->
+  Eq_Lcos3 l1 a b c l3 g h i.
 Proof.
-    intros.
-    unfold Eq_Lcos3 in *.
-    ex_and H lp.
-    ex_and H0 lq.
-    exists lp.
-    split; auto.
-    assert(EqL lp lq).
-      eapply (lcos3_uniqueness l2 _ _ d e f); auto.
-    apply lcos3_lg_anga in H2.
-    apply lcos3_lg_anga in H1.
-    spliter.
-    eapply (lcos3_eql_lcos3 l3 _ lq); auto.
-      reflexivity.
-    symmetry; auto.
+intros l1 a b c l2 d e f l3 g h i [lp [H1 H2]] [lq [H3 H4]].
+exists lp; split; [exact H1|].
+apply (lcos3_eql_lcos3 l3 l3 lq lp g h i); [exact H4|reflexivity|].
+symmetry; apply (lcos3_uniqueness l2 _ _ d e f); assumption.
 Qed.
 
-Lemma lcos_eq_lcos3_eq : forall la lb a b c d, Q_CongA_Acute c -> Q_CongA_Acute d -> Eq_Lcos la a lb b -> Eq_Lcos3 la a c d lb b c d.
+Lemma lcos_eq_lcos3_eq : forall la lb a b c d,
+  Q_CongA_Acute c -> Q_CongA_Acute d -> Eq_Lcos la a lb b ->
+  Eq_Lcos3 la a c d lb b c d.
 Proof.
-    intros.
-    assert(HH1:=H1).
-    unfold Eq_Lcos in HH1.
-    ex_and HH1 lp.
-    apply lcos_lg_anga in H2.
-    apply lcos_lg_anga in H3.
-    spliter.
-    assert(~ Q_Cong_Null lp /\ ~ Q_Cong_Null la).
-      apply (lcos_lg_not_null _ _ a).
-      auto.
-    spliter.
-    assert(HH:= lcos_exists lp c H H5 H10).
-    ex_and HH lq.
-    apply lcos_lg_anga in H12.
-    spliter.
-    assert(~ Q_Cong_Null lq /\ ~ Q_Cong_Null lp).
-      apply (lcos_lg_not_null _ _ c); auto.
-    spliter.
-    assert(HH:= lcos_exists lq d H0 H14 H16).
-    ex_and HH lm.
-    unfold Eq_Lcos3.
-    exists lm.
-    split; unfold Lcos3.
-      exists lp.
-      exists lq.
-      split; auto.
-    exists lp.
-    exists lq.
-    split; auto.
+intros la lb a b c d HC HD [lp [H1 H2]].
+assert (HQp : Q_Cong lp) by (destruct H1 as [HQp _]; exact HQp).
+destruct (lcos2_exists lp c d HQp (lcos_not_lg_null lp la a H1) HC HD)
+  as [lm [lq [H3 H4]]].
+exists lm; split; exists lp, lq; split; [exact H1|split; assumption
+                                       |exact H2|split; assumption].
 Qed.
 
-Lemma lcos2_eq_lcos3_eq : forall la lb a b c d e, Q_CongA_Acute e -> Eq_Lcos2 la a b lb c d -> Eq_Lcos3 la a b e lb c d e.
+Lemma lcos2_eq_lcos3_eq : forall la lb a b c d e,
+  Q_CongA_Acute e -> Eq_Lcos2 la a b lb c d -> Eq_Lcos3 la a b e lb c d e.
 Proof.
-    intros.
-    assert(HH0:=H0).
-    unfold Eq_Lcos2 in HH0.
-    ex_and HH0 lp.
-    apply lcos2_lg_anga in H1.
-    apply lcos2_lg_anga in H2.
-    spliter.
-    assert(~ Q_Cong_Null la /\ ~ Q_Cong_Null lp).
-      eapply (lcos2_lg_not_null _ _ a b).
-      auto.
-    spliter.
-    assert(HH:= lcos_exists lp e H H3 H12).
-    ex_and HH lq.
-    apply lcos_lg_anga in H13.
-    spliter.
-    assert(~ Q_Cong_Null lq /\ ~ Q_Cong_Null lp).
-      apply (lcos_lg_not_null _ _ e); auto.
-    spliter.
-    unfold Eq_Lcos3.
-    exists lq.
-    split; apply lcos3_lcos_2_1; exists lp; split; auto.
+intros la lb a b c d e HE [lp [H1 H2]].
+destruct (lcos2_lg_not_null lp la a b H1) as [_ HNp].
+destruct (lcos2_lg_anga lp la a b H1) as [_ [HQp _]].
+destruct (lcos_exists lp e HE HQp HNp) as [lq H3].
+exists lq; split; apply lcos3_lcos_2_1; exists lp; split; assumption.
 Qed.
 
-End Cosinus2.
+End Cosinus.

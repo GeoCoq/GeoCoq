@@ -16,7 +16,8 @@ Unset Printing Implicit Defensive.
 Import GRing.Theory Num.Theory Order.TTheory.
 Local Open Scope ring_scope.
 
-Require Import GeoCoq.Algebraic.Counter_models.nD.counter_model_cong_pseudo_reflexivity.
+Require Import
+  GeoCoq.Algebraic.Counter_models.nD.counter_model_cong_pseudo_reflexivity.
 Require Import GeoCoq.Algebraic.POF_to_Tarski.
 Require Import GeoCoq.Algebraic.Counter_models.Planar.independence.
 
@@ -67,7 +68,7 @@ Proof. exact: (@POF_to_Tarski.lower_dim R 0). Qed.
 Lemma upper_dim : upper_dimP Point bet' cong'.
 Proof.
 rewrite /cong' => a b c p q ? ? ? ? /eqP -> /eqP -> /eqP ->.
-by rewrite /Col /bet' bet_axx; left.
+by rewrite /collinear /bet' bet_axx; left.
 Qed.
 
 End Tarski2D.

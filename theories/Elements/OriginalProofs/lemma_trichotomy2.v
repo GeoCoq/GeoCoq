@@ -4,17 +4,17 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_partnotequalwhole.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral_ruler_compass}.
+Context {EN : euclidean_neutral}
+        {Ax : euclidean_neutral_ruler_compass EN}.
 
 Lemma lemma_trichotomy2 : 
    forall A B C D, 
    Lt A B C D ->
    ~ Lt C D A B.
 Proof.
-intros.
+intros A B C D H.
 let Tf:=fresh in
 assert (Tf:exists E, (BetS C E D /\ Cong C E A B)) by (conclude_def Lt );destruct Tf as [E];spliter.
-assert (Cong A B C E) by (conclude lemma_congruencesymmetric).
 assert (~ Lt C D A B).
  {
  intro.

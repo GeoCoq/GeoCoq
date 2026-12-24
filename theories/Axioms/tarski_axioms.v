@@ -4,91 +4,112 @@ Require Export GeoCoq.Coinc.Utils.general_tactics.
  Wolfram Schwabhäuser, Wanda Szmielew and Alfred Tarski,
  Metamathematische Methoden in der Geometrie, Springer-Verlag, Berlin, 1983.
 
-This axioms system is the result of a long history of axiom systems for geometry studied by
- Tarski, Schwabhäuser, Szmielew and Gupta.
+This axioms system is the result of a long history of axiom systems for
+ geometry studied by Tarski, Schwabhäuser, Szmielew and Gupta.
 *)
 
-Class Tarski_neutral_dimensionless :=
+Class Tarski_neutral :=
 {
- Tpoint : Type;
- Bet : Tpoint -> Tpoint -> Tpoint -> Prop;
- Cong : Tpoint -> Tpoint -> Tpoint -> Tpoint -> Prop;
- cong_pseudo_reflexivity : forall A B, Cong A B B A;
- cong_inner_transitivity : forall A B C D E F,
-   Cong A B C D -> Cong A B E F -> Cong C D E F;
- cong_identity : forall A B C, Cong A B C C -> A = B;
- segment_construction : forall A B C D,
-   exists E, Bet A B E /\ Cong B E C D;
- five_segment : forall A A' B B' C C' D D',
-   Cong A B A' B' ->
-   Cong B C B' C' ->
-   Cong A D A' D' ->
-   Cong B D B' D' ->
-   Bet A B C -> Bet A' B' C' -> A <> B -> Cong C D C' D';
- between_identity : forall A B, Bet A B A -> A = B;
- inner_pasch : forall A B C P Q,
-   Bet A P C -> Bet B Q C ->
-   exists X, Bet P X B /\ Bet Q X A;
- PA : Tpoint;
- PB : Tpoint;
- PC : Tpoint;
- lower_dim : ~ (Bet PA PB PC \/ Bet PB PC PA \/ Bet PC PA PB)
+  Tpoint           : Type;
+  betweenNonStrict : Tpoint -> Tpoint -> Tpoint -> Prop;
+  congruent        : Tpoint -> Tpoint -> Tpoint -> Tpoint -> Prop;
+  cong_pseudo_reflexivity : forall A B,
+    congruent A B B A;
+  cong_inner_transitivity : forall A B C D E F,
+    congruent A B C D -> congruent A B E F -> congruent C D E F;
+  cong_identity           : forall A B C,
+    congruent A B C C -> A = B;
+  segment_construction    : forall A B C D,
+    exists E, betweenNonStrict A B E /\ congruent B E C D;
+  five_segment            : forall A A' B B' C C' D D',
+    congruent A B A' B' -> congruent B C B' C' ->
+    congruent A D A' D' -> congruent B D B' D' ->
+    betweenNonStrict A B C -> betweenNonStrict A' B' C' -> A <> B ->
+    congruent C D C' D';
+  between_identity        : forall A B,
+    betweenNonStrict A B A -> A = B;
+  inner_pasch             : forall A B C P Q,
+    betweenNonStrict A P C -> betweenNonStrict B Q C ->
+    exists X, betweenNonStrict P X B /\ betweenNonStrict Q X A
 }.
 
-Class Tarski_neutral_dimensionless_with_decidable_point_equality
- `(Tn : Tarski_neutral_dimensionless) :=
+Class Tarski_neutral_dec (Tn : Tarski_neutral) :=
 {
- point_equality_decidability : forall A B : Tpoint, A = B \/ ~ A = B
+  point_equality_decidability : forall A B : Tpoint,
+    A = B \/ ~ A = B
 }.
 
-Class Tarski_2D
- `(TnEQD : Tarski_neutral_dimensionless_with_decidable_point_equality) :=
+(** The lower 2-dimensional axiom (A8 in SST). *)
+Class Tarski_lower_2D (Tn : Tarski_neutral) :=
 {
- upper_dim : forall A B C P Q,
-   P <> Q -> Cong A P A Q -> Cong B P B Q -> Cong C P C Q ->
-   (Bet A B C \/ Bet B C A \/ Bet C A B)
+  PA : Tpoint;
+  PB : Tpoint;
+  PC : Tpoint;
+  lower_dim :
+    ~ (betweenNonStrict PA PB PC \/ betweenNonStrict PB PC PA \/
+       betweenNonStrict PC PA PB)
 }.
 
-Class Tarski_3D
- `(TnEQD : Tarski_neutral_dimensionless_with_decidable_point_equality) :=
+Class Tarski_2D {Tn : Tarski_neutral}
+                (TnEQD : Tarski_neutral_dec Tn) (TL2D : Tarski_lower_2D Tn) :=
 {
- S1 : Tpoint;
- S2 : Tpoint;
- S3 : Tpoint;
- S4 : Tpoint;
- lower_dim_3 : ~ exists X,
-   (Bet S1 S2 X \/ Bet S2 X S1 \/ Bet X S1 S2) /\ (Bet S3 S4 X \/ Bet S4 X S3 \/ Bet X S3 S4) \/
-   (Bet S1 S3 X \/ Bet S3 X S1 \/ Bet X S1 S3) /\ (Bet S2 S4 X \/ Bet S4 X S2 \/ Bet X S2 S4) \/
-   (Bet S1 S4 X \/ Bet S4 X S1 \/ Bet X S1 S4) /\ (Bet S2 S3 X \/ Bet S3 X S2 \/ Bet X S2 S3);
- upper_dim_3 : forall A B C P Q R,
-   P <> Q -> Q <> R -> P <> R ->
-   Cong A P A Q -> Cong B P B Q -> Cong C P C Q ->
-   Cong A P A R -> Cong B P B R -> Cong C P C R ->
-   (Bet A B C \/ Bet B C A \/ Bet C A B)
+  upper_dim : forall A B C P Q,
+    P <> Q -> congruent A P A Q -> congruent B P B Q -> congruent C P C Q ->
+    (betweenNonStrict A B C \/ betweenNonStrict B C A \/ betweenNonStrict C A B)
 }.
 
-Class Tarski_euclidean
- `(TnEQD : Tarski_neutral_dimensionless_with_decidable_point_equality) :=
+Class Tarski_3D {Tn : Tarski_neutral}
+                (TnEQD : Tarski_neutral_dec Tn) (TL2D : Tarski_lower_2D Tn) :=
 {
- euclid : forall A B C D T,
-   Bet A D T -> Bet B D C -> A<>D ->
-   exists X, exists Y,
-   Bet A B X /\ Bet A C Y /\ Bet X T Y
+  S1 : Tpoint;
+  S2 : Tpoint;
+  S3 : Tpoint;
+  S4 : Tpoint;
+  lower_dim_3 : ~ exists X,
+    (betweenNonStrict S1 S2 X \/ betweenNonStrict S2 X S1 \/
+     betweenNonStrict X S1 S2) /\
+    (betweenNonStrict S3 S4 X \/ betweenNonStrict S4 X S3 \/
+     betweenNonStrict X S3 S4) \/
+    (betweenNonStrict S1 S3 X \/ betweenNonStrict S3 X S1 \/
+     betweenNonStrict X S1 S3) /\
+    (betweenNonStrict S2 S4 X \/ betweenNonStrict S4 X S2 \/
+     betweenNonStrict X S2 S4) \/
+    (betweenNonStrict S1 S4 X \/ betweenNonStrict S4 X S1 \/
+     betweenNonStrict X S1 S4) /\
+    (betweenNonStrict S2 S3 X \/ betweenNonStrict S3 X S2 \/
+     betweenNonStrict X S2 S3);
+  upper_dim_3 : forall A B C P Q R,
+    P <> Q -> Q <> R -> P <> R ->
+    congruent A P A Q -> congruent B P B Q -> congruent C P C Q ->
+    congruent A P A R -> congruent B P B R -> congruent C P C R ->
+    (betweenNonStrict A B C \/ betweenNonStrict B C A \/ betweenNonStrict C A B)
 }.
 
-Class Tarski_ruler_and_compass
- `(TnEQD : Tarski_neutral_dimensionless_with_decidable_point_equality) :=
+Class Tarski_euclidean {Tn : Tarski_neutral}
+                       (TnEQD : Tarski_neutral_dec Tn)
+                       (TL2D : Tarski_lower_2D Tn) :=
 {
- circle_circle_continuity : forall A B C D B' D',
-   Cong A B' A B -> Cong C D' C D ->
-   Bet A D' B -> Bet C B' D ->
-   exists Z, Cong A Z A B /\ Cong C Z C D
+  euclid : forall A B C D T,
+    betweenNonStrict A D T -> betweenNonStrict B D C -> A <> D ->
+    exists X, exists Y,
+    betweenNonStrict A B X /\ betweenNonStrict A C Y /\ betweenNonStrict X T Y
 }.
 
-Class Tarski_continuous
- `(TnEQD : Tarski_neutral_dimensionless_with_decidable_point_equality) :=
+Class Tarski_ruler_and_compass {Tn : Tarski_neutral}
+                               (TnEQD : Tarski_neutral_dec Tn)
+                               (TL2D : Tarski_lower_2D Tn) :=
 {
- continuity : forall (Alpha Beta : Tpoint -> Prop),
-   (exists A, forall X Y, Alpha X -> Beta Y -> Bet A X Y) ->
-   (exists B, forall X Y, Alpha X -> Beta Y -> Bet X B Y)
+  circle_circle_continuity : forall A B C D B' D',
+    congruent A B' A B -> congruent C D' C D ->
+    betweenNonStrict A D' B -> betweenNonStrict C B' D ->
+    exists Z, congruent A Z A B /\ congruent C Z C D
+}.
+
+Class Tarski_continuous {Tn : Tarski_neutral}
+                        (TnEQD : Tarski_neutral_dec Tn)
+                        (TL2D : Tarski_lower_2D Tn) :=
+{
+  continuity : forall (Alpha Beta : Tpoint -> Prop),
+    (exists A, forall X Y, Alpha X -> Beta Y -> betweenNonStrict A X Y) ->
+    (exists B, forall X Y, Alpha X -> Beta Y -> betweenNonStrict X B Y)
 }.

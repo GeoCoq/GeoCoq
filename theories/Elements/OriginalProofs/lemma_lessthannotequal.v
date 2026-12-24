@@ -2,14 +2,14 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_betweennotequal.
 
 Section Euclid.
 
-Context `{Ax1:euclidean_neutral}.
+Context {Ax1 : euclidean_neutral}.
 
 Lemma lemma_lessthannotequal : 
    forall A B C D, 
    Lt A B C D ->
    neq A B /\ neq C D.
 Proof.
-intros.
+intros A B C D H.
 let Tf:=fresh in
 assert (Tf:exists E, (BetS C E D /\ Cong C E A B)) by (conclude_def Lt );destruct Tf as [E];spliter.
 assert (neq C E) by (forward_using lemma_betweennotequal).

@@ -3,65 +3,57 @@
 (* Tarski's axiomatic *)
 
 (* Some general tactics *)
-Ltac ex_elim H x := elim H; intros x ; intro; clear H.
+Ltac ex_elim H x := elim H; intros x; intro; clear H.
 
-Ltac DecompEx H P := elim H;intro P;intro;clear H.
+Ltac DecompEx H P := elim H; intro P; intro; clear H.
 
 Ltac DecompExAnd H P :=
-  elim H;intro P;let id:=fresh in
-(intro id;decompose [and] id;clear id;clear H).
+  elim H; intro P;
+  let id := fresh in
+  (intro id; decompose [and] id; clear id; clear H).
 
-Ltac exist_hyp t := match goal with
-  | H1:t |- _ => idtac
- end.
-
-Ltac hyp_of_type t := match goal with
-  | H1:t |- _ => H1
-end.
+Ltac exist_hyp t :=
+  match goal with
+  | H1 : t |- _ => idtac
+  end.
 
 Ltac clean_duplicated_hyps :=
   repeat match goal with
-      | H:?X1 |- _ => clear H; exist_hyp X1
-end.
+  | H : ?X1 |- _ => clear H; exist_hyp X1
+  end.
 
-Ltac suppose H := cut H;[intro|idtac].
-
-Ltac not_exist_hyp t := match goal with
-  | H1:t |- _ => fail 2
- end || idtac.
+Ltac not_exist_hyp t :=
+  match goal with
+  | H1 : t |- _ => fail 2
+  end || idtac.
 
 Ltac DecompAndAll :=
- repeat
- match goal with
-   | H:(?X1 /\ ?X2) |- _ => decompose [and] H;clear H
-end.
-
-Ltac assert_if_not_exist H :=
-  not_exist_hyp H;assert H.
+  repeat match goal with
+  | H : (?X1 /\ ?X2) |- _ => decompose [and] H; clear H
+  end.
 
 Ltac absurde :=
-match goal with
-   |H : (?X <> ?X) |- _ => apply False_ind; apply H; reflexivity
-end.
+  match goal with
+  | H : (?X <> ?X) |- _ => apply False_ind; apply H; reflexivity
+  end.
 
-Ltac spliter := repeat
-match goal with
-   | H:(?X1 /\ ?X2) |- _ => induction H
-end.
+Ltac spliter :=
+  repeat match goal with
+  | H : (?X1 /\ ?X2) |- _ => induction H
+  end.
 
-Ltac ex_and H x := elim H; intro x; intros; clear H;spliter.
-(* Ltac ex_and H x := ex_elim H x; spliter. *)
+Ltac ex_and H x := elim H; intro x; intros; clear H; spliter.
 
-Ltac use H := decompose [and] H;clear H.
+Ltac use H := decompose [and] H; clear H.
 
 Ltac try_or T :=
- match goal with
- | |- ?A \/ ?B =>
-   (left; try_or T) || (right;try_or T)
- | |- _ => T
- end.
+  match goal with
+  | |- ?A \/ ?B => (left; try_or T) || (right; try_or T)
+  | |- _ => T
+  end.
 
-(* Tactics to hide and show hypothesis from context taken from libtactics of Software foundations. *)
+(* Tactics to hide and show hypothesis from context taken from libtactics
+   of Software foundations. *)
 
 Tactic Notation "generalizes" hyp(X) :=
   generalize X; clear X.
@@ -82,21 +74,18 @@ Notation "'Something'" :=
 
 Lemma ltac_something_eq : forall (e:Type),
   e = (@ltac_something _ e).
-Proof.
-auto.
-Qed.
+Proof. auto. Qed.
 
 Lemma ltac_something_hide : forall (e:Type),
   e -> (@ltac_something _ e).
-Proof. auto.
-Qed.
+Proof. auto. Qed.
 
 Lemma ltac_something_show : forall (e:Type),
   (@ltac_something _ e) -> e.
-Proof. auto.
-Qed.
+Proof. auto. Qed.
 
-(* hide_def x and show_def x can be used to hide/show the body of the definition x. *)
+(* hide_def x and show_def x can be used to hide/show the body of the
+   definition x. *)
 
 Tactic Notation "hide_def" hyp(x) :=
   let x' := constr:(x) in
@@ -130,7 +119,9 @@ Tactic Notation "show_defs" :=
   repeat match goal with H := (@ltac_something _ ?T) |- _ =>
     change (@ltac_something _ T) with T in H end.
 
-(* hide_hyp H replaces the type of H with the notation Something and show_hyp H reveals the type of the hypothesis. Note that the hidden type of H remains convertible the real type of H. *)
+(* hide_hyp H replaces the type of H with the notation Something and
+   show_hyp H reveals the type of the hypothesis. Note that the hidden type
+   of H remains convertible the real type of H. *)
 
 Tactic Notation "show_hyp" hyp(H) :=
   apply ltac_something_show in H.
@@ -138,7 +129,8 @@ Tactic Notation "show_hyp" hyp(H) :=
 Tactic Notation "hide_hyp" hyp(H) :=
   apply ltac_something_hide in H.
 
-(* hide_hyps and show_hyps can be used to hide/show all hypotheses of type Prop. *)
+(* hide_hyps and show_hyps can be used to hide/show all hypotheses of type
+   Prop. *)
 
 Tactic Notation "show_hyps" :=
   repeat match goal with
@@ -156,7 +148,8 @@ Tactic Notation "hide_hyps" :=
     end
   end.
 
-(* hide H and show H automatically select between hide_hyp or hide_def, and show_hyp or show_def. Similarly hide_all and show_all apply to all. *)
+(* hide H and show H automatically select between hide_hyp or hide_def, and
+   show_hyp or show_def. Similarly hide_all and show_all apply to all. *)
 
 Tactic Notation "hide" hyp(H) :=
   first [hide_def H | hide_hyp H].
@@ -170,7 +163,9 @@ Tactic Notation "hide_all" :=
 Tactic Notation "show_all" :=
   unfold ltac_something in *.
 
-(* hide_term E can be used to hide a term from the goal. show_term or show_term E can be used to reveal it. hide_term E in H can be used to specify an hypothesis.*)
+(* hide_term E can be used to hide a term from the goal. show_term or
+   show_term E can be used to reveal it. hide_term E in H can be used to
+   specify an hypothesis. *)
 
 Tactic Notation "hide_term" constr(E) :=
   change E with (@ltac_something _ E).

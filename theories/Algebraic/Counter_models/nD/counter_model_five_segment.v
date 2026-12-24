@@ -84,7 +84,7 @@ move=> beheadP headP; apply /rowP => i; case: (@fintype.splitP 1 (1+n) i).
   [apply ord_inj; rewrite iP|]; rewrite ord1 lshift0 // => ->.
 move=> i1 iP; move/rowP/(_ i1): beheadP; have: (i = rshift 1 i1) => [|->];
 [by apply ord_inj; rewrite iP|rewrite /behead lshift0 !mxE].
-by rewrite (_ : lift _ _ = rshift 1%nat i1); last exact/val_inj.
+by rewrite (_ : lift _ _ = rshift 1%nat i1) //; exact/val_inj.
 Qed.
 
 Lemma bet_bet' a b c : bet a b c -> bet' a b c.
@@ -226,9 +226,9 @@ case: (bet b c a); case: (bet c a b); intuition.
 Qed.
 
 Lemma Col_Col a b c :
-  @Col (Rcf_to_T R n) a b c -> independence.Col _ (@bet' n R) a b c.
+  @collinear (Rcf_to_T R n) a b c -> independence.collinear _ (@bet' n R) a b c.
 Proof.
-move => [|[|]]; rewrite /Bet /= /independence.Col => Hb;
+move => [|[|]]; rewrite /betweenNonStrict /= /independence.collinear => Hb;
 rewrite (bet_bet' Hb); intuition.
 Qed.
 
@@ -236,7 +236,7 @@ Lemma euclid : euclidP (Point n R) (@bet' n R) (@cong' n R).
 Proof.
 move => a b c HNC; destruct (@tcp R n a b c) as [x [abP [acP HCop]]].
 - rewrite -col__colI /col; move => [|[|]] Hb; apply HNC;
-  by rewrite /independence.Col (bet_bet' Hb); intuition.
+  by rewrite /independence.collinear (bet_bet' Hb); intuition.
 exists x; rewrite /cong'; split; [|split] => // {abP acP}.
 have : @Coplanar (Rcf_to_T R n) a b c x.
 - move: HCop => [e [f [g [efgP [aP [bP [cP xP]]]]]]].
@@ -247,37 +247,37 @@ have : @Coplanar (Rcf_to_T R n) a b c x.
   by move: Hc1 Hc2; rewrite -!col__colI.
 move => [y [|[|]]] [Hc1 Hc2]; [exists a, b, c|exists c, a, b|exists b, c, a].
 - split => //; split; [|split; [|split]].
-  + exists a; rewrite /independence.Col.
+  + exists a; rewrite /independence.collinear.
     suff: bet' b a a /\ bet' c a a by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
-  + exists b; rewrite /independence.Col.
+  + exists b; rewrite /independence.collinear.
     suff: bet' a b b /\ bet' c b b by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
-  + exists b; rewrite /independence.Col.
+  + exists b; rewrite /independence.collinear.
     suff: bet' a b b /\ bet' b c c by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
   + by exists y; split; apply Col_Col.
-- split; first by move: HNC; rewrite /independence.Col; intuition.
+- split; first by move: HNC; rewrite /independence.collinear; intuition.
   split; [|split; [|split]].
-  + exists a; rewrite /independence.Col.
+  + exists a; rewrite /independence.collinear.
     suff: bet' b a a /\ bet' c a a by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
-  + exists a; rewrite /independence.Col.
+  + exists a; rewrite /independence.collinear.
     suff: bet' c a a /\ bet' a b b by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
-  + exists c; rewrite /independence.Col.
+  + exists c; rewrite /independence.collinear.
     suff: bet' a c c /\ bet' b c c by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
   + by exists y; split; apply Col_Col; Col.
-- split; first by move: HNC; rewrite /independence.Col; intuition.
+- split; first by move: HNC; rewrite /independence.collinear; intuition.
   split; [|split; [|split]].
-  + exists b; rewrite /independence.Col.
+  + exists b; rewrite /independence.collinear.
     suff: bet' b a a /\ bet' c b b by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
-  + exists b; rewrite /independence.Col.
+  + exists b; rewrite /independence.collinear.
     suff: bet' c b b /\ bet' a b b by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
-  + exists c; rewrite /independence.Col.
+  + exists c; rewrite /independence.collinear.
     suff: bet' a c c /\ bet' b c c by intuition.
     by split; apply bet_bet'; rewrite bet_axx.
   + by exists y; split; apply Col_Col.

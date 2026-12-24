@@ -2,14 +2,14 @@ Require Export GeoCoq.Elements.OriginalProofs.lemma_3_6a.
 
 Section Euclid.
 
-Context `{Ax:euclidean_neutral}.
+Context {Ax : euclidean_neutral}.
 
 Lemma lemma_betweennotequal : 
    forall A B C, 
    BetS A B C ->
    neq B C /\ neq A B /\ neq A C.
 Proof.
-intros.
+intros A B C H.
 assert (~ eq B C).
  {
  intro.
